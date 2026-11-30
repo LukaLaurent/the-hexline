@@ -48,9 +48,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     return null;
   };
-  R.create = function (ev, autoCall, buffs) {
+  R.create = function (ev, autoCall, buffs, extra) {
     const idx = HX.LEVELS.findIndex(L => L.id === ev.level);
-    return HX.Engine.create(idx, { ranked: ev, seed: ev.seed, mods: ev.mods, autoCall: !!autoCall, buffs });
+    return HX.Engine.create(idx, Object.assign({ ranked: ev, seed: ev.seed, mods: ev.mods, autoCall: !!autoCall, buffs }, extra || {}));
   };
   R.result = function (G) {
     const wave = G.over === 'win' ? G.w : Math.max(0, G.w - 1), lives = Math.max(0, Math.ceil(G.lives));

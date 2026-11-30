@@ -55,15 +55,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
       idx: levelIdx, def, L: E.layout(def), B, mods, endless, mul: HX.SECTORS[def.sector].mul,
       coins: hell ? HX.RANKED.coins : HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
       timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
-      loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {} },
+      loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {}, tiles: [] },
+      tiles: {}, tileInv: (opt.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })), tileUsed: [],
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
       abil: { barrage: 0, halt: 0, harvest: 0 }, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
+    for (const f of opt.fixed || []) if (HX.TILES[f.k]) G.tiles[`${f.c},${f.r}`] = { k: f.k, r: f.r2 !== undefined ? f.r2 : f.rar, fixed: true };
     G.rnd = rng(G);
     return G;
   };
+  E.tileAt = (G, key) => G.tiles && G.tiles[key];
+  E.tileVal = tl => HX.TILES[tl.k].val[tl.r];
   const SKIP = { def: 1, L: 1, rnd: 1, fx: 1, ev: 1, log: 1, deposits: 1, proj: 1, bot: 1 };
   E.snapshot = function (G) {
     const o = {};
@@ -135,6 +139,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const lv = (t.lvl || 1) - 1;
     if (s.mine) s.mine *= B.mine;
     if (s.cps) s.cps *= B.mine;
+    const tl = G.tiles && G.tiles[t.key];
+    if (tl) { const v = E.tileVal(tl); if (tl.k === 'dmg') s.dmg *= 1 + v; else if (tl.k === 'range') s.range *= 1 + v; else if (tl.k === 'rate') s.rate *= 1 + v; else if (tl.k === 'crit' && s.crit !== undefined) s.crit += v; else if (tl.k === 'mine') { if (s.mine) s.mine *= 1 + v; if (s.cps) s.cps *= 1 + v; } }
     const cl = B.core[k] || 0;
     if (cl) {
       if (k === 'pulse') { s.chain = (s.chain || 0) + Math.ceil(cl / 2); s.dmg *= 1 + .03 * cl; }
@@ -153,7 +159,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!shared && G.B.xpShare > 0) for (const k in G.towers) { const o = G.towers[k]; if (o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= 6.25) gainXp(G, o, x * G.B.xpShare, true); }
     const max = E.maxLvl(G, t);
     if (t.lvl >= max) return;
-    t.xp += x * G.B.xp;
+    const xt = G.tiles && G.tiles[t.key];
+    t.xp += x * G.B.xp * (xt && xt.k === 'xp' ? 1 + E.tileVal(xt) : 1);
     while (t.lvl < max && t.xp >= E.need(t.lvl)) { t.xp -= E.need(t.lvl); t.lvl++; G.ev.push({ type: 'lvl', x: t.x, y: t.y, n: t.lvl }); }
     if (t.lvl >= max) t.xp = 0;
   }
@@ -249,7 +256,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (e.en) { const r = G.rnd(), rar = r < HX.ENERGY.epic + .001 * e.w ? 2 : r < HX.ENERGY.rare + .003 * e.w ? 1 : 0; G.loot.keys[rar]++; G.ev.push({ type: 'drop', key: rar, x: e.x, y: e.y }); }
     const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
     const coin = e.child ? Math.max(1, Math.round(base.coin * .3)) : base.coin;
-    G.coins += Math.round(coin * (1 + .02 * e.w) * G.B.killCoins * (G.harvestT > 0 ? 2 : 1));
+    const gt = t && G.tiles && G.tiles[t.key];
+    G.coins += Math.round(coin * (1 + .02 * e.w) * G.B.killCoins * (G.harvestT > 0 ? 2 : 1) * (gt && gt.k === 'gold' ? 1 + E.tileVal(gt) : 1));
     const cr = coin * HX.LOOT.killCredits * (1 + .015 * e.w);
     G.runCredits += cr;
     if (e.boss && !e.child) G.ev.push({ type: 'credit', x: e.x, y: e.y, n: Math.round(cr) });
@@ -261,6 +269,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
         G.loot.relics[e.k] = (G.loot.relics[e.k] || 0) + 1;
         G.ev.push({ type: 'drop', relic: e.k, x: e.x, y: e.y });
       }
+    }
+    if (!G.ranked && !G.def.tutorial && G.rnd() < (e.boss && !e.child ? .05 : HX.TILE_DROP) * m) {
+      const q = G.rnd() / (1 + e.w / 200);
+      let rr = 0, acc = 1;
+      for (let i = HX.TILE_RAR.length - 1; i > 0; i--) { if (q < HX.TILE_RAR[i].w * (1 + e.w / 60)) { rr = i; break; } }
+      const tk = HX.TILE_KINDS[Math.floor(G.rnd() * HX.TILE_KINDS.length)];
+      G.loot.tiles.push({ k: tk, r: rr });
+      G.ev.push({ type: 'drop', tile: tk, tr: rr, x: e.x, y: e.y });
     }
     const rolls = e.boss && !e.child ? HX.LOOT.bossRolls : 1;
     for (let n = 0; n < rolls; n++) {
@@ -342,6 +358,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (type === 't') { if (!t || !['first', 'last', 'strong', 'weak', 'close'].includes(p2)) return false; t.target = p2; return true; }
     if (type === 'c') return HX.ABILITIES[p1] ? E.cast(G, p1, +p2 || 0, +p3 || 0) : false;
     if (type === 'n') { E.callNext(G); return true; }
+    if (type === 'T') {
+      const i = G.tileInv.findIndex(x => x.id === p1), c = p2 | 0, r = p3 | 0, key = `${c},${r}`;
+      if (i < 0 || G.tileUsed.length >= HX.TILE_RUN_MAX || c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || G.L.road.has(key) || G.tiles[key]) return false;
+      const tl = G.tileInv.splice(i, 1)[0];
+      G.tiles[key] = { k: tl.k, r: tl.r, id: tl.id };
+      G.tileUsed.push(tl.id);
+      return true;
+    }
     if (type === 'a') { G.autoCall = !!p1; return true; }
     return false;
   };

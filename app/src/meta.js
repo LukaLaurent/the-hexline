@@ -12,7 +12,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const RK = ['c', 'r', 'v'];
 
   M.OPT = { glow: true, pops: true, effects: 'full', res: 1, fps: 60, hp: 'hurt', motion: true, autoCall: false, keepSpeed: true, bg: true };
-  M.fresh = () => ({ v: 5, lang: null, sound: true, music: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0, chests: 0, hell: 0, events: {} }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '', cores: {}, coreLvl: {}, badges: {}, daily: null, ach: {}, title: '', frame: '', evDone: {} });
+  M.fresh = () => ({ v: 5, lang: null, sound: true, music: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0, chests: 0, hell: 0, events: {} }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '', cores: {}, coreLvl: {}, badges: {}, daily: null, ach: {}, title: '', frame: '', evDone: {}, tiles: [], fixedTiles: {}, tileSeq: 0 });
   M.prefs = function () {
     let p = null;
     try { p = JSON.parse(store.get(KEY)); } catch (e) { p = null; }
@@ -178,7 +178,26 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const k in mods) if (mods[k] && HX.MODS[k]) ml += HX.MODS[k].loot || 0;
     return B.drop * HX.threatDrop(mods.threat || 0) * (1 + ml * B.modMult);
   };
+  M.addTile = function (s, k, r) {
+    s.tiles = s.tiles || []; s.tileSeq = (s.tileSeq || 0) + 1;
+    const [a, b] = HX.TILE_RAR[r].ch;
+    s.tiles.push({ id: s.tileSeq, k, r, ch: a + Math.floor(Math.random() * (b - a + 1)) });
+  };
+  M.enchant = function (s, id, levelId, c, r) {
+    const i = (s.tiles || []).findIndex(x => x.id === id), idx = HX.LEVELS.findIndex(L => L.id === levelId);
+    if (i < 0 || idx < 0 || HX.LEVELS[idx].tutorial || !M.unlocked(s, idx)) return false;
+    const tl = s.tiles[i], cost = HX.TILE_ENCHANT[tl.r], list = (s.fixedTiles[levelId] = s.fixedTiles[levelId] || []);
+    const L = HX.Engine.layout(HX.LEVELS[idx]);
+    if (c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || L.road.has(`${c},${r}`) || list.length >= HX.TILE_FIXED_MAX || list.some(x => x.c === c && x.r === r)) return false;
+    if (s.credits < cost.cr || s.void < cost.v) return false;
+    s.credits -= cost.cr; s.void -= cost.v;
+    s.tiles.splice(i, 1);
+    list.push({ c, r, k: tl.k, rar: tl.r });
+    M.save(s);
+    return true;
+  };
   M.addLoot = function (s, loot) {
+    for (const tl of loot.tiles || []) M.addTile(s, tl.k, tl.r);
     for (const k in loot.dust) { const bag = s.dust[k] || (s.dust[k] = [0, 0, 0]); loot.dust[k].forEach((q, i) => bag[i] += q); }
     for (const b in loot.relics) s.relics[b] = (s.relics[b] || 0) + loot.relics[b];
     loot.ingot.forEach((q, i) => s.ingot[i] += q);
@@ -202,11 +221,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (type === 'dust') { const bag = s.dust[key] || (s.dust[key] = [0, 0, 0]); bag[tier] += q; }
       else if (type === 'ingot') s.ingot[key] += q; else if (type === 'mineral') s.mineral[key] += q;
       else if (type === 'relic') s.relics[key] = (s.relics[key] || 0) + q; else if (type === 'credits') s.credits += q;
-      else if (type === 'gem') s.gems[key] += q; else if (type === 'void') s.void += q; else if (type === 'core') s.cores[key] = (s.cores[key] || 0) + q; };
+      else if (type === 'gem') s.gems[key] += q; else if (type === 'void') s.void += q; else if (type === 'core') s.cores[key] = (s.cores[key] || 0) + q; else if (type === 'tile') M.addTile(s, key, tier); };
     const mi = () => Math.floor(R() * sec), boss = () => pick(kinds.map(k => HX.LEVELS.find(L => L.main === k && !L.tutorial).boss));
     if (rar === 0) {
       add('dust', pick(kinds), (15 + R() * 20) * (1 + .3 * sec), 0);
       add('ingot', 0, 2 + R() * 4 + sec, 0);
+      if (R() < .1) add('tile', pick(HX.TILE_KINDS), 1, 0);
       add('credits', null, 100 * rw * (1 + R()));
       if (R() < .06) add('gem', R() < .5 ? 'credits' : 'loot', 1);
     } else if (rar === 1) {
@@ -217,8 +237,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (R() < .15) add('relic', boss(), 1);
       if (R() < .25) add('gem', R() < .5 ? 'credits' : 'loot', 1);
       if (R() < .08) add('core', pick(HX.ATTACK_KINDS), 1);
+      if (R() < .3) add('tile', pick(HX.TILE_KINDS), 1, R() < .4 ? 1 : 0);
     } else {
       if (R() < .35) add('core', pick(HX.ATTACK_KINDS), 1);
+      if (R() < .7) add('tile', pick(HX.TILE_KINDS), 1, R() < .07 ? 3 : R() < .4 ? 2 : 1);
       add('dust', pick(kinds), 1, 2);
       add('ingot', 2, 1, 2);
       add('relic', boss(), 1 + (R() < .4 ? 1 : 0));
@@ -343,6 +365,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const credits = Math.round((base * M.creditMult(s, G.mods) + G.vaultCredits * M.buffs(s).credits) * G.boost.credits);
     s.credits += credits;
     M.addLoot(s, G.loot);
+    for (const id of G.tileUsed || []) { const tl = (s.tiles || []).find(x => x.id === id); if (tl && --tl.ch <= 0) s.tiles.splice(s.tiles.indexOf(tl), 1); }
     G.loot.keys.forEach((q, i) => s.keys[i] += q);
     for (const k in G.loot.cores) s.cores[k] = (s.cores[k] || 0) + G.loot.cores[k];
     const badges = [];

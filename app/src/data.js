@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.9.0';
+HX.VERSION = '0.10.0';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -197,6 +197,21 @@ HX.MODS = {
   lowtier: { credits: .35, loot: .1 }
 };
 HX.LIMIT_TOWERS = 8;
+HX.TILES = {
+  dmg: { color: '#ff4fa3', val: [.1, .2, .35, .6] },
+  range: { color: '#35e0ff', val: [.08, .15, .25, .4] },
+  rate: { color: '#ffd23f', val: [.08, .15, .25, .4] },
+  crit: { color: '#ff9a3c', val: [.03, .06, .1, .15] },
+  gold: { color: '#f5c542', val: [.25, .5, 1, 2] },
+  mine: { color: '#e9e4ff', val: [.25, .5, 1, 2] },
+  xp: { color: '#3dff9a', val: [.25, .5, 1, 2] }
+};
+HX.TILE_KINDS = Object.keys(HX.TILES);
+HX.TILE_RAR = [{ key: 'c', color: '#b9c3dc', ch: [1, 3], w: .8 }, { key: 'r', color: '#4da3ff', ch: [3, 5], w: .17 }, { key: 'e', color: '#b46bff', ch: [5, 8], w: .028 }, { key: 'l', color: '#ffd23f', ch: [8, 10], w: .002 }];
+HX.TILE_RUN_MAX = 3;
+HX.TILE_FIXED_MAX = 3;
+HX.TILE_DROP = .0006;
+HX.TILE_ENCHANT = [{ cr: 50000, v: 5 }, { cr: 250000, v: 15 }, { cr: 1500000, v: 40 }, { cr: 8000000, v: 100 }];
 HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
 HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
 HX.DAILY = ['kill', 'waves', 'win', 'energized', 'boss', 'mine', 'endless'];
@@ -206,6 +221,7 @@ HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '0.10.0', items: ['news.1000a', 'news.1000b', 'news.1000c', 'news.1000d'] },
   { v: '0.9.0', items: ['news.900a', 'news.900b', 'news.900c', 'news.900d'] },
   { v: '0.8.0', items: ['news.800a', 'news.800b', 'news.800c'] },
   { v: '0.7.0', items: ['news.700a', 'news.700b', 'news.700c', 'news.700d', 'news.700e'] },

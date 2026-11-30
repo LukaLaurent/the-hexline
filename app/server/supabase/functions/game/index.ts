@@ -54,6 +54,11 @@ const io = {
     if (!prev || res.score > prev.score) await db('scores?on_conflict=user_id,board', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: uid, board, score: res.score, wave: res.wave, lives: res.lives, kills: res.kills, version: (globalThis as any).HX.VERSION, created_at: new Date().toISOString() }) });
     return Math.max(prev ? prev.score : 0, res.score);
   },
+  async sumLevels(uid: string) {
+    const r = await db(`scores?user_id=eq.${uid}&board=like.l:*&select=wave`);
+    const rows = r.ok ? await r.json() : [];
+    return rows.reduce((a: number, x: any) => a + (x.wave || 0), 0);
+  },
   async rank(board: string, score: number) {
     const c = await db(`scores?board=eq.${encodeURIComponent(board)}&score=gt.${score}&select=user_id`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
     return (+(c.headers.get('content-range') || '*/0').split('/')[1] || 0) + 1;

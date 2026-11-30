@@ -172,6 +172,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col + '14'; ctx.fill(); ctx.setLineDash([.12, .09]); ctx.lineWidth = .03; ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
     }
     const now = performance.now() / 1000;
+    for (const key in G.tiles) {
+      const tl = G.tiles[key], [q, r] = key.split(',').map(Number), col = HX.TILES[tl.k].color, rc = HX.TILE_RAR[tl.r].color;
+      ctx.save(); ctx.globalAlpha = .9; A().rr(ctx, q + .06, r + .06, .88, .88, .14); ctx.fillStyle = col + '2e'; ctx.fill(); ctx.lineWidth = tl.fixed ? .07 : .045; ctx.strokeStyle = rc; ctx.stroke();
+      ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(q + .5, r + .2); ctx.lineTo(q + .8, r + .5); ctx.lineTo(q + .5, r + .8); ctx.lineTo(q + .2, r + .5); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      if (tl.fixed) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(q + .82, r + .18, .07, 0, Math.PI * 2); ctx.fillStyle = '#ffd23f'; ctx.fill(); }
+      ctx.restore();
+    }
     for (const k in G.towers) {
       const t = G.towers[k];
       if (t.kind !== 'stasis' || !t.active) continue;

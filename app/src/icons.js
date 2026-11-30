@@ -33,6 +33,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     sound: s(`<path d="M-11 -4 H-6 L1 -10 V10 L-6 4 H-11Z"/><path d="M5 -5 A7 7 0 0 1 5 5 M8 -9 A12 12 0 0 1 8 9"/>`),
     user: s(`<circle cy="-4" r="5"/><path d="M-10 11 C-10 4 -5 1 0 1 C5 1 10 4 10 11"/>`),
     flame: s(`<path d="M0 -12 C3 -6 9 -3 9 4 C9 9 5 12 0 12 C-5 12 -9 9 -9 4 C-9 -1 -5 -3 -4 -7 C-2 -4 -1 -2 0 -1 C1 -4 1 -8 0 -12Z" fill="currentColor" stroke="none"/>`),
+    tiles: s(`<rect x="-11" y="-11" width="9" height="9" rx="2"/><rect x="2" y="-11" width="9" height="9" rx="2" fill="currentColor"/><rect x="-11" y="2" width="9" height="9" rx="2" fill="currentColor"/><rect x="2" y="2" width="9" height="9" rx="2"/>`),
     bell: s(`<path d="M-8 5 V-2 A8 8 0 0 1 8 -2 V5 L10 8 H-10Z"/><path d="M-3 11 A3 3 0 0 0 3 11"/>`),
     chest: s(`<path d="M-11 -1 H11 V10 H-11Z"/><path d="M-11 -1 V-5 Q0 -12 11 -5 V-1"/><path d="M-2 -1 H2 V4 H-2Z" fill="currentColor"/>`),
     key: s(`<circle cx="-5" cy="-5" r="5"/><path d="M-1.5 -1.5 L9 9 M5 5 L8 2 M7.5 7.5 L10 5"/>`),
@@ -59,5 +60,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
     speedMax: I.speed
   };
   Object.assign(HX.EFFI, { startLvl: HX.EFFI.xp, bossDmg: HX.EFFI.crit, upgCost: HX.EFFI.cost, sellBack: I.coin, mine: s(`<path d="M-10 -3 L-5 -9 L5 -9 L10 -3 L0 10Z"/><path d="M-10 -3 H10"/>`), xpShare: I.lab, boostCredits: I.credit, boostLoot: I.bag });
+  HX.tileIcon = (k, r, size = 40) => `<span class="tile-ic tr${r}" style="--c:${HX.TILES[k].color};--s:${size}px">${({ dmg: HX.EFFI.dmg, range: HX.EFFI.range, rate: HX.EFFI.rate, crit: HX.EFFI.crit, gold: HX.I.coin, mine: HX.EFFI.mine, xp: HX.EFFI.xp })[k]}</span>`;
   HX.appIcon = `<svg viewBox="0 0 64 64"><defs><linearGradient id="aiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35e0ff"/><stop offset="1" stop-color="#a78bff"/></linearGradient></defs><path d="M32 5 L55.4 18.5 L55.4 45.5 L32 59 L8.6 45.5 L8.6 18.5Z" fill="#0b1226" stroke="url(#aiG)" stroke-width="4" stroke-linejoin="round"/><path d="M32 20 L42.4 26 L42.4 38 L32 44 L21.6 38 L21.6 26Z" fill="none" stroke="#35e0ff" stroke-width="3" stroke-linejoin="round" opacity=".55"/><path d="M4 32 H60" stroke="#ff4fa3" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="#fff"/></svg>`;
 })();

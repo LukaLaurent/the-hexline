@@ -14,8 +14,12 @@ async function play(start) {
   const r = await call('start', start);
   if (r.error) return { error: r.error };
   const run = r.run;
-  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), { buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined });
-  const log = [], orig = { build: E.build, upgrade: E.upgrade, cast: E.cast, callNext: E.callNext };
+  const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [] };
+  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined }, tx));
+  const log = [];
+  if (start.tile && G.tileInv.length) { outer: for (let r = 2; r < 15; r++) for (let c = 0; c < 11; c++) if (!G.L.road.has(c + ',' + r)) { const a = [G.step, 'T', G.tileInv[0].id, c, r]; if (E.apply(G, a)) { log.push(a); break outer; } } }
+  G.fixedSeen = Object.values(G.tiles).filter(x => x.fixed).length;
+  const orig = { build: E.build, upgrade: E.upgrade, cast: E.cast, callNext: E.callNext };
   let inBot = false;
   E.build = (g, k, c, rr) => { const t = orig.build(g, k, c, rr); if (t && inBot) log.push([g.step, 'b', k, c, rr]); return t; };
   E.upgrade = (g, t, br) => { const k = orig.upgrade(g, t, br); if (k && inBot) log.push([g.step, 'u', t.key, br || null]); return k; };
@@ -71,6 +75,19 @@ async function play(start) {
   ok('abandoned run is closed on next start', !r2.error && Object.values(io.db.runs).filter(x => !x.done).length === 1);
   r = await call('step', { id: r2.run.id, upTo: 99999, log: [] });
   ok('oversized chunk refused', r.error === 'chunk');
+  io.db.saves[uid].data.tiles = [{ id: 901, k: 'dmg', r: 2, ch: 2 }, { id: 902, k: 'gold', r: 3, ch: 9 }];
+  io.db.saves[uid].data.credits = 9e6; io.db.saves[uid].data.void = 200;
+  const tp = await play({ level: '1-1', tile: true });
+  const tl = tp.res.save.tiles.find(x => x.id === 901);
+  ok('tile placed and one charge used', tl && tl.ch === 1, JSON.stringify(tp.res.save.tiles.map(x => [x.id, x.ch])));
+  r = await call('enchant', { id: 902, level: '1-1', c: 0, r: 0 });
+  const roadCell = HX.Engine.layout(HX.LEVELS.find(L => L.id === '1-1')).road.has('0,0');
+  ok('enchant on a free cell', roadCell ? r.error === 'enchant' : (!r.error && r.save.fixedTiles['1-1'].length === 1), r.error || '');
+  if (!r.error) { const fp = await play({ level: '1-1' }); ok('enchanted tile appears in later runs', fp.G.fixedSeen === 1 && fp.res.done); }
+  r = await call('enchant', { id: 999, level: '1-1', c: 1, r: 1 });
+  ok('cannot enchant a tile you do not own', r.error === 'enchant');
+  const lv = await play({ board: 'l:1-1:h' });
+  ok('global ranking updated from level board', io.db.scores['u1|g:all'] && io.db.scores['u1|g:all'].wave >= lv.res.ranked.wave, `global ${io.db.scores['u1|g:all'] && io.db.scores['u1|g:all'].wave}`);
   r = await S.route(uid, 'load', { version: '0.0.1' }, io);
   ok('old version refused', r.error === 'version');
 })();
