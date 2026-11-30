@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.10.0';
+HX.VERSION = '0.10.1';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
