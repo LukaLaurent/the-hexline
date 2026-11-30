@@ -74,6 +74,14 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .secmap .lvn.locked .soff { color: #1a2442; }
 .secmap .nexttag { fill: var(--cyan); }
 .secmap .nt { font-size: 18px; font-weight: 800; fill: #0a0f1d; text-anchor: middle; }
+.secmap .boostring { fill: none; stroke: var(--green); stroke-width: 3; stroke-dasharray: 8 6; animation: bspin 8s linear infinite; transform-box: fill-box; transform-origin: center; }
+.secmap .boosttag { fill: var(--green); }
+.secmap .bt { font-size: 18px; font-weight: 800; fill: #0a0f1d; text-anchor: middle; }
+@keyframes bspin { to { transform: rotate(360deg); } }
+.boostb { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--green); border-radius: 8px; background: #3dff9a14; color: var(--green); margin: 8px 0; }
+.boostb svg { width: 22px; height: 22px; flex: none; }
+.boostb span { display: flex; flex-direction: column; gap: 2px; }
+.boostb small { color: var(--ink); opacity: .85; }
 
 .seg { display: flex; gap: 8px; flex-wrap: wrap; }
 .seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--line); color: var(--mute); font-weight: 700; }
@@ -480,3 +488,4 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 
 .pop .pophint { width: 0; min-width: 100%; height: 32px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 16px; }
 .pop button { flex: none; }
+.pop { min-width: 176px; }

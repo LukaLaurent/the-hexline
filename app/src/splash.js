@@ -21,11 +21,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       while (jobs.length && performance.now() < until) { try { jobs.shift()(); } catch (e) { } n++; }
       const p = (n + (fonts ? 1 : 0)) / total, tp = Math.min(1, (performance.now() - t0) / 1400);
       bar.style.width = Math.round(Math.min(p, tp) * 100) + '%';
-      if (jobs.length || !fonts || tp < 1) { requestAnimationFrame(step); return; }
+      if (jobs.length || !fonts || tp < 1) { setTimeout(step, 16); return; }
       el.classList.add('out');
       setTimeout(() => { el.remove(); done(); }, 420);
     };
-    requestAnimationFrame(step);
+    setTimeout(step, 16);
   };
   HX.Splash = S;
 })();

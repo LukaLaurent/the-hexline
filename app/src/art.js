@@ -41,6 +41,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (br) { c.beginPath(); c.moveTo(21, -27); c.lineTo(27, -21); c.lineTo(21, -15); c.lineTo(15, -21); c.closePath(); fs(c, col); }
   }
   const TURRET = {
+    miner(c, col, t) {
+      poly(c, 6, 16, Math.PI / 6); fs(c, DARK, col, 3);
+      c.save(); c.rotate(performance.now() / 300);
+      for (let i = 0; i < 3; i++) { c.rotate(Math.PI * 2 / 3); c.beginPath(); c.moveTo(0, -4); c.lineTo(4, -14 - t); c.lineTo(-4, -14 - t); c.closePath(); fs(c, col); }
+      c.restore();
+      c.beginPath(); c.moveTo(0, -6); c.lineTo(5, 0); c.lineTo(0, 6); c.lineTo(-5, 0); c.closePath(); fs(c, '#fff');
+    },
     vault(c, col, t) {
       poly(c, 6, 17, Math.PI / 6); fs(c, DARK, col, 3);
       c.save(); c.rotate(performance.now() / 1400); c.setLineDash([5, 4]); circle(c, 0, 0, 11 + t); fs(c, null, col, 2); c.restore();
@@ -78,7 +85,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     base(c, col, tier, br);
     c.save();
     c.rotate(ang + Math.PI / 2);
-    if (kind === 'vault') { c.restore(); c.save(); }
+    if (kind === 'vault' || kind === 'miner') { c.restore(); c.save(); }
     if (fire > 0 && kind !== 'stasis') c.translate(0, 3);
     TURRET[kind](c, col, tier, br);
     c.restore();

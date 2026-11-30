@@ -14,7 +14,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const range = HX.TOWERS[kind].tiers[0].range * G.B.range[kind];
     let best = null, bv = worst ? -Infinity : 0;
     for (let r = 0; r < HX.ROWS; r++) for (let c = 0; c < HX.COLS; c++) {
-      if (!E().canBuild(G, c, r)) continue;
+      if (!E().canPlace(G, kind, c, r)) continue;
       let v = coverage(G, c, r, range);
       if (worst) v = -v;
       if (kind === 'stasis' || kind === 'burst') v += (G.L.len - nearestD(G, c, r)) * .05;

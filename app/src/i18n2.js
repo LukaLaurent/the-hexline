@@ -88,3 +88,25 @@ Object.assign(HX.L.fr, {
   'ob.done': 'Bravo. Terminez ce niveau, les niveaux d\u2019entraînement suivants présentent les autres tours.', 'ob.go': 'Commencer', 'ob.skip': 'Passer le tutoriel', 'ob.next': 'Suivant',
   'threatmax': 'Max {n}'
 });
+Object.assign(HX.L.en, {
+  't.miner': 'Miner', 'td.miner': 'Digs the sector mineral', 'st.mine': 'Mineral', 'mined': '{n} mined',
+  'tip.mine': 'Glowing crystal tiles are deposits. Only a Miner can be built there, and it digs the sector mineral while waves run.',
+  'boost': 'Sector boost', 'boostd': 'x{c} credits, x{l} loot, {h} h {m} min left', 'boostd2': 'x{c} credits and x{l} loot on this level',
+  'eff.startLvl': '{k} start at +{v} level', 'eff.bossDmg': '+{v}% damage to bosses', 'eff.upgCost': '{v}% upgrade cost', 'eff.sellBack': '+{v}% sell refund',
+  'eff.mine': '+{v}% mining speed', 'eff.xpShare': '{v}% of XP shared with towers nearby', 'eff.boostCredits': '+{v} to the sector boost credits', 'eff.boostLoot': '+{v} to the sector boost loot',
+  'n.startLvl': 'Drilled crews', 'n.bossDmg': 'Giant slayer', 'n.upgCost': 'Lean parts', 'n.sellBack': 'Salvage', 'n.mine': 'Deep drills', 'n.xpShare': 'Shared training',
+  'ingany': 'Drops on any level', 'n.boostCredits': 'Rich veins', 'n.boostLoot': 'Lucky veins', 'n.infBoss': 'Titan breaker',
+  'ob.abil': 'Abilities charge over time. Tap Barrage.', 'ob.cast': 'Now tap the road where enemies walk to call three strikes.',
+  'ob.halt': 'Halt freezes enemies in an area the same way. Harvest doubles coins for a while. Use them when a wave gets tough.'
+});
+Object.assign(HX.L.fr, {
+  't.miner': 'Foreuse', 'td.miner': 'Extrait le minéral', 'st.mine': 'Minéral', 'mined': '{n} extraits',
+  'tip.mine': 'Les cases de cristaux sont des gisements. Seule une Foreuse peut y être construite, elle extrait le minéral du secteur pendant les vagues.',
+  'boost': 'Bonus de secteur', 'boostd': 'x{c} crédits, x{l} butin, encore {h} h {m} min', 'boostd2': 'x{c} crédits et x{l} butin sur ce niveau',
+  'eff.startLvl': '{k} commencent avec +{v} niveau', 'eff.bossDmg': '+{v} % de dégâts aux boss', 'eff.upgCost': '{v} % de coût d\u2019amélioration', 'eff.sellBack': '+{v} % de remboursement à la vente',
+  'eff.mine': '+{v} % de vitesse d\u2019extraction', 'eff.xpShare': '{v} % de l\u2019expérience partagée avec les tours proches', 'eff.boostCredits': '+{v} aux crédits du bonus de secteur', 'eff.boostLoot': '+{v} au butin du bonus de secteur',
+  'n.startLvl': 'Équipes rodées', 'n.bossDmg': 'Tueur de géants', 'n.upgCost': 'Pièces légères', 'n.sellBack': 'Récupération', 'n.mine': 'Forets profonds', 'n.xpShare': 'Entraînement commun',
+  'ingany': 'Tombe sur tous les niveaux', 'n.boostCredits': 'Filons riches', 'n.boostLoot': 'Filons chanceux', 'n.infBoss': 'Briseur de titans',
+  'ob.abil': 'Les capacités se rechargent avec le temps. Touchez Barrage.', 'ob.cast': 'Touchez maintenant la route où passent les ennemis pour lancer trois frappes.',
+  'ob.halt': 'Arrêt fige les ennemis d\u2019une zone de la même façon. Récolte double les pièces un moment. Utilisez-les quand une vague devient dure.'
+});

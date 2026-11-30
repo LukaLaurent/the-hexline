@@ -46,6 +46,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (L.id === '1-1') return true;
     return !!prev && !prev.tutorial && M.cleared(s, prev);
   };
+  M.sectorDone = (s, sec) => HX.LEVELS.filter(L => L.sector === sec).every(L => M.rec(s, L.id).stars === 3);
+  M.boostFor = function (s, L) {
+    if (!L || L.tutorial || !M.sectorDone(s, L.sector)) return null;
+    const ms = HX.BOOST.hours * 3600000, slot = Math.floor(Date.now() / ms);
+    const lv = HX.LEVELS.filter(x => x.sector === L.sector);
+    if (lv[(slot + L.sector * 7) % lv.length] !== L) return null;
+    const B = M.buffs(s);
+    return { credits: Math.min(HX.BOOST.maxCredits, HX.BOOST.credits + B.boostCredits), loot: Math.min(HX.BOOST.maxLoot, HX.BOOST.loot + B.boostLoot), until: (slot + 1) * ms };
+  };
   M.voidOpen = s => HX.LEVELS.filter(L => !L.tutorial).every(L => M.rec(s, L.id).stars === 3);
   M.modsOpen = (s, id) => M.rec(s, id).stars === 3;
 
@@ -63,6 +72,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     B.abilCd = Math.max(.35, B.abilCd);
     for (const k of HX.TOWER_KINDS) B.cost[k] = Math.max(.4, B.cost[k]);
     B.slow = Math.min(.3, B.slow);
+    B.xpShare = Math.min(.5, B.xpShare);
+    B.sellBack = Math.min(.25, B.sellBack);
+    B.upgCost = Math.max(.5, B.upgCost);
     for (const k of HX.TOWER_KINDS) B.lvlMax[k] = Math.min(HX.XP.cap, B.lvlMax[k]);
     B.speedMax = Math.min(5, B.speedMax);
     return B;
@@ -152,7 +164,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const secF = HX.SECTORS[L.sector].reward;
     let base = (waves * 6 + G.runCredits) * secF;
     if (win && !G.endless) base += 150 * newStars * secF + (first ? 250 * secF : 0);
-    const credits = Math.round(base * M.creditMult(s, G.mods) + G.vaultCredits * M.buffs(s).credits);
+    const credits = Math.round((base * M.creditMult(s, G.mods) + G.vaultCredits * M.buffs(s).credits) * G.boost.credits);
     s.credits += credits;
     for (const k in G.loot.dust) { const bag = s.dust[k] || (s.dust[k] = [0, 0, 0]); G.loot.dust[k].forEach((q, i) => bag[i] += q); }
     for (const b in G.loot.relics) s.relics[b] = (s.relics[b] || 0) + G.loot.relics[b];

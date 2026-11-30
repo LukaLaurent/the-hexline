@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="chip st">${I().star}<b id="wStars"></b></span><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
@@ -21,7 +21,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   U.wallet = function () {
-    $('wStars').textContent = `${M().freeStars(S())} / ${M().totalStars(S())}`;
     $('wCredits').textContent = HX.fmt(S().credits);
     $('nav').querySelectorAll('[data-t]').forEach(s => s.textContent = t(s.dataset.t));
     $('pageTitle').textContent = t('tab.' + U.tab);
@@ -87,6 +86,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (L.tutorial) { if (done) out += icon(I().check, x, y + r + 18, 24, 'son'); }
       else for (let k = 0; k < 3; k++) out += icon(I().star, x - 26 + k * 26, y + r + 18, 22, rec.obj[k] ? 'son' : 'soff');
       if (isCur) out += `<g transform="translate(${x + r - 8},${y - r - 2})"><rect width="76" height="34" rx="17" class="nexttag"/><text x="38" y="23" class="nt">${t('next2')}</text></g>`;
+      const bo = M().boostFor(s, L);
+      if (bo) out += `<circle cx="${x}" cy="${y}" r="${r + 14}" class="boostring"/><g transform="translate(${x - r - 30},${y - r - 2})"><rect width="84" height="34" rx="8" class="boosttag"/><text x="42" y="23" class="bt">x${bo.credits.toFixed(1)}</text></g>`;
       out += '</g>';
     });
     const k = land ? box.clientHeight / VH : box.clientWidth / VW;
@@ -122,12 +123,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const mult = M().creditMult(s, use), drop = M().buffs(s).drop * HX.threatDrop(use.threat || 0);
       const dl = [[L.main, 0], [L.main, 1], [L.main, 2], ...L.mix.map(m => [m, 0])];
       const th = Math.min(capT, mods.threat || 0), mi = L.sector - 1;
-      const bt = Math.floor(HX.WAVES / 10);
+      const bt = Math.floor(L.waves / 10), boost = M().boostFor(s, L);
       $('sheet').innerHTML = `
         <div class="sh-head"><div><small>${L.id}  ·  ${t('sector' + L.sector + '.name')}</small><h2>${t('lv.' + L.id)}</h2><span class="stars big">${[0, 1, 2].map(k => `<i class="${rec.obj[k] ? 'on' : ''}">${I().star}</i>`).join('')}</span></div><button class="x" id="shClose">${I().close}</button></div>
         <div class="bests"><span>${I().wave} ${t('best', { n: rec.best || 0 })}</span>${open ? `<span>${I().inf} ${t('endless')}: ${rec.endless || 0}</span>` : ''}</div>
+        ${boost ? `<div class="boostb">${I().credit}<span><b>${t('boost')}</b><small>${t('boostd', { c: boost.credits.toFixed(1), l: boost.loot.toFixed(1), h: Math.floor((boost.until - Date.now()) / 3600000), m: Math.floor((boost.until - Date.now()) / 60000) % 60 })}</small></span></div>` : ''}
         <h4>${t('objectives')}</h4>
-        <div class="objl">${[t('obj.0', { n: HX.WAVES }), t('obj.1'), t('obj.2', { n: bt })].map((x, k) => `<div class="${rec.obj[k] ? 'ok' : ''}"><i>${rec.obj[k] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>
+        <div class="objl">${[t('obj.0', { n: L.waves }), t('obj.1'), t('obj.2', { n: bt })].map((x, k) => `<div class="${rec.obj[k] ? 'ok' : ''}"><i>${rec.obj[k] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>
         <div class="duo">
           <div class="box"><small>${t('mostly')}</small><div class="ent">${Art().enemyImg(L.main, 52)}<div><b style="color:${B.color}">${t('e.' + L.main)}</b><p>${t('ed.' + L.main)}</p></div></div></div>
           <div class="box boss"><small>${t('bossevery')}</small><div class="ent">${Art().enemyImg(L.boss, 52)}<div><b style="color:${HX.BOSSES[L.boss].color}">${t('b.' + L.boss)}</b><p>${t('bd.' + L.boss)}</p></div></div></div>
@@ -166,8 +168,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   U.effText = function (e) {
     const [type, k, v] = e;
-    const raw = ['startCoins', 'lives', 'haltDur', 'harvestDur', 'threatCap', 'speedMax', 'lvlMax'].includes(type);
-    const val = raw ? +(+v).toFixed(1) : +(v * 100).toFixed(1);
+    const raw = ['startCoins', 'lives', 'haltDur', 'harvestDur', 'threatCap', 'speedMax', 'lvlMax', 'startLvl', 'boostCredits', 'boostLoot'].includes(type);
+    const val = raw ? +(+v).toFixed(2) : +(v * 100).toFixed(1);
     return t('eff.' + type, { v: val, k: k === 'all' ? t('t.all') : HX.TOWERS[k] ? t('t.' + k) : '' }).replace(/\s+/g, ' ').trim();
   };
   U.nodeName = function (tree, n) {
@@ -209,8 +211,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const sr = byId['s-root'], lr = byId['l-root'];
     const rootHtml = (n, tree) => `<button class="node root ${tree}" data-id="${n.id}" style="left:${n.x * G}px;top:${n.y * G}px"><svg viewBox="-50 -50 100 100"><polygon points="${hexPts(0, 0, 44)}" class="rh1"/><polygon points="${hexPts(0, 0, 33)}" class="rh2"/></svg>${tree === 'star' ? I().star : I().lab}</button>`;
     plane.innerHTML = `<svg class="tree-lines" width="6000" height="6000" viewBox="0 0 6000 6000">${lines}</svg>
-      <div class="tree-title st" style="left:${sr.x * G}px;top:${(sr.y - 6) * G}px">${I().star} ${t('startree')}</div>
-      <div class="tree-title lb" style="left:${lr.x * G}px;top:${(lr.y - 15.6) * G}px">${I().lab} ${t('labtree')}</div>` + nodes.map(n => {
+      <div class="tree-title st" style="left:${sr.x * G}px;top:${(Math.min(...HX.STAR_TREE.map(n => n.y)) - 1.3) * G}px">${I().star} ${t('startree')}</div>
+      <div class="tree-title lb" style="left:${lr.x * G}px;top:${(Math.min(...HX.LAB_TREE.map(n => n.y)) - 1.3) * G}px">${I().lab} ${t('labtree')}</div>` + nodes.map(n => {
       const tree = treeOf(n);
       if (n.root) return rootHtml(n, tree);
       const st = M().nodeState(s, tree, n), big = n.tier >= 2 ? 'big' : n.tier === 1 ? 'mid' : '';
@@ -281,7 +283,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const c = M().nodeCost(s, n);
       cost += line(I().credit, t('credits'), s.credits, c.credits);
       for (const [k, r, q] of c.dust) { const lvl = HX.LEVELS.find(L => L.main === k && !L.tutorial); cost += line(Art().dustImg(k, RK.indexOf(r), 30), HX.dustName(k, RK.indexOf(r)), (s.dust[k] || [0, 0, 0])[RK.indexOf(r)], q, lvl ? t('farm', { l: lvl.id }) : '', 1); }
-      for (const [k, q] of c.ingot || []) { const i = HX.INGOT_KEYS.indexOf(k); cost += line(Art().ingotImg(i, 30), t('ing.' + k), s.ingot[i], q, '', 1); }
+      for (const [k, q] of c.ingot || []) { const i = HX.INGOT_KEYS.indexOf(k); cost += line(Art().ingotImg(i, 30), t('ing.' + k), s.ingot[i], q, t('ingany'), 1); }
       for (const [k, q] of c.mineral || []) { const i = HX.MINERAL_KEYS.indexOf(k); cost += line(Art().mineralImg(i, 30), t('m.' + k), s.mineral[i], q, t('mfrom', { n: i + 1 }), 1); }
       for (const [b, q] of c.relic || []) { const lvl = HX.LEVELS.find(L => L.boss === b && !L.tutorial); cost += line(Art().relicImg(b, 30), t('r.' + b), s.relics[b] || 0, q, t('farm', { l: lvl.id }), 1); }
       if (c.void) cost += line(Art().voidImg(30), t('void'), s.void, c.void, '', 1);

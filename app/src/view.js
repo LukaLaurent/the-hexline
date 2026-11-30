@@ -109,9 +109,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const c = b.getContext('2d');
     c.translate(.5 * PX, 1.5 * PX);
     for (let r = 0; r < HX.ROWS; r++) for (let q = 0; q < HX.COLS; q++) {
-      if (G.L.road.has(`${q},${r}`)) continue;
+      if (G.L.road.has(`${q},${r}`) || G.deposits.has(`${q},${r}`)) continue;
       A().rr(c, q * PX + 3, r * PX + 3, PX - 6, PX - 6, 9); A().fs(c, '#121a30', '#1c2848', 1.5);
       A().circle(c, q * PX + PX / 2, r * PX + PX / 2, 1.6); A().fs(c, '#26345c');
+    }
+    for (const key of G.deposits) {
+      const [q, r] = key.split(',').map(Number), col = HX.MINERALS[Math.max(0, G.def.sector - 1)].color, x = q * PX, y = r * PX;
+      A().rr(c, x + 3, y + 3, PX - 6, PX - 6, 9); A().fs(c, '#141a2e', col + '88', 2);
+      for (const [dx, dy, s] of [[24, 44, 1], [44, 40, .8], [34, 26, .7]]) {
+        c.save(); c.translate(x + dx, y + dy); c.scale(s, s);
+        c.beginPath(); c.moveTo(0, -16); c.lineTo(7, -4); c.lineTo(4, 8); c.lineTo(-4, 8); c.lineTo(-7, -4); c.closePath(); A().fs(c, col + 'cc', '#ffffff66', 1.2);
+        c.restore();
+      }
     }
     c.lineJoin = 'round';
     c.beginPath(); G.L.pts.forEach(([x, y], i) => i ? c.lineTo(x * PX, y * PX) : c.moveTo(x * PX, y * PX));

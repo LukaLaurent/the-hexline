@@ -53,5 +53,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
     modMult: s(`<path d="M-8 8 L8 -8"/><circle cx="-6" cy="-6" r="3"/><circle cx="6" cy="6" r="3"/>`),
     speedMax: I.speed
   };
+  Object.assign(HX.EFFI, { startLvl: HX.EFFI.xp, bossDmg: HX.EFFI.crit, upgCost: HX.EFFI.cost, sellBack: I.coin, mine: s(`<path d="M-10 -3 L-5 -9 L5 -9 L10 -3 L0 10Z"/><path d="M-10 -3 H10"/>`), xpShare: I.lab, boostCredits: I.credit, boostLoot: I.bag });
   HX.appIcon = `<svg viewBox="0 0 64 64"><defs><linearGradient id="aiG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35e0ff"/><stop offset="1" stop-color="#a78bff"/></linearGradient></defs><path d="M32 5 L55.4 18.5 L55.4 45.5 L32 59 L8.6 45.5 L8.6 18.5Z" fill="#0b1226" stroke="url(#aiG)" stroke-width="4" stroke-linejoin="round"/><path d="M32 20 L42.4 26 L42.4 38 L32 44 L21.6 38 L21.6 26Z" fill="none" stroke="#35e0ff" stroke-width="3" stroke-linejoin="round" opacity=".55"/><path d="M4 32 H60" stroke="#ff4fa3" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="#fff"/></svg>`;
 })();

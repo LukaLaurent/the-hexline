@@ -39,7 +39,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   P.start = function (idx, opt = {}) {
     const S = HX.save;
-    P.G = E().create(idx, { buffs: HX.Meta.buffs(S), mods: opt.mods || {}, endless: !!opt.endless, autoCall: S.opt.autoCall, voidOn: HX.Meta.voidOpen(S) });
+    P.G = E().create(idx, { buffs: HX.Meta.buffs(S), mods: opt.mods || {}, endless: !!opt.endless, autoCall: S.opt.autoCall, voidOn: HX.Meta.voidOpen(S), boost: HX.Meta.boostFor(S, HX.LEVELS[idx]) || undefined });
     P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless };
     P.paused = false; P.acc = 0; P.tipOpen = false;
     P.speed = S.opt.keepSpeed ? Math.min(S.speed || 1, P.maxSpeed()) : 1;
@@ -56,6 +56,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.refresh(true);
     P.last = performance.now();
     if (!P.raf) P.raf = requestAnimationFrame(P.frame);
+    if (!opt.onboard && P.G.deposits.size && !S.seen.mine) { S.seen.mine = true; HX.Meta.save(S); P.tips.unshift([0, 'tip.mine']); }
+    if (P.G.boost.credits > 1) P.banner(t('boost'), t('boostd2', { c: P.G.boost.credits.toFixed(1), l: P.G.boost.loot.toFixed(1) }));
     if (opt.onboard) HX.Onboard.start(); else P.checkTips(0);
   };
 
@@ -195,7 +197,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const G = P.G;
     if (!G || G.over || P.tipOpen) return;
     if (HX.Onboard.active && HX.Onboard.step === 0) return;
-    if (V().castMode) { const k = V().castMode; V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); E().cast(G, k, x, y); P.refresh(true); return; }
+    if (V().castMode) { const k = V().castMode; V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); E().cast(G, k, x, y); P.refresh(true); HX.Onboard.on('cast'); return; }
     const c = Math.floor(x), r = Math.floor(y), key = `${c},${r}`;
     if (!HX.Onboard.allowTap(c, r)) return;
     if (G.towers[key]) { P.closeAll(); P.selTower = G.towers[key]; V().sel = [c, r]; P.panel(true); HX.Sound.play('ui'); HX.Onboard.on('panel'); return; }
@@ -215,7 +217,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.popTile = [c, r];
     V().sel = [c, r];
     P.popKind = null;
-    const pop = $('pop'), kinds = HX.TOWER_KINDS.filter(k => E().allowed(P.G, k) && !(k === 'vault' && P.G.def.tutorial));
+    const pop = $('pop'), kinds = HX.TOWER_KINDS.filter(k => E().allowed(P.G, k) && !(k === 'vault' && P.G.def.tutorial) && E().canPlace(P.G, k, c, r));
     pop.innerHTML = kinds.map(k => `<button data-k="${k}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('') + `<div class="pophint" id="popHint"></div>`;
     pop.querySelectorAll('button').forEach(b => {
       const k = b.dataset.k;
@@ -273,7 +275,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const el = $('tpanel');
     if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k && T.eco !== true) k.textContent = `${tw.kills} ${t('kills')}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
     P.panelSig = sig;
-    const statRow = T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
+    const statRow = T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
     if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);
     if (s.crit) statRow.push([t('st.crit'), Math.round(s.crit * 100) + '%']);
     const name = tw.br ? t('br.' + tw.br) : t('t.' + tw.kind);
@@ -281,11 +283,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const maxL = E().maxLvl(G, tw);
     el.innerHTML = `
       <div class="tp-lvl"><b>${t('lvlS', { n: tw.lvl })}</b><small>/ ${maxL}</small><span class="xpb"><i style="width:${xpPct(tw)}%"></i></span></div>
-      <div class="tp-head">${Art().towerImg(tw.kind, tw.tier, tw.br, 52)}<div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) : T.eco ? t('td.vault') : t('tierN', { n: tw.tier })}</small><small class="kills">${T.eco ? t('earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
+      <div class="tp-head">${Art().towerImg(tw.kind, tw.tier, tw.br, 52)}<div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) : T.eco ? t('td.' + tw.kind) : t('tierN', { n: tw.tier })}</small><small class="kills">${T.miner ? t('mined', { n: tw.earned }) : T.eco ? t('earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
       <div class="tp-stats">${statRow.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
       ${showTarget ? `<div class="tp-target">${['first', 'last', 'strong', 'weak', 'close'].map(m => `<button data-t="${m}" class="${tw.target === m ? 'on' : ''}">${t('tg.' + m)}</button>`).join('')}</div>` : ''}
       <div class="tp-up">${ups.length === 0 ? `<div class="maxed">${t('maxed')}</div>` : ups.map(([b, cost]) => `<button class="up ${G.coins < cost ? 'poor' : ''}" data-b="${b || ''}">${b ? Art().towerImg(tw.kind, 3, b, 38) : ''}<span><b>${b ? t('br.' + b) : t('upgrade')}</b><small>${b ? t('brd.' + b) : t('tierN', { n: tw.tier + 1 })}</small></span><em>${I().coin}${HX.fmt(cost)}</em></button>`).join('')}</div>
-      <button class="sell" id="tpSell">${t('sell')} <em>${I().coin}${HX.fmt(E().sellValue(tw))}</em></button>`;
+      <button class="sell" id="tpSell">${t('sell')} <em>${I().coin}${HX.fmt(E().sellValue(tw, G))}</em></button>`;
     el.classList.remove('hidden');
     $('tpClose').onclick = () => P.closeAll();
     el.querySelectorAll('.tp-target button').forEach(b => b.onclick = () => { tw.target = b.dataset.t; P.panel(true); HX.Sound.play('ui'); });
@@ -304,6 +306,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (k === 'harvest') { E().cast(G, k, 0, 0); P.abHint(null); P.refresh(true); return; }
     if (V().castMode === k) { V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); P.refresh(true); return; }
     V().castMode = k;
+    HX.Onboard.on('arm');
     P.abHint(k);
     $('hint').textContent = t('tapmap');
     $('hint').classList.remove('hidden');

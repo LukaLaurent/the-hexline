@@ -16,6 +16,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     { text: 'ob.tower', hole: () => { const tw = Object.values(P().G.towers)[0]; return tileRect([tw.c, tw.r]); }, wait: 'panel' },
     { text: 'ob.up', hole: () => elRect('#tpanel .up'), wait: 'upgrade' },
     { text: 'ob.speed', hole: () => elRect('#bSpeed'), wait: 'speed' },
+    { text: 'ob.abil', hole: () => elRect('.ab.barrage'), wait: 'arm' },
+    { text: 'ob.cast', passive: true, wait: 'cast' },
+    { card: true, text: 'ob.halt', btn: 'ob.next' },
     { card: true, text: 'ob.done', btn: 'continue' }
   ];
 
@@ -61,6 +64,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const G = P().G;
     if (G) { P().paused = !st.passive; P().last = performance.now(); }
     if (st.wait === 'speed' && P().G) P().closeAll();
+    if (st.wait === 'cast') $('hint').classList.add('hidden');
     O.render();
   };
   O.on = function (type) {
