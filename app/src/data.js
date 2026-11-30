@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.7.0';
+HX.VERSION = '0.8.0';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -206,6 +206,7 @@ HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '0.8.0', items: ['news.800a', 'news.800b', 'news.800c'] },
   { v: '0.7.0', items: ['news.700a', 'news.700b', 'news.700c', 'news.700d', 'news.700e'] },
   { v: '0.6.1', items: ['news.610a', 'news.610b', 'news.610c', 'news.610d'] },
   { v: '0.6.0', items: ['news.600a', 'news.600b', 'news.600c', 'news.600d', 'news.600e'] }

@@ -198,3 +198,27 @@ Object.assign(HX.L.fr, {
 });
 Object.assign(HX.L.en, { 'ascnote': 'Mostly credits. From level 2 each level also needs a few Void shards.' });
 Object.assign(HX.L.fr, { 'ascnote': 'Surtout des crédits. À partir du niveau 2, chaque niveau demande aussi quelques Éclats du néant.' });
+Object.assign(HX.L.en, {
+  'tab.events': 'Events', 'ev.daily': 'Daily event', 'ev.weekly': 'Weekly event', 'ev.level': 'Ranked level', 'ev.ends': 'Ends in {t}', 'ev.nomods': 'No modifier',
+  'ev.board': 'Leaderboard', 'ev.loading': 'Loading', 'ev.mine': 'Your best: wave {w}  ·  #{r}', 'ev.none': 'No score yet', 'ev.signfirst': 'Sign in to post scores', 'ev.empty': 'No scores yet. Be the first.',
+  'ev.reward': 'First run today gives a key', 'ev.levels': 'Level leaderboards',
+  'ev.rules': 'Ranked runs use the same rules for everyone: no research or cores, {c} coins, Threat rises every wave, {w} waves at most. The server replays every run to check the score.',
+  'on.off': 'Online play is not set up yet', 'on.offd': 'Leaderboards and events will appear here once the game is connected.',
+  'on.title': 'Leaderboards and events', 'on.why': 'Sign in to post your scores.', 'on.google': 'Sign in with Google', 'on.as': 'Signed in as', 'on.rename': 'Change name', 'on.out': 'Sign out', 'on.save': 'Save',
+  'on.namerule': '3 to 16 letters, numbers, spaces, _ or -', 'on.nametaken': 'This name cannot be used',
+  'on.privacy': 'Signing in stores your Google account id and the name you pick, only to show leaderboards. Your game progress stays on this device.',
+  'rk.over': 'Run over', 'rk.score': 'Score', 'rk.check': 'Checking your run with the server', 'rk.ok': 'Score {s} verified', 'rk.best': 'New best', 'rk.fail': 'Could not reach the server', 'rk.update': 'Update the game to post scores', 'rk.offline': 'Online play is not set up yet', 'rk.signin': 'Sign in to post this score'
+});
+Object.assign(HX.L.fr, {
+  'tab.events': 'Événements', 'ev.daily': 'Événement du jour', 'ev.weekly': 'Événement de la semaine', 'ev.level': 'Niveau classé', 'ev.ends': 'Fin dans {t}', 'ev.nomods': 'Sans modificateur',
+  'ev.board': 'Classement', 'ev.loading': 'Chargement', 'ev.mine': 'Votre record : vague {w}  ·  n°{r}', 'ev.none': 'Pas encore de score', 'ev.signfirst': 'Connectez-vous pour publier vos scores', 'ev.empty': 'Aucun score. Soyez le premier.',
+  'ev.reward': 'La première partie du jour donne une clé', 'ev.levels': 'Classements par niveau',
+  'ev.rules': 'Les parties classées ont les mêmes règles pour tous : ni recherche ni noyaux, {c} pièces, la Menace monte à chaque vague, {w} vagues au plus. Le serveur rejoue chaque partie pour vérifier le score.',
+  'on.off': 'Le jeu en ligne n’est pas encore activé', 'on.offd': 'Classements et événements apparaîtront ici une fois le jeu connecté.',
+  'on.title': 'Classements et événements', 'on.why': 'Connectez-vous pour publier vos scores.', 'on.google': 'Se connecter avec Google', 'on.as': 'Connecté en tant que', 'on.rename': 'Changer de nom', 'on.out': 'Se déconnecter', 'on.save': 'Enregistrer',
+  'on.namerule': '3 à 16 lettres, chiffres, espaces, _ ou -', 'on.nametaken': 'Ce nom ne peut pas être utilisé',
+  'on.privacy': 'La connexion enregistre l’identifiant de votre compte Google et le nom choisi, uniquement pour les classements. Votre progression reste sur cet appareil.',
+  'rk.over': 'Partie terminée', 'rk.score': 'Score', 'rk.check': 'Vérification de la partie par le serveur', 'rk.ok': 'Score {s} vérifié', 'rk.best': 'Nouveau record', 'rk.fail': 'Serveur injoignable', 'rk.update': 'Mettez le jeu à jour pour publier vos scores', 'rk.offline': 'Le jeu en ligne n’est pas encore activé', 'rk.signin': 'Connectez-vous pour publier ce score'
+});
+Object.assign(HX.L.en, { 'news.800a': 'New Events tab: a daily and a weekly event, plus a leaderboard for every level.', 'news.800b': 'Sign in with Google to post scores. The server replays each run to check it.', 'news.800c': 'The first daily and weekly run each give a key.' });
+Object.assign(HX.L.fr, { 'news.800a': 'Nouvel onglet Événements : un événement du jour, un de la semaine, et un classement par niveau.', 'news.800b': 'Connectez-vous avec Google pour publier vos scores. Le serveur rejoue chaque partie pour la vérifier.', 'news.800c': 'La première partie du jour et de la semaine donne une clé.' });

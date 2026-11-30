@@ -19,6 +19,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     HX.Play.mount();
     HX.Splash.run(() => {
       HX.UI.show('sectors');
+      HX.Online.boot();
       if (!HX.save.seen.onboard) HX.Play.start(0, { onboard: true });
     });
     document.addEventListener('pointerdown', () => { HX.Sound.unlock(); HX.Sound.music(HX.save.music !== false); }, { once: true });

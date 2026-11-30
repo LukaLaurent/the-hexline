@@ -25,7 +25,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     V().onDouble = () => P.closeAll();
     $('bSpeed').onclick = () => P.cycleSpeed();
     $('bPause').onclick = () => P.pause();
-    $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; const b = E().callNext(P.G); if (b) P.toast(`+${b}`); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
+    $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; const b = P.G.coins; P.act('n'); const gain = P.G.coins - b; if (gain > 0) P.toast(`+${gain}`); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
     document.querySelectorAll('.ab').forEach(b => {
       b.onclick = () => P.ability(b.dataset.ab);
       b.onpointerenter = e => { if (e.pointerType === 'mouse') P.abHint(b.dataset.ab); };
@@ -34,16 +34,22 @@ var HX = globalThis.HX || (globalThis.HX = {});
     window.addEventListener('keydown', P.key);
   };
 
+  P.act = function (type, ...args) {
+    const G = P.G, a = [G.step, type, ...args], r = E().apply(G, a);
+    if (G.ranked && (r || type === 'n' || type === 'a')) (G.log || (G.log = [])).push(a);
+    return r;
+  };
   P.maxSpeed = () => P.G ? Math.max(3, Math.round(P.G.B.speedMax)) : 3;
   P.cycleSpeed = function () { if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
 
   P.start = function (idx, opt = {}) {
     const S = HX.save;
-    P.G = E().create(idx, { buffs: HX.Meta.buffs(S), mods: opt.mods || {}, endless: !!opt.endless, autoCall: S.opt.autoCall, voidOn: HX.Meta.voidOpen(S), boost: HX.Meta.boostFor(S, HX.LEVELS[idx]) || undefined });
-    P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless };
+    P.G = opt.ranked ? HX.Ranked.create(opt.ranked, S.opt.autoCall) : E().create(idx, { buffs: HX.Meta.buffs(S), mods: opt.mods || {}, endless: !!opt.endless, autoCall: S.opt.autoCall, voidOn: HX.Meta.voidOpen(S), boost: HX.Meta.boostFor(S, HX.LEVELS[idx]) || undefined });
+    if (opt.ranked) { P.G.log = []; P.G.auto0 = !!S.opt.autoCall; }
+    P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null };
     P.paused = false; P.acc = 0; P.tipOpen = false;
     P.speed = S.opt.keepSpeed ? Math.min(S.speed || 1, P.maxSpeed()) : 1;
-    P.tips = opt.onboard ? [] : (P.G.def.tips || []).map(x => x.slice());
+    P.tips = opt.onboard || opt.ranked ? [] : (P.G.def.tips || []).map(x => x.slice());
     V().reset();
     $('game').classList.remove('hidden');
     document.body.classList.add('ingame');
@@ -57,7 +63,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.refresh(true);
     P.last = performance.now();
     if (!P.raf) P.raf = requestAnimationFrame(P.frame);
-    if (!opt.onboard && P.G.deposits.size && !S.seen.mine) { S.seen.mine = true; HX.Meta.save(S); P.tips.unshift([0, 'tip.mine']); }
+    if (opt.ranked) P.banner(t('ev.' + opt.ranked.kind), `${opt.ranked.level}  ${t('lv.' + opt.ranked.level)}`);
+    if (!opt.onboard && !opt.ranked && P.G.deposits.size && !S.seen.mine) { S.seen.mine = true; HX.Meta.save(S); P.tips.unshift([0, 'tip.mine']); }
     if (P.G.boost.credits > 1) P.banner(t('boost'), t('boostd2', { c: P.G.boost.credits.toFixed(1), l: P.G.boost.loot.toFixed(1) }));
     if (opt.onboard) HX.Onboard.start(); else P.checkTips(0);
   };
@@ -203,7 +210,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const G = P.G;
     if (!G || G.over || P.tipOpen) return;
     if (HX.Onboard.active && HX.Onboard.step === 0) return;
-    if (V().castMode) { const k = V().castMode; V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); E().cast(G, k, x, y); P.refresh(true); HX.Onboard.on('cast'); return; }
+    if (V().castMode) { const k = V().castMode; V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); P.act('c', k, x, y); P.refresh(true); HX.Onboard.on('cast'); return; }
     const c = Math.floor(x), r = Math.floor(y), key = `${c},${r}`;
     if (!HX.Onboard.allowTap(c, r)) return;
     if (G.towers[key]) { P.closeAll(); P.selTower = G.towers[key]; V().sel = [c, r]; P.panel(true); HX.Sound.play('ui'); HX.Onboard.on('panel'); return; }
@@ -232,7 +239,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       b.onpointerdown = e => { b.dataset.pt = e.pointerType; };
       b.onclick = () => {
         if (P.popKind !== k && b.dataset.pt && b.dataset.pt !== 'mouse') { P.previewKind(k); return; }
-        const tw = E().build(P.G, k, c, r);
+        const tw = P.act('b', k, c, r);
         if (!tw) { P.toast(t('notenough')); return; }
         P.closeAll();
         HX.Onboard.on('build');
@@ -297,9 +304,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <button class="sell" id="tpSell">${t('sell')} <em>${I().coin}${HX.fmt(E().sellValue(tw, G))}</em></button>`;
     el.classList.remove('hidden');
     $('tpClose').onclick = () => P.closeAll();
-    el.querySelectorAll('.tp-target button').forEach(b => b.onclick = () => { tw.target = b.dataset.t; P.panel(true); HX.Sound.play('ui'); });
-    el.querySelectorAll('.up').forEach(b => b.onclick = () => { if (!E().upgrade(G, tw, b.dataset.b || null)) { P.toast(t('notenough')); return; } P.panel(true); HX.Onboard.on('upgrade'); });
-    $('tpSell').onclick = () => { E().sell(G, tw); P.closeAll(); };
+    el.querySelectorAll('.tp-target button').forEach(b => b.onclick = () => { P.act('t', tw.key, b.dataset.t); P.panel(true); HX.Sound.play('ui'); });
+    el.querySelectorAll('.up').forEach(b => b.onclick = () => { if (!P.act('u', tw.key, b.dataset.b || null)) { P.toast(t('notenough')); return; } P.panel(true); HX.Onboard.on('upgrade'); });
+    $('tpSell').onclick = () => { P.act('s', tw.key); P.closeAll(); };
   };
 
   function xpPct(tw) { const G = P.G; return tw.lvl >= E().maxLvl(G, tw) ? 100 : Math.min(100, tw.xp / E().need(tw.lvl) * 100); }
@@ -310,7 +317,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.mods.silence) return;
     if (!E().abilityReady(G, k)) { P.abHint(k); clearTimeout(P.abT); P.abT = setTimeout(() => P.abHint(V().castMode), 1600); return; }
     P.closeAll();
-    if (k === 'harvest') { E().cast(G, k, 0, 0); P.abHint(null); P.refresh(true); return; }
+    if (k === 'harvest') { P.act('c', k, 0, 0); P.abHint(null); P.refresh(true); return; }
     if (V().castMode === k) { V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); P.refresh(true); return; }
     V().castMode = k;
     HX.Onboard.on('arm');
@@ -366,7 +373,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('pRestart').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
     $('pQuit').onclick = () => HX.UI.confirm(t('quitq'), () => { P.G.over = 'lose'; P.G.quit = true; P.finish(); });
     $('pSound').querySelector('input').onchange = e => { S.sound = e.target.checked; HX.Sound.on = S.sound; HX.Meta.save(S); };
-    $('pAuto').querySelector('input').onchange = e => { S.opt.autoCall = e.target.checked; P.G.autoCall = S.opt.autoCall; HX.Meta.save(S); };
+    $('pAuto').querySelector('input').onchange = e => { S.opt.autoCall = e.target.checked; P.act('a', S.opt.autoCall); HX.Meta.save(S); };
   };
   P.resume = function () { P.paused = false; $('ov').classList.add('hidden'); P.last = performance.now(); };
 
@@ -376,6 +383,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.finished = G;
     P.closeAll();
     $('tip').classList.add('hidden'); P.tipOpen = false;
+    if (G.ranked) { P.finishRanked(); return; }
     const r = HX.Meta.finish(HX.save, G);
     HX.Sound.play(r.win ? 'win' : 'lose');
     const ov = $('ov');
@@ -396,6 +404,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
     ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = () => { if (!HX.Meta.useGem(HX.save, k, r)) return; HX.Sound.play('relic'); b.disabled = true; b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(x => { x.textContent = 'x' + (+x.textContent.slice(1) * (x.closest('.k') ? 1 : 2)); }); }; });
     $('rCont').onclick = () => P.exit();
+  };
+  P.finishRanked = function () {
+    const G = P.G, ev = G.ranked, res = HX.Ranked.result(G), ov = $('ov');
+    HX.Sound.play(res.wave >= HX.RANKED.maxW ? 'win' : 'lose');
+    const run = { board: ev.id, version: HX.VERSION, log: G.log, auto: G.auto0, end: G.quit ? G.step : undefined };
+    ov.innerHTML = `<div class="card result ranked"><small class="rlvl">${t('ev.' + ev.kind)}  ·  ${ev.level}  ${t('lv.' + ev.level)}</small><h2>${t('rk.over')}</h2>
+      <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.score')}</small><b>${HX.fmt(res.score)}</b></div></div>
+      <div class="rkstat" id="rkStat">${I().wave} ${t('rk.check')}</div>
+      <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
+    ov.classList.remove('hidden');
+    $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    $('rCont').onclick = () => { P.exit(); HX.UI.show('events'); };
+    HX.Online.submitRun(run, res).then(msg => { const el = $('rkStat'); if (el) { el.innerHTML = msg.html; el.className = 'rkstat ' + (msg.cls || ''); } });
   };
   P.exit = function () {
     P.G = null;

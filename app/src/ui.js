@@ -6,7 +6,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const $ = id => document.getElementById(id);
   const S = () => HX.save;
   const RK = ['c', 'r', 'v'];
-  const TABS = [['sectors', 'map'], ['research', 'lab'], ['chests', 'chest'], ['mats', 'bag'], ['settings', 'gear']];
+  const TABS = [['sectors', 'map'], ['research', 'lab'], ['chests', 'chest'], ['events', 'trophy'], ['mats', 'bag'], ['settings', 'gear']];
   const pct = x => (x * 100 >= 1 ? +(x * 100).toFixed(1) : +(x * 100).toFixed(2)) + '%';
   const toggle = (attr, label, on) => `<label class="tg srow" ${attr}><span>${label}</span><input type="checkbox" ${on ? 'checked' : ''}><i></i></label>`;
 
@@ -42,6 +42,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (tab === 'research') U.research(sc);
     else if (tab === 'mats') U.inventory(sc);
     else if (tab === 'chests') U.chests(sc);
+    else if (tab === 'events') U.events(sc);
     else U.settings(sc);
     U.intro(tab);
   };
@@ -444,6 +445,56 @@ var HX = globalThis.HX || (globalThis.HX = {});
     d.querySelector('[data-a="1"]').onclick = () => { d.remove(); U.wallet(); if (U.tab === 'chests') U.chests($('screen')); U.openChest(r); };
   };
 
+  const left = ms => { const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60; return h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h} h ${m} min`; };
+  U.events = function (sc) {
+    const s = S(), O = HX.Online, R = HX.Ranked, cur = R.current();
+    if (!O.ready()) { sc.innerHTML = `<div class="events"><div class="evoff">${I().trophy}<b>${t('on.off')}</b><small>${t('on.offd')}</small></div></div>`; return; }
+    const evCard = id => {
+      const ev = R.board(id), L = HX.LEVELS.find(x => x.id === ev.level);
+      return `<div class="evc ${ev.kind}"><div class="evh"><small>${t('ev.' + ev.kind)}</small><span class="evt">${I().wave} ${t('ev.ends', { t: left(R.ends(ev.kind) - Date.now()) })}</span></div>
+        <div class="evl">${Art().enemyImg(L.main, 48)}<div><b>${ev.level}  ${t('lv.' + ev.level)}</b><div class="evm">${Object.keys(ev.mods).map(k => `<span>${t('mod.' + k)}</span>`).join('') || `<span>${t('ev.nomods')}</span>`}</div></div></div>
+        <div class="evme" data-me="${id}">${t('ev.loading')}</div>
+        <div class="row2"><button class="btn ghost" data-board="${id}">${I().trophy} ${t('ev.board')}</button><button class="btn primary" data-play="${id}">${I().play} ${t('play')}</button></div>
+        ${!(s.evDone || {})[id] ? `<small class="evrw">${Art().keyImg(ev.kind === 'daily' ? 0 : 1, 20)} ${t('ev.reward')}</small>` : ''}</div>`;
+    };
+    const lv = HX.LEVELS.filter((L, i) => !L.tutorial && M().unlocked(s, i));
+    sc.innerHTML = `<div class="events">
+      <div class="acct">${O.signedIn() ? `<div class="who">${I().trophy}<span><small>${t('on.as')}</small><b id="evName">${O.profile ? O.profile.name : '...'}</b></span></div><button class="btn ghost sm" id="evRename">${t('on.rename')}</button><button class="btn ghost sm" id="evOut">${t('on.out')}</button>` : `<div class="who"><span><b>${t('on.title')}</b><small>${t('on.why')}</small></span></div><button class="btn primary" id="evIn">${t('on.google')}</button>`}</div>
+      <div class="evgrid">${evCard(cur.daily)}${evCard(cur.weekly)}</div>
+      <p class="muted evrules">${t('ev.rules', { c: HX.RANKED.coins, w: HX.RANKED.maxW })}</p>
+      <h3 class="ttl">${t('ev.levels')}</h3>
+      <div class="lvboards">${lv.map(L => `<div class="lvb">${Art().enemyImg(L.main, 34)}<span><b>${L.id}  ${t('lv.' + L.id)}</b><small data-me="l:${L.id}"></small></span><button class="btn ghost sm" data-board="l:${L.id}">${I().trophy}</button><button class="btn primary sm" data-play="l:${L.id}">${I().play}</button></div>`).join('')}</div>
+      <p class="muted evpriv">${t('on.privacy')}</p></div>`;
+    if ($('evIn')) $('evIn').onclick = () => O.signIn();
+    if ($('evOut')) $('evOut').onclick = async () => { await O.signOut(); U.show('events'); };
+    if ($('evRename')) $('evRename').onclick = U.renameSheet;
+    sc.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); const ev = R.board(b.dataset.play); HX.Play.start(HX.LEVELS.findIndex(L => L.id === ev.level), { ranked: ev }); });
+    sc.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.boardSheet(b.dataset.board); });
+    if (O.signedIn()) {
+      if (!O.profile) O.loadProfile().then(p => { const n = $('evName'); if (n && p) n.textContent = p.name; });
+      sc.querySelectorAll('[data-me]').forEach(el => O.mine(el.dataset.me).then(m => { el.textContent = m ? t('ev.mine', { w: m.wave, r: m.rank }) : (el.tagName === 'DIV' ? t('ev.none') : ''); }).catch(() => { el.textContent = ''; }));
+    } else sc.querySelectorAll('div[data-me]').forEach(el => el.textContent = t('ev.signfirst'));
+  };
+  U.boardSheet = async function (id) {
+    const ev = HX.Ranked.board(id), O = HX.Online;
+    $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('ev.' + ev.kind)}  ·  ${ev.level}</small><h2>${t('ev.board')}</h2></div><button class="x" id="shClose">${I().close}</button></div><div class="board" id="boardList"><p class="muted">${t('ev.loading')}</p></div>`;
+    $('shClose').onclick = U.closeSheet;
+    U.openSheet();
+    try {
+      const rows = await O.top(id, 50), me = O.signedIn() ? O.auth().user.id : null, mine = me ? await O.mine(id) : null;
+      $('boardList').innerHTML = rows.length ? rows.map((r, i) => `<div class="brow ${r.user_id === me ? 'me' : ''} ${i < 3 ? 'p' + (i + 1) : ''}"><em>#${i + 1}</em><b></b><span>${t('wave')} ${r.wave}</span><small>${I().core}${r.lives}</small></div>`).join('') + (mine && mine.rank > rows.length ? `<div class="brow me"><em>#${mine.rank}</em><b>${O.profile ? '' : ''}</b><span>${t('wave')} ${mine.wave}</span><small>${I().core}${mine.lives}</small></div>` : '') : `<p class="muted">${t('ev.empty')}</p>`;
+      $('boardList').querySelectorAll('.brow').forEach((el, i) => { const r = rows[i]; el.querySelector('b').textContent = r ? r.name : (O.profile ? O.profile.name : ''); });
+    } catch (e) { $('boardList').innerHTML = `<p class="muted">${t('rk.fail')}</p>`; }
+  };
+  U.renameSheet = function () {
+    const O = HX.Online;
+    $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('on.rename')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+      <p class="muted">${t('on.namerule')}</p><input class="namein" id="nameIn" maxlength="16" value=""><div class="sh-actions"><button class="btn primary big" id="nameOk">${t('on.save')}</button></div>`;
+    $('nameIn').value = O.profile ? O.profile.name : '';
+    $('shClose').onclick = U.closeSheet;
+    $('nameOk').onclick = async () => { const n = $('nameIn').value.trim(); if (!O.validName(n)) { U.flash(t('on.namerule')); return; } if (await O.setName(n)) { U.closeSheet(); U.show('events'); } else U.flash(t('on.nametaken')); };
+    U.openSheet();
+  };
   U.intro = function (tab) {
     const s = S();
     let key = null;

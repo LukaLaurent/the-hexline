@@ -37,26 +37,28 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   E.hpMul = w => (1 + .1 * (w - 1)) * Math.pow(1.058, w - 1);
-  E.diff = (G, w) => G.mul * (1 + ((G.def.diff || 1) - 1) * (.3 + .7 * Math.min(1, (w - 1) / 15)));
+  E.diff = (G, w) => G.mul * (1 + ((G.rdiff || G.def.diff || 1) - 1) * (.3 + .7 * Math.min(1, (w - 1) / 15)));
 
   E.create = function (levelIdx, opt = {}) {
     const def = HX.LEVELS[levelIdx];
-    const B = opt.buffs || E.defaultBuffs();
+    const rk = opt.ranked || null;
+    const B = rk ? E.defaultBuffs() : (opt.buffs || E.defaultBuffs());
+    if (rk) for (const k in B.lvlMax) B.lvlMax[k] = HX.RANKED.lvlMax;
     const mods = opt.mods || {};
     const lives = mods.glass ? 1 : HX.LIVES + Math.round(B.lives);
-    const endless = !!opt.endless && !def.tutorial;
-    const maxW = endless ? Infinity : (def.waves || HX.WAVES);
+    const endless = (!!opt.endless || !!rk) && !def.tutorial;
+    const maxW = rk ? HX.RANKED.maxW : endless ? Infinity : (def.waves || HX.WAVES);
     let ml = 0;
     for (const k in mods) if (mods[k] && HX.MODS[k]) ml += HX.MODS[k].loot || 0;
     return {
-      usage: {}, enKills: 0, mined: 0, modLoot: 1 + ml * (B.modMult || 1),
+      ranked: rk, rdiff: rk ? HX.RANKED.diff : 0, step: 0, usage: {}, enKills: 0, mined: 0, modLoot: 1 + ml * (B.modMult || 1),
       idx: levelIdx, def, L: E.layout(def), B, mods, endless, mul: HX.SECTORS[def.sector].mul,
-      coins: HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
+      coins: rk ? HX.RANKED.coins : HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
       timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
       loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {} },
-      threat: Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
+      threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
       abil: { barrage: 0, halt: 0, harvest: 0 }, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0,
-      bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless,
+      bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rnd: mulberry(opt.seed || (Date.now() & 0xffffff)), strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
   };
@@ -147,8 +149,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   function startWave(G) {
     G.w++;
-    G.timer = HX.WAVE_GAP;
-    if (G.endless && G.w > 1 && (G.w - 1) % 10 === 0) {
+    G.timer = G.ranked ? HX.RANKED.gap : HX.WAVE_GAP;
+    if (G.ranked) G.threat = G.ranked.ramp * (G.w - 1);
+    if (G.endless && !G.ranked && G.w > 1 && (G.w - 1) % 10 === 0) {
       const m = G.w - 1, mi = Math.max(0, G.def.sector - 1);
       G.loot.mineral[mi] += 2 + Math.floor(m / 10);
       const kr = m % 50 === 0 ? 2 : m % 30 === 0 ? 1 : 0;
@@ -159,7 +162,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     const { list, boss } = waveList(G, G.w);
     let t = G.time;
-    const en = !G.def.tutorial && G.w >= HX.ENERGY.from && G.rnd() < HX.ENERGY.chance ? Math.floor(G.rnd() * list.length) : -1;
+    const en = !G.def.tutorial && !G.ranked && G.w >= HX.ENERGY.from && G.rnd() < HX.ENERGY.chance ? Math.floor(G.rnd() * list.length) : -1;
     list.forEach((k, i) => { G.queue.push({ t, k, boss: false, w: G.w, en: i === en }); t += (HX.ENEMIES[k].gap || .8); });
     if (boss) { G.queue.push({ t: G.time + 3, k: boss, boss: true, w: G.w }); G.ev.push({ type: 'boss', k: boss }); }
     G.queue.sort((a, b) => a.t - b.t);
@@ -309,6 +312,17 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.ev.push({ type: 'boom' });
   }
 
+  E.apply = function (G, a) {
+    const [, type, p1, p2, p3, p4] = a, t = typeof p1 === 'string' ? G.towers[p1] : null;
+    if (type === 'b') return E.build(G, p1, p2, p3);
+    if (type === 'u') return t ? E.upgrade(G, t, p2 || null) : false;
+    if (type === 's') { if (!t) return false; E.sell(G, t); return true; }
+    if (type === 't') { if (!t || !['first', 'last', 'strong', 'weak', 'close'].includes(p2)) return false; t.target = p2; return true; }
+    if (type === 'c') return HX.ABILITIES[p1] ? E.cast(G, p1, +p2 || 0, +p3 || 0) : false;
+    if (type === 'n') { E.callNext(G); return true; }
+    if (type === 'a') { G.autoCall = !!p1; return true; }
+    return false;
+  };
   E.abilityReady = (G, k) => !G.mods.silence && G.abil[k] <= 0 && !G.over;
   E.cast = function (G, k, x, y) {
     if (!E.abilityReady(G, k)) return false;
@@ -331,6 +345,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.update = function (G, dt) {
     if (G.over) return;
+    G.step++;
     G.time += dt;
     if (G.running && G.w < G.maxW) { G.timer -= dt; if (G.timer <= 0) startWave(G); }
     while (G.queue.length && G.queue[0].t <= G.time) { const q = G.queue.shift(), e = spawn(G, q.k, q.boss, q.w); if (q.en) { e.en = true; e.hp *= HX.ENERGY.hp; e.max = e.hp; e.xpv *= 2; G.ev.push({ type: 'energy', x: e.x, y: e.y }); } }
