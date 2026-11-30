@@ -1,0 +1,424 @@
+var HX = globalThis.HX || (globalThis.HX = {});
+
+(function () {
+  const E = {};
+  const T = () => HX.TOWERS;
+
+  function mulberry(seed) {
+    return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  E.layout = function (def) {
+    const pts = [[def.path[0][0] + .5, -.9], ...def.path.map(([c, r]) => [c + .5, r + .5])];
+    const seg = [];
+    let len = 0;
+    for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(l); len += l; }
+    const road = new Set();
+    for (let i = 0; i < def.path.length - 1; i++) {
+      const a = def.path[i], b = def.path[i + 1], n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+      for (let k = 0; k <= n; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`);
+    }
+    const samples = [];
+    for (let d = 0; d <= len; d += .25) samples.push(at(pts, seg, d));
+    return { pts, seg, len, road, samples, core: pts[pts.length - 1] };
+  };
+  function at(pts, seg, d) {
+    for (let i = 0; i < seg.length; i++) {
+      if (d <= seg[i]) { const t = d / seg[i], a = pts[i], b = pts[i + 1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])]; }
+      d -= seg[i];
+    }
+    const z = pts[pts.length - 1]; return [z[0], z[1], Math.PI / 2];
+  }
+  E.at = (G, d) => at(G.L.pts, G.L.seg, Math.max(0, d));
+
+  E.defaultBuffs = function () {
+    const per = v => ({ pulse: v, burst: v, stasis: v, needle: v, vault: v });
+    return { dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
+  };
+
+  E.hpMul = w => (1 + .1 * (w - 1)) * Math.pow(1.058, w - 1);
+  E.diff = (G, w) => G.mul * (1 + ((G.def.diff || 1) - 1) * (.3 + .7 * Math.min(1, (w - 1) / 15)));
+
+  E.create = function (levelIdx, opt = {}) {
+    const def = HX.LEVELS[levelIdx];
+    const B = opt.buffs || E.defaultBuffs();
+    const mods = opt.mods || {};
+    const lives = mods.glass ? 1 : HX.LIVES + Math.round(B.lives);
+    const endless = !!opt.endless && !def.tutorial;
+    const maxW = endless ? Infinity : (def.waves || HX.WAVES);
+    return {
+      idx: levelIdx, def, L: E.layout(def), B, mods, endless, mul: HX.SECTORS[def.sector].mul,
+      coins: HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
+      timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
+      loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0 },
+      threat: Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
+      abil: { barrage: 0, halt: 0, harvest: 0 }, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0,
+      bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless,
+      rnd: mulberry(opt.seed || (Date.now() & 0xffffff)), strikes: []
+    };
+  };
+
+  E.allowed = (G, kind) => !G.def.towers || G.def.towers.includes(kind);
+  E.count = (G, kind) => { let n = 0; for (const k in G.towers) if (G.towers[k].kind === kind) n++; return n; };
+  E.towerCost = (G, kind) => Math.round(T()[kind].cost * G.B.cost[kind] * Math.pow(T()[kind].growth || HX.COST_GROWTH, E.count(G, kind)));
+  E.upgradeCost = (G, t, br) => Math.round((t.tier < 3 ? T()[t.kind].up[t.tier - 1] : T()[t.kind].br[br].cost) * G.B.cost[t.kind]);
+  E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < HX.COLS && r < HX.ROWS && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
+
+  E.build = function (G, kind, c, r) {
+    const cost = E.towerCost(G, kind);
+    if (G.over || !E.allowed(G, kind) || !E.canBuild(G, c, r) || G.coins < cost) return null;
+    G.coins -= cost;
+    const t = { key: `${c},${r}`, kind, tier: 1, lvl: 1, xp: 0, br: null, c, r, x: c + .5, y: r + .5, cd: 0, tick: 0, ang: -Math.PI / 2, kills: 0, dmg: 0, inv: cost, target: kind === 'needle' ? 'strong' : 'first', fireT: 0, earned: 0 };
+    G.towers[t.key] = t;
+    G.ev.push({ type: 'build', x: t.x, y: t.y });
+    return t;
+  };
+  E.canUpgrade = t => !t.br && (t.tier < 3 || Object.keys(T()[t.kind].br).length > 0);
+  E.upgrade = function (G, t, br) {
+    if (!E.canUpgrade(t) || (t.tier >= 3 && !br)) return false;
+    const cost = E.upgradeCost(G, t, br);
+    if (G.coins < cost) return false;
+    G.coins -= cost;
+    t.inv += cost;
+    if (t.tier < 3) t.tier++; else t.br = br;
+    if (t.kind === 'needle' && t.br === 'hunter') t.target = 'strong';
+    G.ev.push({ type: 'upgrade', x: t.x, y: t.y });
+    return true;
+  };
+  E.sellValue = t => Math.round(t.inv * .7);
+  E.sell = function (G, t) {
+    G.coins += E.sellValue(t);
+    delete G.towers[t.key];
+    G.ev.push({ type: 'sell', x: t.x, y: t.y });
+  };
+
+  E.stat = function (G, t) {
+    const base = t.br ? T()[t.kind].br[t.br] : T()[t.kind].tiers[t.tier - 1], B = G.B, k = t.kind;
+    const s = Object.assign({}, base);
+    s.dmg *= B.dmg[k];
+    s.rate *= B.rate[k];
+    s.range *= B.range[k];
+    if (s.crit !== undefined) s.crit += B.crit;
+    if (s.slow !== undefined) s.slow = Math.min(.8, s.slow + B.slow);
+    if (s.splash) s.splash *= B.splash;
+    if (s.yield) s.yield *= B.vault;
+    const lv = (t.lvl || 1) - 1;
+    if (lv) { s.dmg *= 1 + HX.XP.dmg * lv; s.rate *= 1 + HX.XP.rate * lv; if (s.yield) s.yield *= 1 + HX.XP.yield * lv; }
+    return s;
+  };
+
+  E.need = l => HX.XP.base * Math.pow(HX.XP.growth, l - 1);
+  E.maxLvl = (G, t) => Math.min(HX.XP.cap, Math.round(G.B.lvlMax[t.kind]));
+  function gainXp(G, t, x) {
+    if (!t) return;
+    const max = E.maxLvl(G, t);
+    if (t.lvl >= max) return;
+    t.xp += x * G.B.xp;
+    while (t.lvl < max && t.xp >= E.need(t.lvl)) { t.xp -= E.need(t.lvl); t.lvl++; G.ev.push({ type: 'lvl', x: t.x, y: t.y, n: t.lvl }); }
+    if (t.lvl >= max) t.xp = 0;
+  }
+  E.gainXp = gainXp;
+
+  function waveList(G, w) {
+    const def = G.def, list = [];
+    const boss = def.boss && w % 10 === 0;
+    let n = Math.round(7 + w * .85);
+    if (boss) n = Math.round(n * .5);
+    const share = def.sector >= 2 ? .6 : .7;
+    for (let i = 0; i < n; i++) list.push((G.rnd() < share || !def.mix.length) ? def.main : def.mix[Math.floor(G.rnd() * def.mix.length)]);
+    return { list, boss: boss ? def.boss : null };
+  }
+
+  function startWave(G) {
+    G.w++;
+    G.timer = HX.WAVE_GAP;
+    const { list, boss } = waveList(G, G.w);
+    let t = G.time;
+    for (const k of list) { G.queue.push({ t, k, boss: false, w: G.w }); t += (HX.ENEMIES[k].gap || .8); }
+    if (boss) { G.queue.push({ t: G.time + 3, k: boss, boss: true, w: G.w }); G.ev.push({ type: 'boss', k: boss }); }
+    G.queue.sort((a, b) => a.t - b.t);
+    for (const key in G.towers) {
+      const tw = G.towers[key];
+      if (tw.kind !== 'vault' || G.w === 1) continue;
+      const y = E.stat(G, tw).yield;
+      G.vaultCredits += y; tw.earned += y;
+      gainXp(G, tw, 12);
+      G.ev.push({ type: 'vault', x: tw.x, y: tw.y, n: Math.round(y) });
+    }
+    G.ev.push({ type: 'wave', w: G.w });
+  }
+
+  E.callNext = function (G) {
+    if (G.over) return 0;
+    if (!G.running) { G.running = true; startWave(G); return 0; }
+    if (G.w >= G.maxW) return 0;
+    const bonus = Math.floor(G.timer * 1.5 * G.B.callBonus);
+    G.coins += bonus;
+    startWave(G);
+    return bonus;
+  };
+
+  function spawn(G, k, boss, w, d = 0, child = false, hpOverride = null) {
+    const base = boss ? HX.BOSSES[k] : HX.ENEMIES[k];
+    const hp = hpOverride || base.hp * (boss ? Math.pow(E.hpMul(w), .85) : E.hpMul(w)) * E.diff(G, w) * HX.threatHp(G.threat);
+    const e = {
+      id: ++G.uid, k, boss, child, hp, max: hp, spd: base.spd * (G.mods.overdrive ? 1.25 : 1), armor: (base.armor || 0) * (1 + w * .02) * Math.sqrt(G.mul), d, w,
+      xpv: (base.coin || 4) * (child ? .3 : 1), slow: 0, slowT: 0, haltT: 0, vuln: 0, vulnT: 0, mark: 0, markT: 0, fly: !!base.fly, shield: 0, shieldMax: 0, shieldT: 0, abT: 0, phaseT: 0, x: 0, y: 0, ang: 0, hitT: 0
+    };
+    if (base.shield) { e.shieldMax = hp * base.shield; e.shield = e.shieldMax; }
+    const p = E.at(G, d); e.x = p[0]; e.y = p[1]; e.ang = p[2];
+    G.enemies.push(e);
+    return e;
+  }
+
+  function damage(G, e, amt, t, opt = {}) {
+    if (e.dead || amt <= 0) return;
+    amt *= 1 + (e.vulnT > 0 ? e.vuln : 0) + (e.markT > 0 ? e.mark : 0);
+    if (!opt.trueDmg) amt = Math.max(amt * .2, amt - e.armor);
+    if (e.shield > 0) { const ab = Math.min(e.shield, amt); e.shield -= ab; amt -= ab; e.shieldT = 0; }
+    const real = Math.min(amt, Math.max(0, e.hp));
+    e.hp -= amt;
+    if (!opt.quiet) e.hitT = .12;
+    if (t) { t.dmg += amt; gainXp(G, t, real / e.max * e.xpv); }
+    if (e.hp <= 0) kill(G, e, t);
+  }
+  E.damage = damage;
+
+  function roll(G, list, m) {
+    const r = G.rnd();
+    for (let i = list.length - 1; i >= 0; i--) if (r < list[i].chance * m) return i;
+    return -1;
+  }
+  function kill(G, e, t) {
+    e.dead = true;
+    G.kills++;
+    if (t) t.kills++;
+    const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
+    const coin = e.child ? Math.max(1, Math.round(base.coin * .3)) : base.coin;
+    G.coins += Math.round(coin * (1 + .02 * e.w) * G.B.killCoins * (G.harvestT > 0 ? 2 : 1));
+    const cr = coin * HX.LOOT.killCredits * (1 + .015 * e.w);
+    G.runCredits += cr;
+    if (e.boss && !e.child) G.ev.push({ type: 'credit', x: e.x, y: e.y, n: Math.round(cr) });
+    const m = G.B.drop * HX.threatDrop(G.threat) * (e.child ? .5 : 1) * (G.def.tutorial ? .5 : 1);
+    if (e.boss && !e.child) {
+      G.bossKills++;
+      if (G.rnd() < Math.min(1, HX.LOOT.relic * Math.sqrt(m))) {
+        G.loot.relics[e.k] = (G.loot.relics[e.k] || 0) + 1;
+        G.ev.push({ type: 'drop', relic: e.k, x: e.x, y: e.y });
+      }
+    }
+    const rolls = e.boss && !e.child ? HX.LOOT.bossRolls : 1;
+    for (let n = 0; n < rolls; n++) {
+      const ir = roll(G, HX.INGOTS, m);
+      if (ir >= 0) { G.loot.ingot[ir]++; G.ev.push({ type: 'drop', ingot: ir, x: e.x, y: e.y }); }
+      if (G.def.sector >= 1) {
+        const mi = G.def.sector - 1;
+        if (G.rnd() < HX.MINERALS[mi].chance * m) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
+      }
+      if (G.voidOn && G.rnd() < HX.VOID.chance * m * (1 + e.w / 40)) { G.loot.void++; G.ev.push({ type: 'drop', void: 1, x: e.x, y: e.y }); }
+    }
+    if (!e.boss) {
+      const rar = roll(G, HX.RARITY, m);
+      if (rar >= 0) {
+        const bag = G.loot.dust[e.k] || (G.loot.dust[e.k] = [0, 0, 0]);
+        bag[rar]++;
+        G.ev.push({ type: 'drop', k: e.k, rar, x: e.x, y: e.y });
+      }
+    }
+    if (!e.child && base.split) for (const o of [-.18, .18]) spawn(G, e.k, false, e.w, Math.max(0, e.d + o), true, e.max * .4);
+    if (!e.child && base.fission) for (const o of [-.25, .25]) spawn(G, e.k, true, e.w, Math.max(0, e.d + o), true, e.max * .35);
+    G.ev.push({ type: 'kill', x: e.x, y: e.y, boss: e.boss, k: e.k });
+  }
+
+  function inRange(t, e, r) { return (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= r * r; }
+  function canHit(kind, e) { return !(e.fly && !T()[kind].air) && e.phaseT <= 0; }
+
+  function pickTarget(G, t, s) {
+    let best = null, bv = -Infinity;
+    const mode = t.br === 'hunter' ? 'strong' : t.target;
+    for (const e of G.enemies) {
+      if (e.dead || !canHit(t.kind, e) || !inRange(t, e, s.range)) continue;
+      const v = mode === 'first' ? e.d : mode === 'last' ? -e.d : mode === 'strong' ? e.hp : mode === 'weak' ? -e.hp : -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);
+      if (v > bv) { bv = v; best = e; }
+    }
+    return best;
+  }
+
+  function fire(G, t, s, e) {
+    const B = G.B;
+    t.fireT = .12;
+    if (t.kind === 'pulse') {
+      G.proj.push({ kind: 'bolt', x: t.x, y: t.y, tgt: e, tx: e.x, ty: e.y, spd: 14, dmg: s.dmg, chain: s.chain || 0, hit: [e.id], t, color: T().pulse.color });
+    } else if (t.kind === 'burst') {
+      const lead = Math.min(.9, Math.hypot(e.x - t.x, e.y - t.y) / 7 * e.spd * (e.slowT > 0 ? 1 - e.slow : 1));
+      const p = E.at(G, e.d + lead);
+      G.proj.push({ kind: 'shell', x: t.x, y: t.y, tx: p[0], ty: p[1], spd: 7, dmg: s.dmg, splash: s.splash, bomblets: s.bomblets || 0, t });
+    } else if (t.kind === 'needle') {
+      const crit = G.rnd() < s.crit;
+      const dmg = s.dmg * (crit ? 2 * B.critDmg : 1);
+      if (s.pierce) {
+        const a = Math.atan2(e.y - t.y, e.x - t.x), ux = Math.cos(a), uy = Math.sin(a);
+        for (const o of G.enemies) {
+          if (o.dead || !canHit('needle', o)) continue;
+          const dx = o.x - t.x, dy = o.y - t.y, along = dx * ux + dy * uy, perp = Math.abs(-dx * uy + dy * ux);
+          if (along > 0 && along <= s.range && perp < .38) damage(G, o, dmg, t);
+        }
+        G.fx.push({ type: 'beam', x: t.x, y: t.y, x2: t.x + ux * s.range, y2: t.y + uy * s.range, t: 0, life: .25, color: T().needle.color, crit });
+      } else {
+        if (s.mark) { e.mark = s.mark; e.markT = 4; }
+        damage(G, e, dmg, t);
+        G.fx.push({ type: 'beam', x: t.x, y: t.y, x2: e.x, y2: e.y, t: 0, life: .22, color: T().needle.color, crit });
+      }
+      G.ev.push({ type: 'shot', kind: 'needle' });
+    }
+  }
+
+  function explode(G, x, y, r, dmg, t, all) {
+    for (const e of G.enemies) if (!e.dead && (all || !e.fly) && (e.x - x) ** 2 + (e.y - y) ** 2 <= r * r) damage(G, e, dmg, t);
+    G.fx.push({ type: 'boom', x, y, r, t: 0, life: all ? .45 : .35, color: all ? '#ffb02e' : T().burst.color });
+    G.ev.push({ type: 'boom' });
+  }
+
+  E.abilityReady = (G, k) => !G.mods.silence && G.abil[k] <= 0 && !G.over;
+  E.cast = function (G, k, x, y) {
+    if (!E.abilityReady(G, k)) return false;
+    const A = HX.ABILITIES[k], B = G.B;
+    G.abil[k] = A.cd * B.abilCd;
+    if (k === 'barrage') {
+      const dmg = 55 * E.hpMul(Math.max(1, G.w)) * E.diff(G, Math.max(1, G.w)) * B.barrageDmg;
+      for (let i = 0; i < 3; i++) G.strikes.push({ t: G.time + .35 + i * .3, x: x + (G.rnd() - .5) * .8, y: y + (G.rnd() - .5) * .8, r: A.radius, dmg });
+      G.fx.push({ type: 'target', x, y, r: A.radius + .4, t: 0, life: 1.3, color: T().burst.color });
+    } else if (k === 'halt') {
+      const dur = A.dur + B.haltDur;
+      for (const e of G.enemies) if (!e.dead && (e.x - x) ** 2 + (e.y - y) ** 2 <= A.radius * A.radius) e.haltT = e.boss ? dur * .5 : dur;
+      G.fx.push({ type: 'halt', x, y, r: A.radius, t: 0, life: dur, color: T().stasis.color });
+    } else if (k === 'harvest') {
+      G.harvestT = A.dur + B.harvestDur;
+    }
+    G.ev.push({ type: 'cast', k });
+    return true;
+  };
+
+  E.update = function (G, dt) {
+    if (G.over) return;
+    G.time += dt;
+    if (G.running && G.w < G.maxW) { G.timer -= dt; if (G.timer <= 0) startWave(G); }
+    while (G.queue.length && G.queue[0].t <= G.time) { const q = G.queue.shift(); spawn(G, q.k, q.boss, q.w); }
+    for (const k in G.abil) if (G.abil[k] > 0) G.abil[k] = Math.max(0, G.abil[k] - dt);
+    if (G.harvestT > 0) G.harvestT -= dt;
+    for (let i = G.strikes.length - 1; i >= 0; i--) {
+      const s = G.strikes[i];
+      if (s.t <= G.time) { explode(G, s.x, s.y, s.r, s.dmg, null, true); G.strikes.splice(i, 1); }
+    }
+
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      if (e.slowT > 0) e.slowT -= dt;
+      if (e.haltT > 0) e.haltT -= dt;
+      if (e.vulnT > 0) e.vulnT -= dt;
+      if (e.markT > 0) e.markT -= dt;
+      if (e.phaseT > 0) e.phaseT -= dt;
+      if (e.hitT > 0) e.hitT -= dt;
+      const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
+      if (e.boss && !e.child) {
+        if (base.spawn) { e.abT += dt; if (e.abT >= base.spawn[2]) { e.abT = 0; for (let i = 0; i < base.spawn[1]; i++) spawn(G, base.spawn[0], false, e.w, Math.max(0, e.d - .2 - i * .25), true, HX.ENEMIES[base.spawn[0]].hp * E.hpMul(e.w) * E.diff(G, e.w) * .6); } }
+        if (base.phase) { e.abT += dt; if (e.abT >= 5.5) { e.abT = 0; e.phaseT = .9; e.d += .5; G.fx.push({ type: 'phase', x: e.x, y: e.y, t: 0, life: .5, color: base.color }); } }
+      }
+      if (e.shieldMax > 0) { e.shieldT += dt; if (e.shieldT > 3) e.shield = Math.min(e.shieldMax, e.shield + e.shieldMax * .2 * dt); }
+      const f = e.haltT > 0 ? 0 : 1 - (e.slowT > 0 ? e.slow : 0);
+      e.d += e.spd * f * dt;
+      if (e.d >= G.L.len) {
+        e.dead = true;
+        e.escaped = true;
+        if (e.boss && !e.child) G.bossLeak = true;
+        const loss = e.boss ? 10 : (base.dmg || 1);
+        G.lives = Math.max(0, G.lives - loss);
+        G.ev.push({ type: 'leak', n: loss });
+        if (G.lives <= 0) { G.over = 'lose'; G.ev.push({ type: 'lose' }); }
+        continue;
+      }
+      const p = E.at(G, e.d); e.x = p[0]; e.y = p[1]; e.ang = p[2];
+      if (base.heal) for (const o of G.enemies) if (o !== e && !o.dead && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < 1.69) o.hp = Math.min(o.max, o.hp + o.max * base.heal * (o.boss ? .3 : 1) * dt);
+    }
+
+    for (const key in G.towers) {
+      const t = G.towers[key];
+      if (t.kind === 'vault') continue;
+      const s = E.stat(G, t);
+      t.cd -= dt;
+      if (t.fireT > 0) t.fireT -= dt;
+      if (t.kind === 'stasis') {
+        t.tick -= dt;
+        if (t.tick > 0) continue;
+        t.tick = .2;
+        let any = false;
+        const r2 = s.range * s.range;
+        for (const e of G.enemies) {
+          if (e.dead || e.phaseT > 0 || (e.x - t.x) ** 2 + (e.y - t.y) ** 2 > r2) continue;
+          any = true;
+          e.slow = Math.max(e.slowT > 0 ? e.slow : 0, s.slow);
+          e.slowT = .5 * G.B.slowDur;
+          if (s.push) e.d = Math.max(0, e.d - (e.boss ? s.push * .25 : s.push) * s.rate * .2);
+          if (s.vuln) { e.vuln = s.vuln; e.vulnT = .6; }
+          damage(G, e, s.dmg * s.rate * .2, t, { trueDmg: true, quiet: true });
+          gainXp(G, t, .02 * e.xpv);
+        }
+        t.active = any;
+        if (any && t.cd <= 0) { t.cd = 1 / s.rate; G.fx.push({ type: 'ring', x: t.x, y: t.y, r: s.range, t: 0, life: .6, color: T().stasis.color }); }
+        continue;
+      }
+      if (s.nova) {
+        if (t.cd <= 0) {
+          let any = false;
+          for (const e of G.enemies) if (!e.dead && !e.fly && e.phaseT <= 0 && inRange(t, e, s.range)) { any = true; damage(G, e, s.dmg, t); }
+          if (any) { t.cd = 1 / s.rate; t.fireT = .2; G.fx.push({ type: 'ring', x: t.x, y: t.y, r: s.range, t: 0, life: .4, color: T().burst.color, thick: true }); G.ev.push({ type: 'boom' }); }
+        }
+        continue;
+      }
+      const e = pickTarget(G, t, s);
+      if (e) {
+        t.ang = Math.atan2(e.y - t.y, e.x - t.x);
+        if (t.cd <= 0) { fire(G, t, s, e); t.cd = 1 / s.rate; }
+      }
+    }
+
+    for (let i = G.proj.length - 1; i >= 0; i--) {
+      const p = G.proj[i];
+      if (p.kind === 'bolt') {
+        if (p.tgt && !p.tgt.dead) { p.tx = p.tgt.x; p.ty = p.tgt.y; }
+        const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy), step = p.spd * dt;
+        if (dist <= step + .05) {
+          if (p.tgt && !p.tgt.dead) damage(G, p.tgt, p.dmg, p.t);
+          if (p.chain > 0) {
+            let nb = null, nd = 2.6;
+            for (const o of G.enemies) { if (o.dead || p.hit.includes(o.id) || !canHit('pulse', o)) continue; const d2 = (o.x - p.tx) ** 2 + (o.y - p.ty) ** 2; if (d2 < nd) { nd = d2; nb = o; } }
+            if (nb) G.proj.push({ kind: 'bolt', x: p.tx, y: p.ty, tgt: nb, tx: nb.x, ty: nb.y, spd: 16, dmg: p.dmg * .7, chain: p.chain - 1, hit: [...p.hit, nb.id], t: p.t, color: p.color });
+          }
+          G.proj.splice(i, 1);
+        } else { p.x += dx / dist * step; p.y += dy / dist * step; }
+      } else {
+        const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy), step = p.spd * dt;
+        if (dist <= step) {
+          if (p.kind === 'shell') {
+            explode(G, p.tx, p.ty, p.splash, p.dmg, p.t);
+            for (let b = 0; b < p.bomblets; b++) { const a = b / p.bomblets * Math.PI * 2 + G.rnd(); G.proj.push({ kind: 'bomb', x: p.tx, y: p.ty, tx: p.tx + Math.cos(a) * .75, ty: p.ty + Math.sin(a) * .75, spd: 3, dmg: p.dmg * .4, t: p.t }); }
+          } else explode(G, p.tx, p.ty, .6, p.dmg, p.t);
+          G.proj.splice(i, 1);
+        } else { p.x += dx / dist * step; p.y += dy / dist * step; }
+      }
+    }
+
+    for (let i = G.fx.length - 1; i >= 0; i--) { G.fx[i].t += dt; if (G.fx[i].t >= G.fx[i].life) G.fx.splice(i, 1); }
+    if (G.enemies.some(e => e.dead)) G.enemies = G.enemies.filter(e => !e.dead);
+    if (G.autoCall && G.running && G.w > 0 && G.w < G.maxW && !G.queue.length && !G.enemies.length && G.timer < HX.WAVE_GAP - .5) E.callNext(G);
+    if (!G.over && G.w >= G.maxW && !G.queue.length && !G.enemies.length) { G.over = 'win'; G.ev.push({ type: 'win' }); }
+  };
+
+  E.objectives = function (G) {
+    const win = G.over === 'win';
+    return [win, win && G.maxLives - G.lives <= 5, win && !G.bossLeak && G.bossKills >= G.bossTotal];
+  };
+  E.stars = G => E.objectives(G).filter(Boolean).length;
+
+  HX.Engine = E;
+})();

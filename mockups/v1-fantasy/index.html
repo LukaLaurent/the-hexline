@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower defence mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #2d2318; --card: #3a2e21; --ink: #f7ecd2; --muted: #cdb88f; --gold: #f4c542; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(circle at 30% 0, #45362a, var(--bg) 60%); color: var(--ink); font-family: Fredoka, sans-serif; }
+header { padding: 40px 6vw 10px; }
+h1 { font-family: 'Lilita One'; font-size: 44px; margin: 0 0 6px; letter-spacing: .5px; }
+h2 { font-family: 'Lilita One'; font-size: 30px; margin: 0 0 6px; color: var(--gold); }
+h3 { font-family: 'Lilita One'; font-size: 20px; margin: 0 0 8px; }
+p.lead { color: var(--muted); max-width: 880px; font-size: 17px; line-height: 1.5; margin: 0; }
+nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 6vw; background: rgba(45,35,24,.92); backdrop-filter: blur(6px); }
+nav a { color: var(--ink); text-decoration: none; padding: 6px 14px; border-radius: 20px; background: var(--card); font-weight: 500; font-size: 15px; }
+nav a:hover { background: #57442f; }
+section { padding: 34px 6vw 20px; }
+.pick { display: inline-block; background: var(--gold); color: #3a2a1d; font-weight: 600; border-radius: 12px; padding: 4px 12px; font-size: 14px; margin-bottom: 14px; }
+.phone { background: #15110c; border-radius: 38px; padding: 16px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.45), inset 0 0 0 2px #3c3125; max-width: 1180px; margin: 14px 0 8px; }
+.phone svg { display: block; width: 100%; height: auto; border-radius: 22px; }
+.note { color: var(--muted); font-size: 15px; margin: 4px 0 0; max-width: 1080px; line-height: 1.5; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; max-width: 1180px; }
+.style { background: var(--card); border-radius: 20px; padding: 14px; }
+.style svg { width: 100%; border-radius: 14px; display: block; }
+.style b { display: block; font-family: 'Lilita One'; font-size: 20px; margin: 10px 4px 2px; }
+.style span { color: var(--muted); font-size: 14px; margin: 0 4px; display: block; }
+.names { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; max-width: 1180px; }
+.name { position: relative; background: var(--card); border-radius: 20px; padding: 18px 18px 16px; }
+.name svg { width: 100%; display: block; }
+.name .tag { font-weight: 600; font-size: 16px; margin-top: 2px; }
+.name .why { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.45; }
+.name .num { position: absolute; top: 12px; left: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #3a2a1d; font-weight: 600; display: grid; place-items: center; }
+.row { background: var(--card); border-radius: 20px; padding: 16px 18px; margin-bottom: 14px; max-width: 1180px; }
+.cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.cell { background: #4a3b2b; border-radius: 14px; padding: 8px 8px 10px; text-align: center; }
+.cell.br { background: #55432c; box-shadow: inset 0 0 0 2px #8a6c3f; }
+.cell svg { width: 100%; display: block; }
+.cell span { font-family: 'Lilita One'; font-size: 17px; display: block; }
+.cell em { font-style: normal; color: var(--muted); font-size: 13px; display: block; margin-top: 2px; line-height: 1.4; }
+.enemies { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; max-width: 1180px; }
+.mentors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; max-width: 1180px; }
+.mentors .cell svg { max-width: 200px; margin: 0 auto; }
+.st-ink .o { stroke: #3a2a1d; stroke-width: 2.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.st-soft .o { stroke: none; }
+.st-soft { filter: saturate(1.08); }
+.st-paper .o { stroke: rgba(70,45,25,.55); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.st-paper { filter: url(#paper) saturate(.88); }
+@media (max-width: 760px) { .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); } h1 { font-size: 32px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 .45  0 0 0 0 .35  0 0 0 0 .2  0 0 0 .16 0" result="t"/>
+      <feComposite in="t" in2="SourceGraphic" operator="in" result="tt"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="tt"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+<svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<header>
+  <h1>Tower defence: first mockups</h1>
+  <p class="lead">Bright storybook fantasy, landscape phone, fixed paths with build spots, 4 towers that branch at tier 3, spells instead of a hero. Everything here is a draft to react to: pick, mix, or tell me what to change.</p>
+</header>
+<nav>
+  <a href="#s-names">Names</a><a href="#s-style">Art style</a><a href="#s-battle">Battle</a><a href="#s-battle2">Battle, tower info</a>
+  <a href="#s-towers">Towers</a><a href="#s-enemies">Enemies</a><a href="#s-world">World map</a><a href="#s-level">Level start</a>
+  <a href="#s-camp">Camp</a><a href="#s-shop">Shop and quests</a><a href="#s-mentor">Mentor</a>
+</nav>
+
+<section id="s-names">
+  <h2>1. Name</h2><div class="pick">Pick one, or mix ideas</div>
+  <div class="names" id="names"></div>
+  <p class="note">Once you pick, I check the Play Store and the web for games already using it.</p>
+</section>
+
+<section id="s-style">
+  <h2>2. Art style</h2><div class="pick">Pick A, B or C</div>
+  <div class="grid3">
+    <div class="style"><div id="style-ink"></div><b>A. Ink outline</b><span>Dark brown outlines, flat colours with soft shading. Very readable when the screen gets busy.</span></div>
+    <div class="style"><div id="style-soft"></div><b>B. Soft, no outline</b><span>Smooth gradients, no lines. Gentler, more modern, a bit less punchy on small screens.</span></div>
+    <div class="style"><div id="style-paper"></div><b>C. Paper storybook</b><span>Thin warm lines and a paper grain, like a picture book page. Most charming, slightly muted.</span></div>
+  </div>
+</section>
+
+<section id="s-battle">
+  <h2>3. Battle screen</h2><div class="pick">Layout and HUD</div>
+  <div class="phone" id="battle1"></div>
+  <p class="note">Top left: lives, gold, wave. Top right: pause, speed x1 / x2 / x3, settings. Left: call the next wave early (the ring is the countdown, +24 gold if you call it now) and a preview of what comes next. Bottom left: the three spells with cooldowns. Here an empty spot is tapped: the build ring shows the 4 towers with prices, the dashed area is the archer's range.</p>
+</section>
+
+<section id="s-battle2">
+  <h2>4. Battle, tower selected and spells</h2><div class="pick">Info panel</div>
+  <div class="phone" id="battle2"></div>
+  <p class="note">A tier 3 Arcane Tower is selected: range ring, stats, targeting (First, Last, Strong, Close), the two specialisations to choose from, and Sell. Frost is active on the left part of the path, a meteor is falling on the right, Gold rush is running (x2 gold for 6 s in the top bar). Wave 4 here also shows the Ogre King boss entering.</p>
+</section>
+
+<section id="s-towers">
+  <h2>5. Towers</h2><div class="pick">Shapes and branch ideas</div>
+  <div id="towers"></div>
+  <p class="note">Tiers 1 to 3 upgrade in place. At tier 3 you choose one of the two highlighted specialisations, each with its own ability (for example Ranger Lodge: poison volleys; Ballista Keep: piercing bolts; Storm Spire: chain lightning; Sunstone Temple: burning beam; Knights Hall: tough knights; Druid Grove: rooting treants; Dragon Mortar: burning ground; Rune Bombard: huge slow shots).</p>
+</section>
+
+<section id="s-enemies">
+  <h2>6. Enemies</h2><div class="pick">Region 1 cast</div>
+  <div class="enemies" id="enemies"></div>
+  <p class="note">Frostbell Peaks (region 2) would bring its own set: ice imps, yetis, frost wolves, a giant as boss.</p>
+</section>
+
+<section id="s-world">
+  <h2>7. World map</h2><div class="pick">Campaign flow</div>
+  <div class="phone" id="world"></div>
+  <p class="note">12 levels across Honeymeadow and Frostbell Peaks. Stars under each cleared level, the current one glows, the next ones are locked. The mentor comments between levels.</p>
+</section>
+
+<section id="s-level">
+  <h2>8. Level start</h2><div class="pick">Challenges and endless</div>
+  <div class="phone" id="level"></div>
+  <p class="note">Challenge modifiers are picked before playing; each adds a gem bonus. Endless mode unlocks once a level is cleared and keeps a best wave, which the future rankings and tournaments would use.</p>
+</section>
+
+<section id="s-camp">
+  <h2>9. Camp: star upgrades</h2><div class="pick">Meta progression</div>
+  <div class="phone" id="camp"></div>
+  <p class="note">Stars from levels buy permanent upgrades, 5 per tower family plus spells. Resetting is free and refunds every star, so players can try builds.</p>
+</section>
+
+<section id="s-shop">
+  <h2>10. Shop and daily quests</h2><div class="pick">Gems and dailies</div>
+  <div class="phone" id="shop"></div>
+  <p class="note">Gems are earned only by playing (levels, challenges, quests, streak) or by watching an optional video. No real money anywhere.</p>
+</section>
+
+<section id="s-mentor">
+  <h2>11. Mentor</h2><div class="pick">Pick 1, 2 or 3</div>
+  <div class="mentors" id="mentors"></div>
+</section>
+
+<script src="art.js"></script>
+<script src="screens.js"></script>
+</body>
+</html>

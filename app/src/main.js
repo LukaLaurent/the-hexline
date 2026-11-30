@@ -1,0 +1,28 @@
+var HX = globalThis.HX || (globalThis.HX = {});
+
+(function () {
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  HX.log = function (level, msg) {
+    if (!local) return;
+    try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level, msg: String(msg).slice(0, 2000), t: new Date().toISOString() }) }); } catch (e) { }
+  };
+  window.addEventListener('error', e => { HX.log('error', `${e.message} @ ${e.filename}:${e.lineno}`); if (HX.UI) HX.UI.flash(HX.t('error')); });
+  window.addEventListener('unhandledrejection', e => HX.log('error', 'promise: ' + (e.reason && e.reason.stack || e.reason)));
+
+  function boot() {
+    HX.save = HX.Meta.load();
+    HX.lang = HX.save.lang || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+    HX.Sound.on = HX.save.sound;
+    HX.fxOff = !HX.save.opt.glow;
+    HX.UI.mount();
+    HX.Play.mount();
+    HX.Splash.run(() => {
+      HX.UI.show('sectors');
+      if (!HX.save.seen.onboard) HX.Play.start(0, { onboard: true });
+    });
+    document.addEventListener('pointerdown', () => HX.Sound.unlock(), { once: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && HX.save.opt.bg === false && HX.Play.G && !HX.Play.G.over && !HX.Play.paused) HX.Play.pause(); if (!document.hidden) HX.Play.last = performance.now(); });
+    HX.log('info', `boot ${HX.VERSION} ${navigator.userAgent}`);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

@@ -1,0 +1,405 @@
+var HX = globalThis.HX || (globalThis.HX = {});
+
+(function () {
+  const P = { G: null, paused: false, speed: 1, last: 0, acc: 0, uiT: 0, panelSig: '', popTile: null, tipOpen: false };
+  const E = () => HX.Engine, V = () => HX.View, t = (k, v) => HX.t(k, v), I = () => HX.I, Art = () => HX.Art;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ABS = ['barrage', 'halt', 'harvest'];
+
+  P.mount = function () {
+    $('game').innerHTML = `
+      <canvas id="cv"></canvas>
+      <div class="hud tl"><div class="chips"><div class="chip" id="hLives">${I().core}<b></b></div><div class="chip" id="hCoins">${I().coin}<b></b></div><div class="chip" id="hWave">${I().wave}<b></b></div><div class="chip gold hidden" id="hHarvest">${I().harvest}<b></b></div><div class="chip cr hidden" id="hVault">${I().credit}<b></b></div></div><div class="objs hidden" id="hObj"></div></div>
+      <div class="hud tr"><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
+      <div class="hud bl">${ABS.map(k => `<button class="ab ${k}" data-ab="${k}">${I()[k]}<i></i><span></span></button>`).join('')}<div class="abhint hidden" id="abHint"></div></div>
+      <div class="hud br"><button class="rb" id="bFit" title="Fit">${I().fit}</button><button class="next" id="bNext"><b></b><small></small></button></div>
+      <div class="pop hidden" id="pop"></div>
+      <div class="tpanel hidden" id="tpanel"></div>
+      <div class="banner hidden" id="banner"></div>
+      <div class="hint hidden" id="hint"></div>
+      <div class="tipcard hidden" id="tip"></div>
+      <div class="overlay hidden" id="ov"></div>`;
+    V().init($('cv'));
+    V().onTap = P.tap;
+    V().onDouble = () => P.closeAll();
+    $('bFit').onclick = () => { V().fit(); HX.Sound.play('ui'); };
+    $('bSpeed').onclick = () => P.cycleSpeed();
+    $('bPause').onclick = () => P.pause();
+    $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; const b = E().callNext(P.G); if (b) P.toast(`+${b}`); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
+    document.querySelectorAll('.ab').forEach(b => {
+      b.onclick = () => P.ability(b.dataset.ab);
+      b.onpointerenter = e => { if (e.pointerType === 'mouse') P.abHint(b.dataset.ab); };
+      b.onpointerleave = e => { if (e.pointerType === 'mouse') P.abHint(V().castMode); };
+    });
+    window.addEventListener('keydown', P.key);
+  };
+
+  P.maxSpeed = () => P.G ? Math.max(3, Math.round(P.G.B.speedMax)) : 3;
+  P.cycleSpeed = function () { if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
+
+  P.start = function (idx, opt = {}) {
+    const S = HX.save;
+    P.G = E().create(idx, { buffs: HX.Meta.buffs(S), mods: opt.mods || {}, endless: !!opt.endless, autoCall: S.opt.autoCall, voidOn: HX.Meta.voidOpen(S) });
+    P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless };
+    P.paused = false; P.acc = 0; P.tipOpen = false;
+    P.speed = S.opt.keepSpeed ? Math.min(S.speed || 1, P.maxSpeed()) : 1;
+    P.tips = opt.onboard ? [] : (P.G.def.tips || []).map(x => x.slice());
+    V().reset();
+    $('game').classList.remove('hidden');
+    document.body.classList.add('ingame');
+    V().resize(true);
+    P.closeAll();
+    $('ov').classList.add('hidden');
+    $('tip').classList.add('hidden');
+    document.querySelectorAll('.ab').forEach(b => b.classList.toggle('off', !!P.opt.mods.silence));
+    P.objSig = '';
+    P.refresh(true);
+    P.last = performance.now();
+    if (!P.raf) P.raf = requestAnimationFrame(P.frame);
+    if (opt.onboard) HX.Onboard.start(); else P.checkTips(0);
+  };
+
+  P.bgStep = function () {
+    const G = P.G;
+    if (!G || P.paused || G.over || !document.hidden) return;
+    const now = performance.now(), dt = Math.min(30, (now - P.last) / 1000);
+    P.last = now;
+    P.acc += dt * P.speed;
+    let n = 0;
+    while (P.acc >= 1 / 60 && n < 3600) { E().update(G, 1 / 60); P.acc -= 1 / 60; n++; if (G.over) break; }
+    P.acc = Math.min(P.acc, 1);
+    G.ev.length = 0;
+    if (G.over && P.finished !== G) P.finish();
+  };
+  setInterval(() => { if (document.hidden && HX.save && HX.save.opt.bg !== false) P.bgStep(); }, 500);
+
+  P.frame = function (now) {
+    P.raf = requestAnimationFrame(P.frame);
+    if (HX.save.opt.fps === 30 && now - P.last < 30) return;
+    const dt = Math.min(.1, (now - P.last) / 1000);
+    P.last = now;
+    const G = P.G;
+    if (!G) return;
+    if (!P.paused && !G.over) {
+      P.acc += dt * P.speed;
+      let n = 0;
+      while (P.acc >= 1 / 60 && n < 20) { E().update(G, 1 / 60); P.acc -= 1 / 60; n++; }
+      P.events();
+    }
+    if (G.over && P.finished !== G) { if (HX.Onboard.active) HX.Onboard.end(); P.finish(); }
+    V().draw(G, P.paused ? 0 : dt);
+    HX.Onboard.tick();
+    P.uiT -= dt;
+    if (P.uiT <= 0) { P.uiT = .12; P.refresh(); }
+  };
+
+  P.events = function () {
+    const G = P.G;
+    for (const ev of G.ev) {
+      if (ev.type === 'drop') {
+        V().addPop(ev);
+        const r = ev.ingot !== undefined ? ev.ingot : ev.rar !== undefined ? ev.rar : ev.mineral !== undefined ? 1 : 2;
+        HX.Sound.play(ev.relic ? 'relic' : 'drop' + r, r ? .05 : .08);
+        if (ev.void) P.toast(t('void') + '!');
+        else if (r === 2 && ev.rar !== undefined) P.toast(HX.dustName(ev.k, 2) + '!');
+        else if (r === 2 && ev.ingot !== undefined) P.toast(t('ing.' + HX.INGOT_KEYS[2]) + '!');
+      }
+      else if (ev.type === 'vault' || ev.type === 'credit') V().addPop({ x: ev.x, y: ev.y, txt: '+' + ev.n, col: '#5ef0c8' });
+      else if (ev.type === 'lvl') { V().addPop({ x: ev.x, y: ev.y, txt: 'LV ' + ev.n, col: '#ffd23f' }); HX.Sound.play('upgrade', .3); }
+      else if (ev.type === 'boss') { P.banner(t('b.' + ev.k), t('bd.' + ev.k)); HX.Sound.play('boss'); }
+      else if (ev.type === 'leak') { HX.Sound.play('leak', .15); const c = $('hLives'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
+      else if (ev.type === 'wave') { HX.Sound.play('wave'); P.checkTips(ev.w); }
+      else if (ev.type === 'boom') HX.Sound.play('boom', .09);
+      else if (ev.type === 'shot') HX.Sound.play('needle', .07);
+      else if (ev.type === 'build' || ev.type === 'upgrade' || ev.type === 'sell') HX.Sound.play(ev.type);
+      else if (ev.type === 'cast') HX.Sound.play('cast');
+    }
+    G.ev.length = 0;
+  };
+
+  P.checkTips = function (w) {
+    const i = (P.tips || []).findIndex(x => x[0] <= w);
+    if (i < 0) return;
+    const [, key] = P.tips.splice(i, 1)[0];
+    P.tipOpen = true;
+    P.paused = true;
+    const el = $('tip');
+    el.innerHTML = `<p>${t(key)}</p><button class="btn primary" id="tipOk">${t('gotit')}</button>`;
+    el.classList.remove('hidden');
+    $('tipOk').onclick = () => { el.classList.add('hidden'); P.tipOpen = false; P.paused = false; P.last = performance.now(); P.checkTips(w); };
+  };
+
+  P.objectives = function () {
+    const G = P.G, el = $('hObj');
+    if (G.def.tutorial || G.endless) { el.classList.add('hidden'); return; }
+    const rec = HX.Meta.rec(HX.save, G.def.id);
+    const lost = G.maxLives - G.lives;
+    const st = [
+      G.over === 'win' ? 'ok' : G.lives <= 0 ? 'fail' : 'run',
+      lost > 5 ? 'fail' : G.over === 'win' ? 'ok' : 'run',
+      G.bossLeak ? 'fail' : G.bossKills >= G.bossTotal && G.bossTotal ? 'ok' : 'run'
+    ];
+    const txt = [t('obj.0', { n: G.maxW }), t('obj.1'), t('obj.2', { n: G.bossTotal })];
+    const prog = ['', `${Math.max(0, Math.round(lost))} / 5`, `${G.bossKills} / ${G.bossTotal}`];
+    const sig = st.join() + prog.join() + HX.lang;
+    if (sig === P.objSig) return;
+    P.objSig = sig;
+    el.innerHTML = txt.map((x, i) => `<div class="ob ${st[i]} ${rec.obj[i] ? 'had' : ''}"><i>${rec.obj[i] || st[i] === 'ok' ? I().star : st[i] === 'fail' ? I().close : I().starO}</i><span>${x}</span>${prog[i] ? `<em>${prog[i]}</em>` : ''}</div>`).join('');
+    el.classList.remove('hidden');
+  };
+
+  P.refresh = function (force) {
+    const G = P.G;
+    if (!G) return;
+    $('hLives').querySelector('b').textContent = Math.max(0, Math.ceil(G.lives));
+    $('hCoins').querySelector('b').textContent = HX.fmt(G.coins);
+    $('hWave').querySelector('b').textContent = `${t('wave')} ${G.w}`;
+    const hv = $('hHarvest');
+    hv.classList.toggle('hidden', G.harvestT <= 0);
+    if (G.harvestT > 0) hv.querySelector('b').textContent = `x2 ${Math.ceil(G.harvestT)}s`;
+    const rc = (G.runCredits + G.vaultCredits) * HX.SECTORS[G.def.sector].reward;
+    $('hVault').classList.toggle('hidden', rc < 1);
+    if (rc >= 1) $('hVault').querySelector('b').textContent = '+' + HX.fmt(rc);
+    $('bSpeed').querySelector('b').textContent = 'x' + P.speed;
+    $('bSpeed').classList.toggle('on', P.speed > 1);
+    P.objectives();
+    const nb = $('bNext');
+    if (!G.running) { nb.querySelector('b').textContent = t('start'); nb.querySelector('small').textContent = G.endless ? t('endless') : t('waves', { n: G.maxW }); nb.disabled = false; nb.classList.add('pulse'); }
+    else {
+      nb.classList.remove('pulse');
+      const done = G.w >= G.maxW;
+      nb.disabled = done;
+      nb.querySelector('b').textContent = done ? t('wave') + ' ' + G.w : `${Math.ceil(G.timer)}s`;
+      nb.querySelector('small').textContent = done ? '' : `${t('next')}  +${Math.floor(G.timer * 1.5 * G.B.callBonus)}`;
+    }
+    for (const b of document.querySelectorAll('.ab')) {
+      const k = b.dataset.ab, cd = G.abil[k], max = HX.ABILITIES[k].cd * G.B.abilCd;
+      b.style.setProperty('--cd', cd > 0 ? (cd / max * 360) + 'deg' : '0deg');
+      b.querySelector('span').textContent = cd > 0 ? Math.ceil(cd) : '';
+      b.classList.toggle('ready', cd <= 0 && !G.mods.silence);
+      b.classList.toggle('armed', V().castMode === k);
+    }
+    if (!$('pop').classList.contains('hidden')) P.popRefresh();
+    if (!$('tpanel').classList.contains('hidden')) P.panel(force);
+  };
+
+  P.abHint = function (k) {
+    const el = $('abHint');
+    if (!k) { el.classList.add('hidden'); return; }
+    const G = P.G, cd = G ? HX.ABILITIES[k].cd * G.B.abilCd : HX.ABILITIES[k].cd;
+    el.innerHTML = `<b class="${k}">${t('a.' + k)}</b><span>${t('ad.' + k)}</span><small>${Math.round(cd)} s</small>`;
+    el.classList.remove('hidden');
+  };
+
+  P.tap = function (x, y) {
+    const G = P.G;
+    if (!G || G.over || P.tipOpen) return;
+    if (HX.Onboard.active && HX.Onboard.step === 0) return;
+    if (V().castMode) { const k = V().castMode; V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); E().cast(G, k, x, y); P.refresh(true); return; }
+    const c = Math.floor(x), r = Math.floor(y), key = `${c},${r}`;
+    if (!HX.Onboard.allowTap(c, r)) return;
+    if (G.towers[key]) { P.closeAll(); P.selTower = G.towers[key]; V().sel = [c, r]; P.panel(true); HX.Sound.play('ui'); HX.Onboard.on('panel'); return; }
+    if (E().canBuild(G, c, r)) {
+      if (P.popTile && P.popTile[0] === c && P.popTile[1] === r) { P.closeAll(); return; }
+      P.closeAll(); P.openPop(c, r); HX.Sound.play('ui'); return;
+    }
+    P.closeAll();
+  };
+
+  P.closeAll = function () {
+    $('pop').classList.add('hidden'); $('tpanel').classList.add('hidden');
+    V().sel = null; V().preview = null; P.selTower = null; P.popTile = null;
+  };
+
+  P.openPop = function (c, r) {
+    P.popTile = [c, r];
+    V().sel = [c, r];
+    P.popKind = null;
+    const pop = $('pop'), kinds = HX.TOWER_KINDS.filter(k => E().allowed(P.G, k) && !(k === 'vault' && P.G.def.tutorial));
+    pop.innerHTML = kinds.map(k => `<button data-k="${k}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('') + `<div class="pophint" id="popHint"></div>`;
+    pop.querySelectorAll('button').forEach(b => {
+      const k = b.dataset.k;
+      b.onpointerenter = e => { if (e.pointerType === 'mouse') P.previewKind(k, true); };
+      b.onpointerdown = e => { b.dataset.pt = e.pointerType; };
+      b.onclick = () => {
+        if (P.popKind !== k && b.dataset.pt && b.dataset.pt !== 'mouse') { P.previewKind(k); return; }
+        const tw = E().build(P.G, k, c, r);
+        if (!tw) { P.toast(t('notenough')); return; }
+        P.closeAll();
+        HX.Onboard.on('build');
+      };
+    });
+    pop.classList.remove('hidden');
+    P.popRefresh();
+    P.previewKind(kinds[0], true);
+    HX.Onboard.on('pop');
+  };
+  P.previewKind = function (k, soft) {
+    if (!P.popTile) return;
+    P.popKind = soft ? null : k;
+    const s = E().stat(P.G, { kind: k, tier: 1, br: null });
+    V().preview = s.range ? { x: P.popTile[0] + .5, y: P.popTile[1] + .5, r: s.range, col: HX.TOWERS[k].color } : null;
+    $('pop').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === P.popKind));
+    const h = $('popHint');
+    if (h) h.textContent = t('td.' + k) + (P.popKind ? '  ·  ' + t('tapagain') : '');
+    P.placePop();
+  };
+  P.popRefresh = function () {
+    $('pop').querySelectorAll('button').forEach(b => {
+      const cost = E().towerCost(P.G, b.dataset.k);
+      b.querySelector('.price b').textContent = HX.fmt(cost);
+      b.classList.toggle('poor', P.G.coins < cost);
+    });
+    P.placePop();
+  };
+  P.placePop = function () {
+    if (!P.popTile) return;
+    const pop = $('pop'), [sx, sy] = V().toScreen(P.popTile[0] + .5, P.popTile[1] + .5), gw = $('game').clientWidth, gh = $('game').clientHeight;
+    const w = pop.offsetWidth, h = pop.offsetHeight, half = V().cam.s * .6;
+    let x = sx - w / 2, y = sy + half + 8;
+    if (y + h > gh - 90) y = sy - half - h - 8;
+    x = Math.max(8, Math.min(gw - w - 8, x)); y = Math.max(8, Math.min(gh - h - 8, y));
+    pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  };
+
+  P.panel = function (force) {
+    const G = P.G, tw = P.selTower;
+    if (!tw || !G.towers[tw.key]) { P.closeAll(); return; }
+    const s = E().stat(G, tw), T = HX.TOWERS[tw.kind];
+    V().preview = s.range ? { x: tw.x, y: tw.y, r: s.range, col: T.color } : null;
+    const brs = Object.keys(T.br);
+    const ups = !E().canUpgrade(tw) ? [] : tw.tier < 3 ? [[null, E().upgradeCost(G, tw, null)]] : brs.map(b => [b, E().upgradeCost(G, tw, b)]);
+    const sig = [tw.tier, tw.br, tw.target, ...ups.map(u => G.coins >= u[1]), HX.lang, Math.round(tw.earned), tw.lvl].join('|');
+    const el = $('tpanel');
+    if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k && T.eco !== true) k.textContent = `${tw.kills} ${t('kills')}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
+    P.panelSig = sig;
+    const statRow = T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
+    if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);
+    if (s.crit) statRow.push([t('st.crit'), Math.round(s.crit * 100) + '%']);
+    const name = tw.br ? t('br.' + tw.br) : t('t.' + tw.kind);
+    const showTarget = !T.eco && !s.nova && tw.kind !== 'stasis' && tw.br !== 'hunter';
+    const maxL = E().maxLvl(G, tw);
+    el.innerHTML = `
+      <div class="tp-lvl"><b>${t('lvlS', { n: tw.lvl })}</b><small>/ ${maxL}</small><span class="xpb"><i style="width:${xpPct(tw)}%"></i></span></div>
+      <div class="tp-head">${Art().towerImg(tw.kind, tw.tier, tw.br, 52)}<div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) : T.eco ? t('td.vault') : t('tierN', { n: tw.tier })}</small><small class="kills">${T.eco ? t('earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
+      <div class="tp-stats">${statRow.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+      ${showTarget ? `<div class="tp-target">${['first', 'last', 'strong', 'weak', 'close'].map(m => `<button data-t="${m}" class="${tw.target === m ? 'on' : ''}">${t('tg.' + m)}</button>`).join('')}</div>` : ''}
+      <div class="tp-up">${ups.length === 0 ? `<div class="maxed">${t('maxed')}</div>` : ups.map(([b, cost]) => `<button class="up ${G.coins < cost ? 'poor' : ''}" data-b="${b || ''}">${b ? Art().towerImg(tw.kind, 3, b, 38) : ''}<span><b>${b ? t('br.' + b) : t('upgrade')}</b><small>${b ? t('brd.' + b) : t('tierN', { n: tw.tier + 1 })}</small></span><em>${I().coin}${HX.fmt(cost)}</em></button>`).join('')}</div>
+      <button class="sell" id="tpSell">${t('sell')} <em>${I().coin}${HX.fmt(E().sellValue(tw))}</em></button>`;
+    el.classList.remove('hidden');
+    $('tpClose').onclick = () => P.closeAll();
+    el.querySelectorAll('.tp-target button').forEach(b => b.onclick = () => { tw.target = b.dataset.t; P.panel(true); HX.Sound.play('ui'); });
+    el.querySelectorAll('.up').forEach(b => b.onclick = () => { if (!E().upgrade(G, tw, b.dataset.b || null)) { P.toast(t('notenough')); return; } P.panel(true); HX.Onboard.on('upgrade'); });
+    $('tpSell').onclick = () => { E().sell(G, tw); P.closeAll(); };
+  };
+
+  function xpPct(tw) { const G = P.G; return tw.lvl >= E().maxLvl(G, tw) ? 100 : Math.min(100, tw.xp / E().need(tw.lvl) * 100); }
+
+  P.ability = function (k) {
+    const G = P.G;
+    if (!G || G.over || P.tipOpen) return;
+    if (G.mods.silence) return;
+    if (!E().abilityReady(G, k)) { P.abHint(k); clearTimeout(P.abT); P.abT = setTimeout(() => P.abHint(V().castMode), 1600); return; }
+    P.closeAll();
+    if (k === 'harvest') { E().cast(G, k, 0, 0); P.abHint(null); P.refresh(true); return; }
+    if (V().castMode === k) { V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); P.refresh(true); return; }
+    V().castMode = k;
+    P.abHint(k);
+    $('hint').textContent = t('tapmap');
+    $('hint').classList.remove('hidden');
+    P.refresh(true);
+  };
+
+  P.toast = function (msg) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    $('game').appendChild(el);
+    setTimeout(() => el.remove(), 1600);
+  };
+  P.banner = function (title, sub) {
+    const b = $('banner');
+    b.innerHTML = `<b>${esc(title)}</b><small>${esc(sub)}</small>`;
+    b.classList.remove('hidden');
+    clearTimeout(P.bannerT);
+    P.bannerT = setTimeout(() => b.classList.add('hidden'), 2800);
+  };
+
+  function lootHtml(loot) {
+    const items = [];
+    if (loot.void) items.push(`<div class="lt v" title="${t('void')}">${Art().voidImg(40)}<b>x${loot.void}</b></div>`);
+    for (const b in loot.relics) items.push(`<div class="lt e" title="${t('r.' + b)}">${Art().relicImg(b, 40)}<b>x${loot.relics[b]}</b></div>`);
+    (loot.mineral || []).forEach((q, i) => { if (q) items.push(`<div class="lt m" title="${t('m.' + HX.MINERAL_KEYS[i])}">${Art().mineralImg(i, 40)}<b>x${q}</b></div>`); });
+    (loot.ingot || []).forEach((q, i) => { if (q) items.push(`<div class="lt r${i}" title="${t('ing.' + HX.INGOT_KEYS[i])}">${Art().ingotImg(i, 40)}<b>x${q}</b></div>`); });
+    for (const k in loot.dust) loot.dust[k].forEach((q, r) => { if (q) items.push(`<div class="lt r${r}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 40)}<b>x${q}</b></div>`); });
+    return items.length ? `<div class="loot">${items.join('')}</div>` : `<p class="muted">${t('nothing')}</p>`;
+  }
+  HX.lootHtml = lootHtml;
+  const toggle = (id, label, on) => `<label class="tg srow" id="${id}"><span>${label}</span><input type="checkbox" ${on ? 'checked' : ''}><i></i></label>`;
+
+  P.pause = function () {
+    if (!P.G || P.G.over || P.tipOpen) return;
+    P.paused = true;
+    P.closeAll();
+    const ov = $('ov'), S = HX.save;
+    ov.innerHTML = `<div class="card split">
+      <div class="cl-l"><h2>${t('paused')}</h2>
+      <h4>${t('loot')}</h4>${lootHtml(P.G.loot)}</div>
+      <div class="cl-r">${toggle('pSound', t('sound'), S.sound)}${toggle('pAuto', t('o.autoCall'), S.opt.autoCall)}
+      <div class="row2"><button class="btn ghost" id="pRestart">${t('restart')}</button><button class="btn ghost danger" id="pQuit">${t('quit')}</button></div>
+      <button class="btn primary big" id="pResume">${I().play} ${t('resume')}</button></div></div>`;
+    ov.classList.remove('hidden');
+    $('pResume').onclick = P.resume;
+    $('pRestart').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    $('pQuit').onclick = () => HX.UI.confirm(t('quitq'), () => { P.G.over = 'lose'; P.G.quit = true; P.finish(); });
+    $('pSound').querySelector('input').onchange = e => { S.sound = e.target.checked; HX.Sound.on = S.sound; HX.Meta.save(S); };
+    $('pAuto').querySelector('input').onchange = e => { S.opt.autoCall = e.target.checked; P.G.autoCall = S.opt.autoCall; HX.Meta.save(S); };
+  };
+  P.resume = function () { P.paused = false; $('ov').classList.add('hidden'); P.last = performance.now(); };
+
+  P.finish = function () {
+    const G = P.G;
+    if (!G || P.finished === G) return;
+    P.finished = G;
+    P.closeAll();
+    $('tip').classList.add('hidden'); P.tipOpen = false;
+    const r = HX.Meta.finish(HX.save, G);
+    HX.Sound.play(r.win ? 'win' : 'lose');
+    const ov = $('ov');
+    const title = G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
+    const rec = HX.Meta.rec(HX.save, G.def.id);
+    const objs = G.def.tutorial || G.endless ? '' : `<div class="robj">${[t('obj.0', { n: G.maxW }), t('obj.1'), t('obj.2', { n: G.bossTotal })].map((x, i) => `<div class="${r.obj[i] ? 'ok' : rec.obj[i] ? 'had' : ''}"><i>${r.obj[i] || rec.obj[i] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`;
+    ov.innerHTML = `<div class="card result split ${r.win ? 'win' : 'lose'}">
+      <div class="cl-l"><small class="rlvl">${G.def.id}  ${t('lv.' + G.def.id)}${G.endless ? '  ·  ' + t('endless') : ''}</small>
+      <h2>${title}</h2>
+      ${objs}
+      <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
+      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}</div></div>
+      <div class="cl-r"><h4>${t('loot')} <small>${t('kept')}</small></h4>${lootHtml(r.loot)}
+      <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
+    ov.classList.remove('hidden');
+    $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    $('rCont').onclick = () => P.exit();
+  };
+  P.exit = function () {
+    P.G = null;
+    $('ov').classList.add('hidden');
+    $('game').classList.add('hidden');
+    document.body.classList.remove('ingame');
+    HX.UI.show(HX.UI.tab || 'sectors');
+  };
+
+  P.key = function (e) {
+    if (!P.G || !document.body.classList.contains('ingame')) return;
+    if (e.key === ' ') { e.preventDefault(); if (P.tipOpen) return; P.paused ? P.resume() : P.pause(); }
+    else if (e.key === 'Escape') { if (V().castMode) { V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); } else P.closeAll(); }
+    else if (e.key === 'f' || e.key === 'F') P.cycleSpeed();
+    else if (e.key === 'n' || e.key === 'N') $('bNext').click();
+    else if (e.key === '1') P.ability('barrage');
+    else if (e.key === '2') P.ability('halt');
+    else if (e.key === '3') P.ability('harvest');
+  };
+
+  HX.Play = P;
+})();

@@ -1,0 +1,366 @@
+var HX = globalThis.HX || (globalThis.HX = {});
+
+(function () {
+  const U = { tab: 'sectors', view: null };
+  const t = (k, v) => HX.t(k, v), I = () => HX.I, Art = () => HX.Art, M = () => HX.Meta;
+  const $ = id => document.getElementById(id);
+  const S = () => HX.save;
+  const RK = ['c', 'r', 'v'];
+  const TABS = [['sectors', 'map'], ['research', 'lab'], ['mats', 'bag'], ['settings', 'gear']];
+  const pct = x => (x * 100 >= 1 ? +(x * 100).toFixed(1) : +(x * 100).toFixed(2)) + '%';
+  const toggle = (attr, label, on) => `<label class="tg srow" ${attr}><span>${label}</span><input type="checkbox" ${on ? 'checked' : ''}><i></i></label>`;
+
+  U.mount = function () {
+    $('app').innerHTML = `
+      <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="chip st">${I().star}<b id="wStars"></b></span><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
+    $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
+    $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
+    window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
+  };
+
+  U.wallet = function () {
+    $('wStars').textContent = `${M().freeStars(S())} / ${M().totalStars(S())}`;
+    $('wCredits').textContent = HX.fmt(S().credits);
+    $('nav').querySelectorAll('[data-t]').forEach(s => s.textContent = t(s.dataset.t));
+    $('pageTitle').textContent = t('tab.' + U.tab);
+    document.documentElement.lang = HX.lang;
+    document.body.classList.toggle('nomotion', !S().opt.motion);
+  };
+
+  U.show = function (tab) {
+    U.tab = tab;
+    $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    U.wallet();
+    const sc = $('screen');
+    sc.className = 'screen s-' + tab;
+    if (tab === 'sectors') U.sectors(sc);
+    else if (tab === 'research') U.research(sc);
+    else if (tab === 'mats') U.inventory(sc);
+    else U.settings(sc);
+  };
+
+  function hexPts(x, y, r) { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; p.push((x + Math.cos(a) * r).toFixed(1) + ',' + (y + Math.sin(a) * r).toFixed(1)); } return p.join(' '); }
+  const icon = (svg, x, y, sz, cls = '') => `<g transform="translate(${x - sz / 2},${y - sz / 2})" class="${cls}">${svg.replace('class="si"', `width="${sz}" height="${sz}"`)}</g>`;
+
+  U.sectors = function (sc) {
+    sc.innerHTML = `<div class="secmap" id="secmap"></div>`;
+    const box = $('secmap'), land = box.clientWidth >= box.clientHeight * 1.05, s = S();
+    const sectors = HX.SECTORS.map((_, i) => HX.LEVELS.filter(L => L.sector === i));
+    const RW = land ? [680, 900, 900, 900, 900, 900] : [720, 920, 920, 920, 920, 920];
+    const total = RW.reduce((a, b) => a + b, 0), VW = land ? total : 700, VH = land ? 760 : total;
+    const L6 = land ? [[120, 540], [260, 380], [410, 540], [560, 360], [710, 520], [820, 330]] : [[540, 800], [380, 690], [200, 580], [320, 450], [500, 360], [340, 230]];
+    const L4 = land ? [[110, 520], [260, 360], [410, 520], [540, 350]] : [[540, 560], [380, 450], [210, 340], [360, 200]];
+    const pos = [];
+    let off = 0, g = '', labels = '';
+    for (let x = 0; x <= VW; x += 50) g += `<line x1="${x}" y1="0" x2="${x}" y2="${VH}" class="gl"/>`;
+    for (let y = 0; y <= VH; y += 50) g += `<line x1="0" y1="${y}" x2="${VW}" y2="${y}" class="gl"/>`;
+    const rnd = (() => { let q = 7; return () => (q = q * 16807 % 2147483647) / 2147483647; })();
+    for (let i = 0; i < VW * VH / 9000; i++) g += `<circle cx="${(rnd() * VW).toFixed(0)}" cy="${(rnd() * VH).toFixed(0)}" r="${(rnd() * 1.6 + .5).toFixed(1)}" class="dot"/>`;
+    sectors.forEach((levels, si) => {
+      const w = RW[si], base = land ? [off, 0] : [0, VH - off - w];
+      const lay = si === 0 ? L4 : L6;
+      levels.forEach((L, k) => pos.push([L, base[0] + lay[k][0], base[1] + lay[k][1]]));
+      const open = M().unlocked(s, HX.LEVELS.indexOf(levels[0]));
+      const col = si === 0 ? 'g' : open ? 'c' : 'v';
+      const [lx, ly] = land ? [base[0] + 40, 90] : [40, base[1] + w - 120];
+      const stars = si ? t('sstars', { a: M().sectorStars(s, si), b: levels.length * 3 }) : t('tutwaves', { n: '8-10' });
+      labels += `<text x="${lx}" y="${ly}" class="sl ${col}">${si ? t('sectorN', { n: si }) : t('tutorial')}</text><text x="${lx}" y="${ly + 40}" class="sn ${open ? '' : 'dim'}">${t('sector' + si + '.name')}</text><text x="${lx}" y="${ly + 72}" class="ss">${open ? stars : t('locked')}</text>`;
+      if (si) labels += land ? `<line x1="${off}" y1="60" x2="${off}" y2="${VH - 60}" class="div"/>` : `<line x1="40" y1="${base[1] + w}" x2="${VW - 40}" y2="${base[1] + w}" class="div"/>`;
+      off += w;
+    });
+    let out = `<svg viewBox="0 0 ${VW} ${VH}">${g}${labels}<polyline points="${pos.map(p => p[1] + ',' + p[2]).join(' ')}" class="route"/>`;
+    let cur = null;
+    pos.forEach(([L, x, y]) => {
+      const i = HX.LEVELS.indexOf(L), rec = M().rec(s, L.id), open = M().unlocked(s, i), done = M().cleared(s, L);
+      const isCur = open && (L.tutorial ? !done : rec.stars < 3) && !cur;
+      if (isCur) cur = [x, y];
+      const r = L.tutorial ? 46 : 54;
+      out += `<g class="lvn ${open ? 'open' : 'locked'} ${isCur ? 'cur' : ''} ${L.tutorial ? 'tut' : ''}" data-i="${i}">`;
+      if (isCur) out += `<circle cx="${x}" cy="${y}" r="${r + 36}" class="halo"/>`;
+      out += `<polygon points="${hexPts(x, y, r)}" class="hx ${rec.stars === 3 || (L.tutorial && done) ? 'full' : ''}"/>`;
+      if (!open) out += icon(I().lock, x, y, 26, 'lk');
+      else if (L.tutorial) { const k = L.towers[L.towers.length - 1]; out += `<image href="${Art().url(`t-${k}-1-null`, 52, c => Art().tower(c, k, 1, null), 1.4)}" x="${x - 26}" y="${y - 26}" width="52" height="52"/>`; }
+      else out += `<image href="${Art().url('e-' + L.main, 56, c => Art().enemy(c, L.main), 2)}" x="${x - 28}" y="${y - 28}" width="56" height="56"/>`;
+      out += `<text x="${x}" y="${y - r - 16}" class="lid">${L.id}</text><text x="${x}" y="${y + r + 50}" class="lname">${t('lv.' + L.id)}</text>`;
+      if (L.tutorial) { if (done) out += icon(I().check, x, y + r + 18, 24, 'son'); }
+      else for (let k = 0; k < 3; k++) out += icon(I().star, x - 26 + k * 26, y + r + 18, 22, rec.obj[k] ? 'son' : 'soff');
+      if (isCur) out += `<g transform="translate(${x + r - 8},${y - r - 2})"><rect width="76" height="34" rx="17" class="nexttag"/><text x="38" y="23" class="nt">${t('next2')}</text></g>`;
+      out += '</g>';
+    });
+    const k = land ? box.clientHeight / VH : box.clientWidth / VW;
+    box.innerHTML = out.replace(`<svg viewBox`, `<svg width="${VW * k}" height="${VH * k}" viewBox`) + '</svg>';
+    const target = cur || [pos[0][1], pos[0][2]];
+    if (land) box.scrollLeft = Math.max(0, target[0] * k - box.clientWidth / 2); else box.scrollTop = Math.max(0, target[1] * k - box.clientHeight / 2);
+    let drag = null, moved = false;
+    box.onpointerdown = e => { if (e.pointerType !== 'mouse') return; drag = [e.clientX, e.clientY, box.scrollLeft, box.scrollTop]; moved = false; };
+    box.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true; box.scrollLeft = drag[2] - dx; box.scrollTop = drag[3] - dy; };
+    box.onpointerup = box.onpointerleave = () => { drag = null; };
+    box.onwheel = e => { if (land && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); box.scrollLeft += e.deltaY; } };
+    box.querySelectorAll('.lvn').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); const i = +gn.dataset.i; if (!M().unlocked(S(), i)) { U.flash(t('locked')); return; } U.levelSheet(i); });
+  };
+
+  U.levelSheet = function (i) {
+    const L = HX.LEVELS[i], s = S(), rec = M().rec(s, L.id);
+    if (L.tutorial) {
+      $('sheet').innerHTML = `<div class="sh-head"><div><small>${L.id}  ·  ${t('tutorial')}</small><h2>${t('lv.' + L.id)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+        <h4>${t('tutlvl')}</h4><div class="tutt">${L.towers.map((k, j) => `<div class="${j === L.towers.length - 1 ? 'new' : ''}">${Art().towerImg(k, 1, null, 56)}<b>${t('t.' + k)}</b><small>${t('td.' + k)}</small></div>`).join('')}</div>
+        <p class="muted">${t('tutwaves', { n: L.waves })}</p>
+        <div class="sh-actions"><button class="btn primary big" id="shPlay">${I().play} ${t('play')}</button></div>`;
+      $('shClose').onclick = U.closeSheet;
+      $('shPlay').onclick = () => { U.closeSheet(); HX.Play.start(i, {}); };
+      U.openSheet();
+      return;
+    }
+    const B = HX.ENEMIES[L.main];
+    const mods = s.mods[L.id] || (s.mods[L.id] = {});
+    const open = M().modsOpen(s, L.id);
+    const capT = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(s).threatCap));
+    const draw = () => {
+      const use = open ? mods : {};
+      const mult = M().creditMult(s, use), drop = M().buffs(s).drop * HX.threatDrop(use.threat || 0);
+      const dl = [[L.main, 0], [L.main, 1], [L.main, 2], ...L.mix.map(m => [m, 0])];
+      const th = Math.min(capT, mods.threat || 0), mi = L.sector - 1;
+      const bt = Math.floor(HX.WAVES / 10);
+      $('sheet').innerHTML = `
+        <div class="sh-head"><div><small>${L.id}  ·  ${t('sector' + L.sector + '.name')}</small><h2>${t('lv.' + L.id)}</h2><span class="stars big">${[0, 1, 2].map(k => `<i class="${rec.obj[k] ? 'on' : ''}">${I().star}</i>`).join('')}</span></div><button class="x" id="shClose">${I().close}</button></div>
+        <div class="bests"><span>${I().wave} ${t('best', { n: rec.best || 0 })}</span>${open ? `<span>${I().inf} ${t('endless')}: ${rec.endless || 0}</span>` : ''}</div>
+        <h4>${t('objectives')}</h4>
+        <div class="objl">${[t('obj.0', { n: HX.WAVES }), t('obj.1'), t('obj.2', { n: bt })].map((x, k) => `<div class="${rec.obj[k] ? 'ok' : ''}"><i>${rec.obj[k] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>
+        <div class="duo">
+          <div class="box"><small>${t('mostly')}</small><div class="ent">${Art().enemyImg(L.main, 52)}<div><b style="color:${B.color}">${t('e.' + L.main)}</b><p>${t('ed.' + L.main)}</p></div></div></div>
+          <div class="box boss"><small>${t('bossevery')}</small><div class="ent">${Art().enemyImg(L.boss, 52)}<div><b style="color:${HX.BOSSES[L.boss].color}">${t('b.' + L.boss)}</b><p>${t('bd.' + L.boss)}</p></div></div></div>
+        </div>
+        <h4>${t('drops')} <small>${t('perkill')}</small></h4>
+        <div class="drops">
+          <div class="dt e" title="${t('r.' + L.boss)}">${Art().relicImg(L.boss, 38)}<em>${pct(HX.LOOT.relic)}</em></div>
+          <div class="dt m" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop)}</em></div>
+          ${dl.map(([k, r]) => `<div class="dt r${r}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop)}</em></div>`).join('')}
+          ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
+          ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
+        </div>
+        <h4>${t('modifiers')} ${open ? `<small>${I().credit} x<span id="thM">${mult.toFixed(2)}</span></small>` : ''}</h4>
+        ${open ? `<div class="threat"><div class="th-top"><b>${t('threat')} <span id="thV">${th}</span></b><small id="thH"></small></div><div class="th-row"><button class="rb" id="thMinus">${I().minus}</button><input type="range" id="thr" min="0" max="${capT}" step="1" value="${th}"><button class="rb" id="thPlus">${I().plus}</button></div><small id="thR"></small></div>
+          <div class="mods">${Object.keys(HX.MODS).map(k => `<button class="mod ${mods[k] ? 'on' : ''}" data-m="${k}"><i>${mods[k] ? I().check : ''}</i><span><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></span><em>+${Math.round(HX.MODS[k].credits * 100)}%</em></button>`).join('')}</div>`
+          : `<div class="lockbox">${I().lock}<span>${t('modlocked')}</span></div>`}
+        <div class="sh-actions">${open ? `<button class="btn primary big" id="shEndless">${I().inf} ${t('endless')}</button>` : `<button class="btn primary big" id="shPlay">${I().play} ${t('play')}</button>`}</div>`;
+      $('shClose').onclick = U.closeSheet;
+      $('sheet').querySelectorAll('.mod').forEach(b => b.onclick = () => { mods[b.dataset.m] = !mods[b.dataset.m]; M().save(s); HX.Sound.play('ui'); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; });
+      if ($('thr')) {
+        const upd = v => { mods.threat = v; $('thr').value = v; $('thV').textContent = v; $('thH').textContent = `${t('hpx', { v: HX.fmtx(HX.threatHp(v)) })}  ·  ${t('threatmax', { n: capT })}`; $('thR').textContent = `${t('threatd')}: x${HX.fmtx(HX.threatCredits(v))} ${t('credits').toLowerCase()}, x${HX.fmtx(HX.threatDrop(v))} ${t('drops').toLowerCase()}`; $('thM').textContent = M().creditMult(s, mods).toFixed(2); };
+        upd(th);
+        $('thr').oninput = e => upd(+e.target.value);
+        $('thr').onchange = () => M().save(s);
+        const step = d => { upd(Math.max(0, Math.min(capT, (mods.threat || 0) + d))); M().save(s); HX.Sound.play('ui'); };
+        $('thMinus').onclick = () => step(-1); $('thPlus').onclick = () => step(1);
+      }
+      if ($('shPlay')) $('shPlay').onclick = () => { U.closeSheet(); HX.Play.start(i, {}); };
+      if ($('shEndless')) $('shEndless').onclick = () => { U.closeSheet(); HX.Play.start(i, { mods: { ...mods, threat: Math.min(capT, mods.threat || 0) }, endless: true }); };
+    };
+    draw();
+    U.openSheet();
+  };
+  U.openSheet = () => { $('sheet').scrollTop = 0; $('sheetWrap').classList.remove('hidden'); requestAnimationFrame(() => $('sheetWrap').classList.add('open')); };
+  U.closeSheet = () => { $('sheetWrap').classList.remove('open'); setTimeout(() => $('sheetWrap').classList.add('hidden'), 180); };
+
+  U.effText = function (e) {
+    const [type, k, v] = e;
+    const raw = ['startCoins', 'lives', 'haltDur', 'harvestDur', 'threatCap', 'speedMax', 'lvlMax'].includes(type);
+    const val = raw ? +(+v).toFixed(1) : +(v * 100).toFixed(1);
+    return t('eff.' + type, { v: val, k: k === 'all' ? t('t.all') : HX.TOWERS[k] ? t('t.' + k) : '' }).replace(/\s+/g, ' ').trim();
+  };
+  U.nodeName = function (tree, n) {
+    if (n.root) return tree === 'star' ? t('startree') : t('labtree');
+    const [type, k] = n.eff[0];
+    const kn = k === 'all' ? t('t.all') : HX.TOWERS[k] ? t('t.' + k) : '';
+    if (n.inf) return t('n.' + type, { k: kn }).trim() + '  ∞';
+    const list = (tree === 'star' ? HX.STAR_TREE : HX.LAB_TREE).filter(o => o.b === n.b && !o.inf && o.eff[0] && o.eff[0][0] === type);
+    const idx = list.indexOf(n) + 1, roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'][idx] || idx;
+    return t('n.' + type, { k: kn }).trim() + (list.length > 1 ? ' ' + roman : '');
+  };
+  const treeOf = n => n.id[0] === 's' ? 'star' : 'lab';
+
+  U.research = function (sc) {
+    const s = S();
+    sc.innerHTML = `<div class="tree-wrap" id="treeWrap"><div class="tree-plane" id="treePlane"></div>
+      <div class="tree-tools"><span class="chip st">${I().star}<b>${M().freeStars(s)}</b></span><button class="btn ghost sm" id="trReset">${t('reset')}</button></div>
+      <div class="node-card hidden" id="nodeCard"></div></div>`;
+    $('trReset').onclick = () => U.confirm(t('resetq'), () => { M().resetStars(S()); U.show('research'); });
+    U.tree();
+  };
+
+  U.tree = function () {
+    const s = S(), G = 64, nodes = [...HX.STAR_TREE, ...HX.LAB_TREE];
+    const wrap = $('treeWrap'), plane = $('treePlane');
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+    let lines = '';
+    for (const n of nodes) if (n.parent) {
+      const p = byId[n.parent], st = M().nodeState(s, treeOf(n), n), col = HX.BRANCH_COLOR[n.b], on = st.startsWith('owned');
+      lines += `<line x1="${p.x * G + 3000}" y1="${p.y * G + 3000}" x2="${n.x * G + 3000}" y2="${n.y * G + 3000}" stroke="${on ? col : '#24315a'}" stroke-width="${on ? 4 : 3}"/>`;
+    }
+    const gOwned = n => n.root || !!s.star[n.id];
+    for (const n of HX.STAR_TREE) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const o = HX.STAR_TREE.find(q => q.gx === n.gx + dx && q.gy === n.gy + dy);
+      if (!o) continue;
+      const on = gOwned(n) && gOwned(o);
+      lines += `<line x1="${n.x * G + 3000}" y1="${n.y * G + 3000}" x2="${o.x * G + 3000}" y2="${o.y * G + 3000}" stroke="${on ? '#ffd23f' : '#1f2a48'}" stroke-width="${on ? 4 : 3}"/>`;
+    }
+    const sr = byId['s-root'], lr = byId['l-root'];
+    const rootHtml = (n, tree) => `<button class="node root ${tree}" data-id="${n.id}" style="left:${n.x * G}px;top:${n.y * G}px"><svg viewBox="-50 -50 100 100"><polygon points="${hexPts(0, 0, 44)}" class="rh1"/><polygon points="${hexPts(0, 0, 33)}" class="rh2"/></svg>${tree === 'star' ? I().star : I().lab}</button>`;
+    plane.innerHTML = `<svg class="tree-lines" width="6000" height="6000" viewBox="0 0 6000 6000">${lines}</svg>
+      <div class="tree-title st" style="left:${sr.x * G}px;top:${(sr.y - 6) * G}px">${I().star} ${t('startree')}</div>
+      <div class="tree-title lb" style="left:${lr.x * G}px;top:${(lr.y - 15.6) * G}px">${I().lab} ${t('labtree')}</div>` + nodes.map(n => {
+      const tree = treeOf(n);
+      if (n.root) return rootHtml(n, tree);
+      const st = M().nodeState(s, tree, n), big = n.tier >= 2 ? 'big' : n.tier === 1 ? 'mid' : '';
+      const can = st.includes('open') && !M().missing(s, tree, n).length;
+      const ic = HX.EFFI[n.eff[0][0]] || I().star;
+      const lv = M().lvl(s, n);
+      const badge = tree === 'star' ? (st === 'owned' ? '' : `<em>${n.cost}</em>`) : n.inf && lv ? `<em class="lv">${lv}</em>` : '';
+      return `<button class="node ${tree} ${st} ${big} ${n.inf ? 'inf' : ''} ${can ? 'can' : ''}" data-id="${n.id}" style="left:${n.x * G}px;top:${n.y * G}px;--c:${HX.BRANCH_COLOR[n.b]}">${ic}${badge}</button>`;
+    }).join('');
+    const view = U.view || (U.view = { x: 0, y: 0, z: 0 });
+    const apply = () => plane.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`;
+    const focus = list => {
+      const xs = list.map(n => n.x * G), ys = list.map(n => n.y * G), w = wrap.clientWidth, h = wrap.clientHeight - 50;
+      const bw = Math.max(...xs) - Math.min(...xs) + 140, bh = Math.max(...ys) - Math.min(...ys) + 220;
+      view.z = Math.max(.15, Math.min(1.3, Math.min(w / bw, h / bh)));
+      view.x = w / 2 - (Math.max(...xs) + Math.min(...xs)) / 2 * view.z;
+      view.y = 50 + h / 2 - (Math.max(...ys) + Math.min(...ys) - 120) / 2 * view.z;
+      apply();
+    };
+    const centerOn = (n, z) => { view.z = z; view.x = wrap.clientWidth / 2 - n.x * G * z; view.y = 25 + wrap.clientHeight / 2 - n.y * G * z; apply(); };
+    U.fitTree = () => focus(nodes);
+    if (!view.z) requestAnimationFrame(() => focus(nodes)); else apply();
+    plane.querySelectorAll('.node').forEach(b => b.onclick = e => { e.stopPropagation(); if (U.dragged) return; U.nodeCard(byId[b.dataset.id]); plane.querySelectorAll('.node').forEach(o => o.classList.toggle('sel', o === b)); HX.Sound.play('ui'); });
+    U.panZoom(wrap, view, apply);
+  };
+
+  U.panZoom = function (wrap, view, apply) {
+    const pts = new Map();
+    let pinch = null, start = null, lastTap = 0;
+    wrap.onpointerdown = e => {
+      if (e.target.closest('.node-card,.tree-tools')) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]); start = [e.clientX, e.clientY]; U.dragged = false;
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    };
+    wrap.onpointermove = e => {
+      if (!pts.has(e.pointerId)) return;
+      const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = wrap.getBoundingClientRect();
+        zoomAt((a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, d / pinch); pinch = d; U.dragged = true;
+      } else {
+        if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) U.dragged = true;
+        if (U.dragged) { if (!wrap.hasPointerCapture(e.pointerId)) wrap.setPointerCapture(e.pointerId); view.x += e.clientX - prev[0]; view.y += e.clientY - prev[1]; apply(); }
+      }
+    };
+    const up = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (!U.dragged && !pts.size && !e.target.closest('.node,.node-card,.tree-tools')) {
+        const now = performance.now();
+        if (now - lastTap < 320) { U.fitTree(); lastTap = 0; } else lastTap = now;
+      }
+      if (!pts.size) setTimeout(() => U.dragged = false, 0);
+    };
+    wrap.onpointerup = up; wrap.onpointercancel = up;
+    const zoomAt = (sx, sy, f) => { const z = Math.max(.12, Math.min(2.5, view.z * f)); view.x = sx - (sx - view.x) * z / view.z; view.y = sy - (sy - view.y) * z / view.z; view.z = z; apply(); };
+    wrap.onwheel = e => { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); };
+  };
+
+  U.nodeCard = function (n) {
+    const s = S(), tree = treeOf(n), el = $('nodeCard'), st = M().nodeState(s, tree, n), miss = M().missing(s, tree, n);
+    if (n.root) { el.classList.add('hidden'); return; }
+    const col = HX.BRANCH_COLOR[n.b], maxed = st === 'owned', lv = M().lvl(s, n);
+    const line = (ic, name, have, need, hint, mat) => `<div class="cl ${have >= need || maxed ? '' : 'bad'}" title="${name}">${ic}<span>${mat ? '' : name}${have < need && !maxed && hint ? `<small>${hint}</small>` : ''}</span><b>${HX.fmt(Math.min(have, need))} / ${HX.fmt(need)}</b></div>`;
+    let cost = '';
+    if (tree === 'star') cost = line(I().star, t('stars'), M().freeStars(s), n.cost);
+    else if (!maxed) {
+      const c = M().nodeCost(s, n);
+      cost += line(I().credit, t('credits'), s.credits, c.credits);
+      for (const [k, r, q] of c.dust) { const lvl = HX.LEVELS.find(L => L.main === k && !L.tutorial); cost += line(Art().dustImg(k, RK.indexOf(r), 30), HX.dustName(k, RK.indexOf(r)), (s.dust[k] || [0, 0, 0])[RK.indexOf(r)], q, lvl ? t('farm', { l: lvl.id }) : '', 1); }
+      for (const [k, q] of c.ingot || []) { const i = HX.INGOT_KEYS.indexOf(k); cost += line(Art().ingotImg(i, 30), t('ing.' + k), s.ingot[i], q, '', 1); }
+      for (const [k, q] of c.mineral || []) { const i = HX.MINERAL_KEYS.indexOf(k); cost += line(Art().mineralImg(i, 30), t('m.' + k), s.mineral[i], q, t('mfrom', { n: i + 1 }), 1); }
+      for (const [b, q] of c.relic || []) { const lvl = HX.LEVELS.find(L => L.boss === b && !L.tutorial); cost += line(Art().relicImg(b, 30), t('r.' + b), s.relics[b] || 0, q, t('farm', { l: lvl.id }), 1); }
+      if (c.void) cost += line(Art().voidImg(30), t('void'), s.void, c.void, '', 1);
+    }
+    const head = `${tree === 'star' ? t('startree') : t('labtree')}  ·  ${['eco', 'ability', 'combat', 'prog'].includes(n.b) ? t(n.b) : t('t.' + n.b)}${n.inf ? '  ·  ' + t('inf') : ''}`;
+    const action = maxed ? `<div class="owned">${I().check} ${t('owned')}${n.inf ? '  ·  ' + t('lvl', { n: lv }) : ''}</div>` : st === 'locked' ? `<div class="muted">${t('needparent')}</div>` : `<button class="btn primary big" id="ncBuy" ${miss.length ? 'disabled' : ''}>${t('buy')}${n.inf ? '  ·  ' + t('lvl', { n: lv + 1 }) : ''}</button>`;
+    el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><small style="color:${col}">${head}</small><h3>${U.nodeName(tree, n)}</h3><p>${n.eff.map(U.effText).join(', ')}${n.inf && lv ? `<br><small>${t('lvl', { n: lv })}: ${U.effText([n.eff[0][0], n.eff[0][1], n.eff[0][2] * lv])}</small>` : ''}</p>${cost ? `<h4>${t('cost')}</h4><div class="costs">${cost}</div>` : ''}${n.inf && n.inf !== 2 ? `<p class="note">${t('pastcap', { n: HX.LAB_CAP })}</p>` : ''}${action}`;
+    el.classList.remove('hidden');
+    $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
+    if ($('ncBuy')) $('ncBuy').onclick = () => { if (M().buy(s, tree, n)) { HX.Sound.play('upgrade'); U.wallet(); U.research($('screen')); U.nodeCard(n); document.querySelector(`.node[data-id="${n.id}"]`)?.classList.add('sel'); } };
+  };
+
+  U.inventory = function (sc) {
+    const s = S(), vo = M().voidOpen(s);
+    const reached = i => HX.LEVELS.some((L, j) => L.sector === i + 1 && M().unlocked(s, j));
+    sc.innerHTML = `<div class="inv"><div class="inv-a">
+      <section><h3 class="ttl">${t('ingots')} <small>${t('ingotd')}</small></h3>
+      <div class="ingots">${HX.INGOTS.map((g, i) => `<div class="ing r${i} ${s.ingot[i] ? '' : 'zero'}">${Art().ingotImg(i, 44)}<span><b>${t('ing.' + g.key)}</b><small>${pct(g.chance)}</small></span><em>${HX.fmt(s.ingot[i])}</em></div>`).join('')}</div></section>
+      <section><h3 class="ttl">${t('minerals')}</h3>
+      <div class="ingots">${HX.MINERALS.map((g, i) => `<div class="ing m ${s.mineral[i] ? '' : 'zero'}">${reached(i) ? Art().mineralImg(i, 44) : `<i class="lockic">${I().lock}</i>`}<span><b>${t('m.' + g.key)}</b><small>${t('mfrom', { n: i + 1 })}</small></span><em>${HX.fmt(s.mineral[i])}</em></div>`).join('')}
+      <div class="ing v ${s.void ? '' : 'zero'}">${vo ? Art().voidImg(44) : `<i class="lockic">${I().lock}</i>`}<span><b>${t('void')}</b><small>${vo ? t('voidd') : t('voidlocked')}</small></span><em>${HX.fmt(s.void)}</em></div></div></section>
+      <section><h3 class="ttl">${t('relics')}</h3>
+      <div class="relics">${HX.BOSS_KINDS.map(b => { const q = s.relics[b] || 0; return `<div class="relic ${q ? '' : 'zero'}">${Art().relicImg(b, 44)}<b>${t('r.' + b)}</b><small>${q ? 'x' + q : t('notfound')}</small></div>`; }).join('')}</div></section></div>
+      <div class="inv-b"><section><h3 class="ttl">${t('dusts')}</h3>
+      <div class="mat-rows">${HX.ENEMY_KINDS.map(k => {
+        const bag = s.dust[k] || [0, 0, 0], lvl = HX.LEVELS.find(L => L.main === k && !L.tutorial);
+        return `<div class="mrow"><div class="me"><i class="sw" style="background:${HX.ENEMIES[k].color}"></i><span><b>${HX.dustName(k, 0)}</b><small>${t('fromE', { e: t('e.' + k) })}${lvl ? '  ·  ' + lvl.id : ''}</small></span></div>
+          <div class="md">${[0, 1, 2].map(r => `<span class="dq r${r} ${bag[r] ? '' : 'zero'}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 30)}<b>${HX.fmt(bag[r])}</b></span>`).join('')}</div></div>`;
+      }).join('')}</div></section></div></div>`;
+  };
+
+  U.settings = function (sc) {
+    const s = S(), o = s.opt;
+    const seg = (key, vals) => `<div class="seg sm">${vals.map(([v, l]) => `<button data-o="${key}" data-v="${v}" class="${String(o[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const row = (label, ctl) => `<div class="srow"><span>${label}</span>${ctl}</div>`;
+    sc.innerHTML = `<div class="set">
+      <h3 class="ttl">${t('game')}</h3>
+      ${row(t('language'), `<div class="seg sm"><button data-l="en" class="${HX.lang === 'en' ? 'on' : ''}">English</button><button data-l="fr" class="${HX.lang === 'fr' ? 'on' : ''}">Français</button></div>`)}
+      ${toggle('data-snd', t('sound'), s.sound)}
+      <h3 class="ttl">${t('gameplay')}</h3>
+      ${toggle('data-t="autoCall"', t('o.autoCall'), o.autoCall)}
+      ${toggle('data-t="keepSpeed"', t('o.keepSpeed'), o.keepSpeed)}
+      ${toggle('data-t="bg"', t('o.bg'), o.bg !== false)}
+      <h3 class="ttl">${t('display')}</h3>
+      ${toggle('data-t="glow"', t('o.glow'), o.glow)}
+      ${toggle('data-t="pops"', t('o.pops'), o.pops)}
+      ${toggle('data-t="motion"', t('o.motion'), o.motion)}
+      ${row(t('o.effects'), seg('effects', [['full', t('full')], ['light', t('light')]]))}
+      ${row(t('o.hp'), seg('hp', [['hurt', t('hurt')], ['always', t('allways')], ['never', t('never')]]))}
+      <h3 class="ttl">${t('perf')}</h3>
+      ${row(t('o.res'), seg('res', [[1, '100%'], [.75, '75%'], [.5, '50%']]))}
+      ${row(t('o.fps'), seg('fps', [[60, '60'], [30, '30']]))}
+      <button class="btn ghost danger" id="stReset">${t('resetsave')}</button>
+      <div class="about"><div class="ai">${HX.appIcon}</div><div><b>THE HEXLINE</b><small>${t('version', { v: HX.VERSION })}</small><small>${t('madeby')}</small></div></div></div>`;
+    sc.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { HX.lang = s.lang = b.dataset.l; M().save(s); U.show('settings'); });
+    sc.querySelector('[data-snd] input').onchange = e => { s.sound = e.target.checked; HX.Sound.on = s.sound; M().save(s); HX.Sound.play('ui'); };
+    sc.querySelectorAll('label[data-t] input').forEach(inp => inp.onchange = e => { const k = inp.closest('label').dataset.t; o[k] = e.target.checked; HX.fxOff = !o.glow; M().save(s); HX.Sound.play('ui'); if (k === 'motion') U.wallet(); });
+    sc.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+      const k = b.dataset.o, raw = b.dataset.v;
+      o[k] = isNaN(+raw) ? raw : +raw;
+      M().save(s); HX.Sound.play('ui'); U.show('settings');
+    });
+    $('stReset').onclick = () => U.confirm(t('resetsaveq'), () => { const lang = s.lang, opt = s.opt; HX.save = M().fresh(); HX.save.lang = lang; HX.save.opt = opt; M().save(HX.save); U.view = null; U.show('sectors'); });
+  };
+
+  U.confirm = function (msg, yes) {
+    const d = document.createElement('div');
+    d.className = 'confirm';
+    d.innerHTML = `<div class="card"><p>${msg}</p><div class="row2"><button class="btn ghost" data-a="0">${t('no')}</button><button class="btn primary" data-a="1">${t('yes')}</button></div></div>`;
+    document.body.appendChild(d);
+    d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); if (b.dataset.a === '1') yes(); });
+  };
+  U.flash = function (msg) {
+    const d = document.createElement('div');
+    d.className = 'toast';
+    d.textContent = msg;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1600);
+  };
+
+  HX.UI = U;
+})();

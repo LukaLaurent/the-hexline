@@ -1,0 +1,282 @@
+var HX = globalThis.HX || (globalThis.HX = {});
+
+HX.VERSION = '0.4.0';
+HX.COLS = 11;
+HX.ROWS = 17;
+HX.WAVES = 30;
+HX.WAVE_GAP = 24;
+HX.START_COINS = 260;
+HX.LIVES = 20;
+HX.COST_GROWTH = 1.28;
+
+HX.TOWERS = {
+  pulse: {
+    cost: 70, color: '#35e0ff', air: true, up: [60, 110],
+    tiers: [{ dmg: 12, rate: 2.4, range: 2.3 }, { dmg: 21, rate: 2.6, range: 2.5 }, { dmg: 36, rate: 2.8, range: 2.7 }],
+    br: { strobe: { cost: 230, dmg: 44, rate: 5.6, range: 2.8 }, prism: { cost: 230, dmg: 56, rate: 2.9, range: 3, chain: 2 } }
+  },
+  burst: {
+    cost: 120, color: '#ff9a3c', air: false, up: [100, 180],
+    tiers: [{ dmg: 26, rate: .7, range: 2.2, splash: .9 }, { dmg: 46, rate: .72, range: 2.3, splash: 1 }, { dmg: 80, rate: .75, range: 2.5, splash: 1.1 }],
+    br: { cluster: { cost: 360, dmg: 115, rate: .78, range: 2.6, splash: 1.15, bomblets: 4 }, nova: { cost: 360, dmg: 150, rate: .85, range: 1.9, nova: true } }
+  },
+  stasis: {
+    cost: 100, color: '#a78bff', air: true, up: [80, 140],
+    tiers: [{ dmg: 3, rate: 1, range: 1.8, slow: .35 }, { dmg: 6, rate: 1, range: 2, slow: .45 }, { dmg: 11, rate: 1, range: 2.2, slow: .52 }],
+    br: { well: { cost: 300, dmg: 16, rate: 1, range: 2.4, slow: .55, push: .32 }, shatter: { cost: 300, dmg: 16, rate: 1, range: 2.4, slow: .55, vuln: .4 } }
+  },
+  needle: {
+    cost: 150, color: '#ff4fa3', air: true, up: [130, 220],
+    tiers: [{ dmg: 70, rate: .5, range: 3.5, crit: .1 }, { dmg: 122, rate: .55, range: 3.8, crit: .12 }, { dmg: 205, rate: .6, range: 4.1, crit: .15 }],
+    br: { spike: { cost: 430, dmg: 310, rate: .62, range: 4.4, crit: .15, pierce: true }, hunter: { cost: 430, dmg: 360, rate: .6, range: 4.7, crit: .35, mark: .25 } }
+  },
+  vault: {
+    cost: 450, color: '#5ef0c8', air: false, up: [500, 900], growth: 1.7, eco: true,
+    tiers: [{ dmg: 0, rate: 0, range: 0, yield: 6 }, { dmg: 0, rate: 0, range: 0, yield: 14 }, { dmg: 0, rate: 0, range: 0, yield: 26 }],
+    br: {}
+  }
+};
+HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault'];
+HX.ATTACK_KINDS = ['pulse', 'burst', 'stasis', 'needle'];
+
+HX.ENEMIES = {
+  drone: { hp: 40, spd: 1, coin: 4, color: '#ff4d6d' },
+  dart: { hp: 22, spd: 1.8, coin: 4, color: '#ffc93c', gap: .45 },
+  bulwark: { hp: 75, spd: .8, coin: 7, armor: 5, color: '#8f9bb8' },
+  splitter: { hp: 52, spd: 1, coin: 5, split: true, color: '#33e0a0' },
+  glider: { hp: 36, spd: 1.25, coin: 5, fly: true, color: '#e8ecff' },
+  mender: { hp: 46, spd: .9, coin: 6, heal: .05, color: '#b8ff3c' },
+  brute: { hp: 240, spd: .55, coin: 15, dmg: 3, color: '#ff6b3d', gap: 1.4 }
+};
+HX.ENEMY_KINDS = Object.keys(HX.ENEMIES);
+
+HX.BOSSES = {
+  monolith: { hp: 1700, spd: .45, coin: 120, color: '#ff2e88', spawn: ['drone', 2, 4] },
+  swarmcore: { hp: 1500, spd: .5, coin: 120, color: '#ffc93c', spawn: ['dart', 3, 5] },
+  aegis: { hp: 1500, spd: .45, coin: 120, color: '#9fb2ff', shield: .35 },
+  phaser: { hp: 1250, spd: .55, coin: 120, color: '#e8ecff', phase: true },
+  fission: { hp: 1800, spd: .45, coin: 120, color: '#33e0a0', fission: true },
+  colossus: { hp: 2600, spd: .36, coin: 150, color: '#ff6b3d', armor: 18 }
+};
+HX.BOSS_KINDS = Object.keys(HX.BOSSES);
+
+HX.RARITY = [
+  { key: 'c', color: '#b9c3dc', chance: .35 },
+  { key: 'r', color: '#4da3ff', chance: .02 },
+  { key: 'v', color: '#ffd23f', chance: .0004 }
+];
+HX.INGOTS = [
+  { key: 'iron', color: '#aab4c8', chance: .04 },
+  { key: 'cobalt', color: '#4d8bff', chance: .005 },
+  { key: 'hexium', color: '#ffd23f', chance: .0004 }
+];
+HX.INGOT_KEYS = HX.INGOTS.map(i => i.key);
+HX.MINERALS = [
+  { key: 'quartz', color: '#e9e4ff', chance: .015 },
+  { key: 'ruby', color: '#ff3b5c', chance: .015 },
+  { key: 'sapphire', color: '#3b7bff', chance: .015 },
+  { key: 'emerald', color: '#2fe37a', chance: .015 },
+  { key: 'diamond', color: '#b8f6ff', chance: .015 }
+];
+HX.MINERAL_KEYS = HX.MINERALS.map(m => m.key);
+HX.VOID = { color: '#c44dff', chance: .004 };
+
+HX.CALIBRATED = {"2-1": 3.4, "2-2": 3.65, "2-3": 4.42, "2-4": 8.07, "2-5": 8.22, "2-6": 7.7, "3-1": 5.83, "3-2": 6.53, "3-3": 9.14, "3-4": 8.89, "3-5": 4.97, "3-6": 7.55, "4-1": 8.42, "4-2": 15.25, "4-3": 15.37, "4-4": 17.7, "4-5": 19.06, "4-6": 21.94, "5-1": 29.3, "5-2": 59.69, "5-3": 20.85, "5-4": 25.66, "5-5": 19.82, "5-6": 15.08};
+
+HX.SECTORS = [
+  { id: 'T', tutorial: true, mul: .6, reward: .5 },
+  { id: 'S1', mul: 1, reward: 1 },
+  { id: 'S2', mul: 1, reward: 1.8 },
+  { id: 'S3', mul: 1, reward: 3 },
+  { id: 'S4', mul: 1, reward: 5 },
+  { id: 'S5', mul: 1, reward: 8 }
+];
+
+(function () {
+  const S1 = [
+    [[1, 0], [1, 3], [7, 3], [7, 6], [2, 6], [2, 10], [6, 10], [6, 13], [4, 13], [4, 14]],
+    [[7, 0], [7, 2], [1, 2], [1, 5], [7, 5], [7, 8], [1, 8], [1, 11], [7, 11], [7, 14]],
+    [[4, 0], [4, 4], [1, 4], [1, 9], [4, 9], [4, 6], [7, 6], [7, 12], [4, 12], [4, 14]],
+    [[2, 0], [2, 2], [6, 2], [6, 4], [3, 4], [3, 7], [6, 7], [6, 9], [2, 9], [2, 12], [6, 12], [6, 14]],
+    [[6, 0], [6, 3], [2, 3], [2, 7], [6, 7], [6, 11], [2, 11], [2, 14]],
+    [[1, 0], [1, 6], [4, 6], [4, 2], [7, 2], [7, 10], [3, 10], [3, 13], [5, 13], [5, 14]]
+  ].map(p => { const q = p.map(([c, r]) => [c + 1, r + 1]); return [[q[0][0], 0], ...q, [q[q.length - 1][0], HX.ROWS - 1]]; });
+
+  function rng(seed) { seed = (seed * 7919 + 104729) % 2147483647; const f = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; for (let i = 0; i < 8; i++) f(); return f; }
+  function serp(seed) {
+    const R = rng(seed), C = HX.COLS, L = HX.ROWS;
+    let c = 1 + Math.floor(R() * (C - 2)), r;
+    const p = [[c, 0]];
+    r = 2 + Math.floor(R() * 2);
+    p.push([c, r]);
+    while (r < L - 5) {
+      let nc;
+      do { nc = 1 + Math.floor(R() * (C - 2)); } while (Math.abs(nc - c) < 4);
+      c = nc; p.push([c, r]);
+      r = Math.min(L - 3, r + 3 + Math.floor(R() * 2)); p.push([c, r]);
+    }
+    let nc;
+    do { nc = 1 + Math.floor(R() * (C - 2)); } while (Math.abs(nc - c) < 3);
+    p.push([nc, r]); p.push([nc, L - 1]);
+    return p;
+  }
+  function comb(seed) {
+    const R = rng(seed), C = HX.COLS, L = HX.ROWS;
+    let cols;
+    do {
+      cols = [1 + Math.floor(R() * 2)];
+      while (cols[cols.length - 1] + 3 <= C - 2) cols.push(cols[cols.length - 1] + 3 + (R() < .35 && cols[cols.length - 1] + 4 <= C - 2 ? 1 : 0));
+      if (cols.length % 2 === 0) cols.pop();
+    } while (cols.length < 3);
+    if (R() < .5) cols = cols.map(c => C - 1 - c);
+    const top = 1 + Math.floor(R() * 2), bot = L - 3 - Math.floor(R() * 2);
+    const p = [[cols[0], 0]];
+    cols.forEach((c, i) => {
+      if (i === 0) { p.push([c, bot]); return; }
+      p.push([c, p[p.length - 1][1]]);
+      p.push([c, i % 2 ? top : bot]);
+    });
+    const last = p[p.length - 1];
+    p.push([last[0], L - 1]);
+    return p;
+  }
+  const mains = ['drone', 'dart', 'bulwark', 'glider', 'splitter', 'brute'];
+  const bossOf = { drone: 'monolith', dart: 'swarmcore', bulwark: 'aegis', glider: 'phaser', splitter: 'fission', brute: 'colossus' };
+  const mixS1 = [[], ['drone'], ['drone', 'dart'], ['drone', 'bulwark'], ['dart', 'mender'], ['bulwark', 'mender', 'glider', 'splitter']];
+  const diffs = [1.1, 1.5, 1.9, 2.35, 2.7, 3.7];
+  const levels = [
+    { id: 'T-1', sector: 0, tutorial: true, main: 'drone', mix: [], boss: null, waves: 8, towers: ['pulse'], diff: 1, path: S1[0], tips: [[0, 'tip.build'], [2, 'tip.upgrade'], [5, 'tip.speed']] },
+    { id: 'T-2', sector: 0, tutorial: true, main: 'bulwark', mix: ['drone'], boss: null, waves: 10, towers: ['pulse', 'burst'], diff: 1, path: S1[4], tips: [[0, 'tip.burst'], [3, 'tip.target'], [6, 'tip.next']] },
+    { id: 'T-3', sector: 0, tutorial: true, main: 'dart', mix: ['glider'], boss: null, waves: 10, towers: ['pulse', 'burst', 'stasis'], diff: 1.2, path: S1[1], tips: [[0, 'tip.stasis'], [2, 'tip.abil'], [5, 'tip.fly']] },
+    { id: 'T-4', sector: 0, tutorial: true, main: 'brute', mix: ['drone', 'mender'], boss: 'monolith', waves: 10, towers: ['pulse', 'burst', 'stasis', 'needle'], diff: 1.2, path: S1[3], tips: [[0, 'tip.needle'], [4, 'tip.branch'], [9, 'tip.boss']] }
+  ];
+  ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6'].forEach((id, i) => levels.push({ id, sector: 1, main: mains[i], mix: mixS1[i], boss: bossOf[mains[i]], diff: diffs[i], path: S1[i] }));
+  const pools = { 2: ['drone', 'dart', 'bulwark', 'splitter'], 3: ['dart', 'bulwark', 'glider', 'mender', 'splitter'], 4: ['bulwark', 'glider', 'mender', 'splitter', 'brute'], 5: HX.ENEMY_KINDS };
+  for (let s = 2; s <= 5; s++) {
+    const order = mains.slice(s - 1).concat(mains.slice(0, s - 1));
+    order.forEach((m, i) => {
+      const mix = pools[s].filter(k => k !== m).slice(0, 2 + Math.min(3, s - 1));
+      levels.push({ id: `${s}-${i + 1}`, sector: s, main: m, mix, boss: bossOf[m], diff: diffs[i], path: (s + i) % 2 ? serp(s * 101 + i * 37) : comb(s * 53 + i * 19) });
+    });
+  }
+  for (const L of levels) if (HX.CALIBRATED && HX.CALIBRATED[L.id]) L.diff = HX.CALIBRATED[L.id];
+  HX.LEVELS = levels;
+})();
+
+HX.MODS = {
+  overdrive: { credits: .25 },
+  glass: { credits: .6 },
+  silence: { credits: .3 }
+};
+HX.THREAT = { max: 50, cap: 500 };
+HX.threatHp = t => 1 + .06 * Math.pow(t, 1.1);
+HX.threatCredits = t => 1 + .1 * Math.pow(t, .9);
+HX.threatDrop = t => 1 + .05 * Math.pow(t, .8);
+HX.XP = { base: 30, growth: 1.6, dmg: .04, rate: .015, yield: .06, start: 5, cap: 15 };
+HX.LOOT = { relic: .3, bossRolls: 4, killCredits: .1 };
+
+HX.ABILITIES = {
+  barrage: { cd: 40, radius: 1.3 },
+  halt: { cd: 35, radius: 1.6, dur: 3 },
+  harvest: { cd: 50, dur: 10 }
+};
+
+HX.BRANCH_ANGLE = { pulse: -90, burst: -30, stasis: 30, needle: 90, eco: 150, ability: -150 };
+HX.BRANCH_COLOR = { pulse: '#35e0ff', burst: '#ff9a3c', stasis: '#a78bff', needle: '#ff4fa3', eco: '#5ef0c8', ability: '#ffd23f', combat: '#35e0ff', prog: '#c48bff' };
+HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
+
+(function () {
+  const STAR_X = -13, LAB_X = 15;
+  const cat = t => ['dmg', 'rate', 'range', 'cost', 'splash', 'slow', 'crit', 'critDmg'].includes(t) ? 'combat' : ['startCoins', 'killCoins', 'credits', 'drop', 'vault', 'callBonus'].includes(t) ? 'eco' : ['xp', 'lvlMax', 'threatCap'].includes(t) ? 'prog' : 'ability';
+  const allK = ['dmg', 'rate', 'range', 'cost', 'lvlMax'];
+  const R1 = [['dmg', .03], ['startCoins', 25], ['rate', .02], ['lives', 1], ['range', .02], ['killCoins', .03], ['xp', .1], ['credits', .03]];
+  const R2 = [['dmg', .04], ['drop', .04], ['splash', .05], ['abilCd', -.03], ['crit', .02], ['callBonus', .25], ['slow', .02], ['harvestDur', 2], ['critDmg', .1], ['vault', .1], ['cost', -.03], ['haltDur', .3], ['rate', .03], ['startCoins', 40], ['barrageDmg', .1], ['lives', 2]];
+  const R3 = [['dmg', .05], ['xp', .15], ['rate', .04], ['drop', .05], ['range', .03], ['credits', .05], ['dmg', .05], ['killCoins', .05], ['cost', -.04], ['startCoins', 60], ['dmg', .05], ['xp', .15], ['rate', .04], ['lives', 3], ['critDmg', .15], ['drop', .05], ['abilCd', -.04], ['range', .03], ['dmg', .05], ['credits', .05]];
+  const CORNER = [['lvlMax', 1], ['xp', .3], ['lvlMax', 1], ['credits', .1]];
+  const SP = 1.45, nodes = [{ id: 's-root', b: null, x: STAR_X, y: 0, gx: 0, gy: 0, parent: null, cost: 0, eff: [], root: true }];
+  const rings = [[], [], [], []];
+  for (let gy = -3; gy <= 3; gy++) for (let gx = -3; gx <= 3; gx++) { const r = Math.max(Math.abs(gx), Math.abs(gy)); if (r) rings[r].push([gx, gy]); }
+  const ang = ([x, y]) => (Math.atan2(y, x) + Math.PI / 2 + Math.PI * 4) % (Math.PI * 2);
+  [1, 2, 3].forEach(r => {
+    let k = 0, c = 0;
+    rings[r].sort((a, b) => ang(a) - ang(b)).forEach(([gx, gy]) => {
+      const corner = r === 3 && Math.abs(gx) === 3 && Math.abs(gy) === 3;
+      const [t, v] = corner ? CORNER[c++] : (r === 1 ? R1 : r === 2 ? R2 : R3)[k++];
+      nodes.push({ id: `s-${gx}_${gy}`, b: cat(t), x: STAR_X + gx * SP, y: gy * SP, gx, gy, cost: corner ? 5 : r, eff: [[t, allK.includes(t) ? 'all' : null, v]], grid: true });
+    });
+  });
+  HX.STAR_TREE = nodes;
+
+  const lib = {
+    pulse: ['dmg', 'rate', 'xp', 'dmg', 'cost', 'range', 'dmg', 'xp', 'rate', 'dmg'],
+    burst: ['dmg', 'splash', 'xp', 'dmg', 'cost', 'rate', 'dmg', 'xp', 'splash', 'dmg'],
+    stasis: ['slow', 'range', 'xp', 'dmg', 'cost', 'slowDur', 'slow', 'xp', 'range', 'slow'],
+    needle: ['dmg', 'crit', 'xp', 'dmg', 'cost', 'critDmg', 'range', 'xp', 'crit', 'critDmg'],
+    eco: ['startCoins', 'killCoins', 'credits', 'vault', 'drop', 'startCoins', 'credits', 'drop', 'killCoins', 'credits'],
+    ability: ['abilCd', 'barrageDmg', 'haltDur', 'harvestDur', 'lives', 'abilCd', 'barrageDmg', 'lives', 'haltDur', 'abilCd']
+  };
+  const val = { xp: .08, dmg: .05, rate: .04, range: .04, cost: -.04, splash: .05, slow: .025, slowDur: .12, crit: .025, critDmg: .2, startCoins: 30, killCoins: .04, credits: .06, vault: .15, drop: .06, abilCd: -.04, barrageDmg: .15, haltDur: .4, harvestDur: 2, lives: 2 };
+  const dustOf = { pulse: 'drone', burst: 'bulwark', stasis: 'dart', needle: 'brute', eco: 'mender', ability: 'glider' };
+  const relicOf = { pulse: 'monolith', burst: 'aegis', stasis: 'swarmcore', needle: 'colossus', eco: 'fission', ability: 'phaser' };
+  const special = {
+    pulse: [['lvlMax', 'pulse'], ['infRate', 'pulse'], ['infDmg', 'pulse']],
+    burst: [['lvlMax', 'burst'], ['infSplash', 'burst'], ['infDmg', 'burst']],
+    stasis: [['lvlMax', 'stasis'], ['infRange', 'stasis'], ['infSlow', 'stasis']],
+    needle: [['lvlMax', 'needle'], ['infCrit', 'needle'], ['infDmg', 'needle']],
+    eco: [['infCredits', null], ['threatCap', null], ['modMult', null]],
+    ability: [['speedMax', null], ['infDrop', null], ['infAbil', null]]
+  };
+  const infVal = { lvlMax: ['lvlMax', 1], infDmg: ['dmg', .02], infRate: ['rate', .015], infRange: ['range', .01], infSplash: ['splash', .015], infSlow: ['slow', .004], infCrit: ['crit', .004], infCredits: ['credits', .03], threatCap: ['threatCap', 5], modMult: ['modMult', .03], infDrop: ['drop', .02], infAbil: ['barrageDmg', .05], speedMax: ['speedMax', 1] };
+  function cost(b, d, extra) {
+    const credits = Math.round(260 * Math.pow(1.48, d - 1) / 10) * 10;
+    const dust = [[dustOf[b], 'c', Math.round(10 * d * (1 + d * .25))]];
+    if (d >= 3) dust.push([dustOf[b], 'r', Math.max(1, Math.round((d - 2) * 1.2))]);
+    if (d >= 9) dust.push([dustOf[b], 'v', d - 8]);
+    if (extra) dust.push(['splitter', 'c', 15 * d]);
+    const ingot = [];
+    if (d >= 2) ingot.push(['iron', 2 * d]);
+    if (d >= 5) ingot.push(['cobalt', d - 4]);
+    if (d >= 10) ingot.push(['hexium', d - 9]);
+    const mineral = [];
+    if (d >= 3) { const mi = d <= 6 ? 0 : d <= 9 ? 1 : d <= 12 ? 2 : d <= 14 ? 3 : 4, st = [3, 7, 10, 13, 15][mi]; mineral.push([HX.MINERAL_KEYS[mi], 2 + (d - st) * 2]); }
+    return { credits, dust, ingot, mineral, relic: [] };
+  }
+  const lnodes = [{ id: 'l-root', b: null, x: LAB_X, y: 0, parent: null, cost: { credits: 0, dust: [], ingot: [], mineral: [], relic: [] }, eff: [], root: true }];
+  for (const b of HX.BRANCHES) {
+    const a = HX.BRANCH_ANGLE[b] * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux;
+    const at = (d, off) => [LAB_X + ux * d + px * off, uy * d + py * off];
+    let prev = 'l-root', ti = 0;
+    const eff = () => { const t = lib[b][ti++ % lib[b].length]; return [[t, b, val[t]]]; };
+    for (let i = 1; i <= 10; i++) {
+      const d = 1.7 + (i - 1) * 1.15, id = `l-${b}-${i}`, [x, y] = at(d, 0);
+      const c = cost(b, i);
+      if (i === 4 || i === 8) c.relic.push([relicOf[b], i === 4 ? 1 : 3]);
+      lnodes.push({ id, b, x, y, parent: prev, cost: c, eff: eff(), tier: i === 10 ? 3 : (i === 4 || i === 8) ? 2 : i >= 5 ? 1 : 0 });
+      prev = id;
+      if (i === 3 || i === 6 || i === 9) {
+        const side = i === 6 ? -1 : 1, sIdx = i / 3 - 1;
+        let sp = id;
+        for (let k = 1; k <= 4; k++) {
+          const sid = `l-${b}-${i}s${k}`, [sx, sy] = at(d + .35 + k * .95, side * 1.35);
+          lnodes.push({ id: sid, b, x: sx, y: sy, parent: sp, cost: cost(b, i + k, true), eff: eff(), tier: k === 4 ? 1 : 0 });
+          if (k === 2) {
+            let ssp = sid;
+            for (let j = 1; j <= 3; j++) {
+              const ssid = `l-${b}-${i}s2t${j}`, [tx, ty] = at(d + .35 + 2 * .95 + j * .9, side * (1.35 + j * .95));
+              lnodes.push({ id: ssid, b, x: tx, y: ty, parent: ssp, cost: cost(b, i + 2 + j, true), eff: eff(), tier: j === 3 ? 1 : 0 });
+              ssp = ssid;
+            }
+          }
+          sp = sid;
+        }
+        const [t, k] = special[b][sIdx];
+        const [ex, ey] = at(d + .35 + 5 * .95, side * 1.35);
+        lnodes.push({ id: `l-${b}-${i}inf`, b, x: ex, y: ey, parent: sp, cost: cost(b, i + 5, true), eff: [[infVal[t][0], k || b, infVal[t][1]]], inf: t === 'speedMax' ? 2 : t === 'lvlMax' ? 10 : t === 'threatCap' ? 90 : true, tier: 3, special: t });
+      }
+    }
+    const [ix, iy] = at(1.7 + 10 * 1.15 + .2, 0);
+    lnodes.push({ id: `l-${b}-inf`, b, x: ix, y: iy, parent: prev, cost: cost(b, 12), eff: [[b === 'eco' ? 'credits' : b === 'ability' ? 'lives' : 'dmg', b, b === 'ability' ? 1 : .025]], inf: true, tier: 3, special: 'core' });
+  }
+  HX.LAB_TREE = lnodes;
+  HX.LAB_CAP = 10;
+})();

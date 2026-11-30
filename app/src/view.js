@@ -1,0 +1,227 @@
+var HX = globalThis.HX || (globalThis.HX = {});
+
+(function () {
+  const V = { cam: { s: 40, a: 0, ox: 0, oy: 0 }, fitS: 40, pops: [], sel: null, hover: null, preview: null, castMode: null, pad: { t: 124, b: 96, l: 10, r: 10 } };
+  let cv, ctx, dpr = 1, W = 0, H = 0, board = null, boardFor = null;
+  const A = () => HX.Art;
+  const PX = 72;
+
+  V.init = function (canvas) {
+    cv = canvas;
+    ctx = cv.getContext('2d');
+    window.addEventListener('resize', () => V.resize(true));
+    V.bindInput();
+  };
+  V.resize = function (refit) {
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5) * ((HX.save && HX.save.opt.res) || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    if (refit) V.fit();
+  };
+  V.landscape = () => W > H * 1.05;
+
+  V.toScreen = function (x, y) {
+    const { s, a, ox, oy } = V.cam, c = Math.cos(a), n = Math.sin(a);
+    return [s * (c * x - n * y) + ox, s * (n * x + c * y) + oy];
+  };
+  V.toWorld = function (sx, sy) {
+    const { s, a, ox, oy } = V.cam, c = Math.cos(a), n = Math.sin(a);
+    const X = (sx - ox) / s, Y = (sy - oy) / s;
+    return [c * X + n * Y, -n * X + c * Y];
+  };
+  V.fit = function () {
+    if (!W) return;
+    const a = V.landscape() ? -Math.PI / 2 : 0, c = Math.cos(a), n = Math.sin(a);
+    const pad = V.landscape() ? { t: 54, b: 12, l: 86, r: 170 } : V.pad;
+    const pts = [[-.3, -1.4], [HX.COLS + .3, -1.4], [-.3, HX.ROWS + .3], [HX.COLS + .3, HX.ROWS + .3]].map(([x, y]) => [c * x - n * y, n * x + c * y]);
+    const minX = Math.min(...pts.map(p => p[0])), maxX = Math.max(...pts.map(p => p[0])), minY = Math.min(...pts.map(p => p[1])), maxY = Math.max(...pts.map(p => p[1]));
+    const aw = W - pad.l - pad.r, ah = H - pad.t - pad.b;
+    const s = Math.min(aw / (maxX - minX), ah / (maxY - minY));
+    V.cam = { s, a, ox: pad.l + (aw - s * (maxX - minX)) / 2 - s * minX, oy: pad.t + (ah - s * (maxY - minY)) / 2 - s * minY };
+    V.fitS = s;
+  };
+  V.zoomAt = function (sx, sy, f) {
+    const p = V.toWorld(sx, sy);
+    const s = Math.max(V.fitS * .8, Math.min(V.fitS * 4, V.cam.s * f));
+    V.cam.s = s;
+    const c = Math.cos(V.cam.a), n = Math.sin(V.cam.a);
+    V.cam.ox = sx - s * (c * p[0] - n * p[1]);
+    V.cam.oy = sy - s * (n * p[0] + c * p[1]);
+    V.clamp();
+  };
+  V.pan = function (dx, dy) { V.cam.ox += dx; V.cam.oy += dy; V.clamp(); };
+  V.clamp = function () {
+    const ctr = V.toScreen(HX.COLS / 2, HX.ROWS / 2 - .5);
+    const mx = W * .5 + V.cam.s * HX.ROWS * .5, my = H * .5 + V.cam.s * HX.ROWS * .5;
+    const dx = Math.max(-mx, Math.min(mx, ctr[0] - W / 2)) - (ctr[0] - W / 2), dy = Math.max(-my, Math.min(my, ctr[1] - H / 2)) - (ctr[1] - H / 2);
+    V.cam.ox += dx; V.cam.oy += dy;
+  };
+
+  V.bindInput = function () {
+    const pts = new Map();
+    let mode = null, start = null, lastTap = 0, lastTapPos = null, pinch = null;
+    cv.addEventListener('pointerdown', e => {
+      cv.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; mode = 'tap'; }
+      if (pts.size === 2) { mode = 'pinch'; const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; }
+    });
+    cv.addEventListener('pointermove', e => {
+      const r = cv.getBoundingClientRect();
+      if (!pts.has(e.pointerId)) {
+        if (e.pointerType === 'mouse') { const w = V.toWorld(e.clientX - r.left, e.clientY - r.top); V.hover = [Math.floor(w[0]), Math.floor(w[1])]; }
+        return;
+      }
+      const prev = pts.get(e.pointerId);
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (mode === 'pinch' && pts.size >= 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        V.pan(mx - pinch.mx, my - pinch.my);
+        V.zoomAt(mx - r.left, my - r.top, d / pinch.d);
+        pinch = { d, mx, my };
+      } else if (pts.size === 1) {
+        if (mode === 'tap' && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 9) mode = 'pan';
+        if (mode === 'pan') V.pan(e.clientX - prev[0], e.clientY - prev[1]);
+      }
+    });
+    const up = e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (mode === 'tap' && pts.size === 0 && performance.now() - start.t < 450) {
+        const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+        const now = performance.now();
+        if (now - lastTap < 300 && lastTapPos && Math.hypot(sx - lastTapPos[0], sy - lastTapPos[1]) < 24 && !V.castMode) { V.fit(); lastTap = 0; if (V.onDouble) V.onDouble(); }
+        else { lastTap = now; lastTapPos = [sx, sy]; const w = V.toWorld(sx, sy); if (V.onTap) V.onTap(w[0], w[1], sx, sy); }
+      }
+      if (pts.size === 0) mode = null;
+      else if (pts.size === 1) mode = 'pan';
+    };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') V.hover = null; });
+    cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); V.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); }, { passive: false });
+  };
+
+  function buildBoard(G) {
+    const bw = (HX.COLS + 1) * PX, bh = (HX.ROWS + 2) * PX;
+    const b = document.createElement('canvas'); b.width = bw; b.height = bh;
+    const c = b.getContext('2d');
+    c.translate(.5 * PX, 1.5 * PX);
+    for (let r = 0; r < HX.ROWS; r++) for (let q = 0; q < HX.COLS; q++) {
+      if (G.L.road.has(`${q},${r}`)) continue;
+      A().rr(c, q * PX + 3, r * PX + 3, PX - 6, PX - 6, 9); A().fs(c, '#121a30', '#1c2848', 1.5);
+      A().circle(c, q * PX + PX / 2, r * PX + PX / 2, 1.6); A().fs(c, '#26345c');
+    }
+    c.lineJoin = 'round';
+    c.beginPath(); G.L.pts.forEach(([x, y], i) => i ? c.lineTo(x * PX, y * PX) : c.moveTo(x * PX, y * PX));
+    c.strokeStyle = '#1a2440'; c.lineWidth = PX - 4; c.stroke();
+    c.strokeStyle = '#05080f'; c.lineWidth = PX - 10; c.stroke();
+    for (let d = 1; d < G.L.len - .6; d += 1) {
+      const [x, y, a] = HX.Engine.at(G, d);
+      c.save(); c.translate(x * PX, y * PX); c.rotate(a); c.beginPath(); c.moveTo(-5, -6); c.lineTo(2, 0); c.lineTo(-5, 6); c.lineCap = 'round'; A().fs(c, null, '#2b3a68', 2.4); c.restore();
+    }
+    const [sx, sy] = G.L.pts[0];
+    c.save(); c.translate(sx * PX, (sy + .5) * PX); A().glow(c, 0, 0, 50, '#ff4d6d', .45); c.setLineDash([6, 5]); A().circle(c, 0, 0, 22); A().fs(c, null, '#ff4d6d', 3); c.setLineDash([]); A().circle(c, 0, 0, 11); A().fs(c, '#3a0b16', '#ff4d6d', 2); c.restore();
+    return b;
+  }
+
+  V.drawCore = function (G) {
+    const [x, y] = G.L.core, col = G.lives <= G.maxLives * .3 ? '#ff4d6d' : '#35e0ff', t = performance.now() / 1000;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1 / PX, 1 / PX);
+    A().glow(ctx, 0, 0, 70 + Math.sin(t * 2) * 6, col, .4);
+    A().poly(ctx, 6, 30, Math.PI / 6); A().fs(ctx, '#06202a', col, 4);
+    A().poly(ctx, 6, 16 * (.5 + .5 * G.lives / G.maxLives), Math.PI / 6); A().fs(ctx, col);
+    ctx.globalAlpha = .5; A().poly(ctx, 6, 40, Math.PI / 6 + t * .3); A().fs(ctx, null, col, 1.5);
+    ctx.restore();
+  };
+
+  V.addPop = function (ev) { if (HX.save && !HX.save.opt.pops) return; if (V.pops.length > 40) V.pops.shift(); V.pops.push({ x: ev.x, y: ev.y, t: 0, k: ev.k, rar: ev.rar, relic: ev.relic, ingot: ev.ingot, mineral: ev.mineral, void: ev.void, txt: ev.txt, col: ev.col }); };
+
+  V.draw = function (G, dt) {
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#070b16'; ctx.fillRect(0, 0, W, H);
+    if (!G) return;
+    if (boardFor !== G) { board = buildBoard(G); boardFor = G; }
+    const { s, a, ox, oy } = V.cam, c = Math.cos(a), n = Math.sin(a);
+    ctx.setTransform(dpr * s * c, dpr * s * n, -dpr * s * n, dpr * s * c, dpr * ox, dpr * oy);
+    ctx.drawImage(board, -.5, -1.5, HX.COLS + 1, HX.ROWS + 2);
+    V.drawCore(G);
+    const tileHi = (q, r, col, w = .05) => { ctx.save(); ctx.lineWidth = w; ctx.strokeStyle = col; A().rr(ctx, q + .04, r + .04, .92, .92, .13); ctx.stroke(); ctx.restore(); };
+    if (V.hover && !V.sel && HX.Engine.canBuild(G, V.hover[0], V.hover[1])) tileHi(V.hover[0], V.hover[1], 'rgba(53,224,255,.35)', .03);
+    if (V.sel) tileHi(V.sel[0], V.sel[1], '#35e0ff');
+    if (V.preview) {
+      const { x, y, r, col } = V.preview;
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = col + '14'; ctx.fill(); ctx.setLineDash([.12, .09]); ctx.lineWidth = .03; ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
+    }
+    const now = performance.now() / 1000;
+    for (const k in G.towers) {
+      const t = G.towers[k];
+      if (t.kind !== 'stasis' || !t.active) continue;
+      const r = HX.Engine.stat(G, t).range, pul = .5 + .5 * Math.sin(now * 3 + t.c);
+      ctx.save(); ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(167,139,255,' + (.05 + .04 * pul).toFixed(3) + ')'; ctx.fill();
+      ctx.lineWidth = .025; ctx.strokeStyle = 'rgba(167,139,255,' + (.25 + .2 * pul).toFixed(3) + ')'; ctx.stroke(); ctx.restore();
+    }
+    for (const k in G.towers) {
+      const t = G.towers[k];
+      ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1 / PX, 1 / PX); A().tower(ctx, t.kind, t.tier, t.br, t.ang, t.fireT); ctx.restore();
+      if (t.lvl > 1) { ctx.save(); ctx.translate(t.x + .3, t.y - .3); ctx.rotate(-V.cam.a); ctx.beginPath(); ctx.arc(0, 0, .15, 0, Math.PI * 2); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = .03; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.font = '800 .17px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.lvl, 0, .01); ctx.restore(); }
+    }
+    for (const e of G.enemies) {
+      ctx.save(); ctx.translate(e.x, e.y);
+      const sc = (e.child && (e.k === 'splitter' || e.boss) ? .75 : 1) * (e.boss ? 1.1 : 1.25) / PX;
+      ctx.scale(sc, sc);
+      if (e.phaseT > 0) ctx.globalAlpha = .35;
+      if (e.slowT > 0) { ctx.save(); ctx.globalAlpha *= .7; A().circle(ctx, 0, 0, A().enemySize(e.k) + 6); A().fs(ctx, null, '#a78bff', 2.5); ctx.restore(); }
+      if (e.haltT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 8); A().fs(ctx, 'rgba(160,220,255,.25)', '#bfe8ff', 2); }
+      A().enemy(ctx, e.k, { ang: e.ang, child: e.child, shield: e.shieldMax ? e.shield / e.shieldMax : undefined, hit: e.hitT });
+      if (e.markT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 10); A().fs(ctx, null, '#ff4fa3', 2); }
+      ctx.restore();
+    }
+    for (const p of G.proj) {
+      if (p.kind === 'bolt') { ctx.save(); ctx.strokeStyle = p.color; ctx.lineWidth = .06; ctx.lineCap = 'round'; const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy) || 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - dx / d * .25, p.y - dy / d * .25); ctx.stroke(); ctx.restore(); }
+      else { ctx.save(); A().circle(ctx, p.x, p.y, p.kind === 'shell' ? .09 : .06); A().fs(ctx, '#ff9a3c'); ctx.restore(); }
+    }
+    const light = HX.save && HX.save.opt.effects === 'light';
+    for (const f of G.fx) {
+      const k = f.t / f.life;
+      if (light && (f.type === 'ring' || f.type === 'phase')) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      if (f.type === 'beam') { ctx.strokeStyle = f.crit ? '#fff' : f.color; ctx.lineWidth = f.crit ? .07 : .04; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
+      else if (f.type === 'boom') { ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (.4 + .6 * k), 0, Math.PI * 2); if (!light) { ctx.fillStyle = f.color + '33'; ctx.fill(); } ctx.lineWidth = .05; ctx.strokeStyle = f.color; ctx.stroke(); }
+      else if (f.type === 'ring') { ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (.3 + .7 * k), 0, Math.PI * 2); ctx.lineWidth = f.thick ? .08 : .035; ctx.strokeStyle = f.color; ctx.stroke(); }
+      else if (f.type === 'halt') { ctx.globalAlpha = .5 * (1 - k * .6); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(160,220,255,.18)'; ctx.fill(); ctx.setLineDash([.15, .1]); ctx.lineWidth = .04; ctx.strokeStyle = '#bfe8ff'; ctx.stroke(); }
+      else if (f.type === 'target') { ctx.setLineDash([.12, .1]); ctx.lineWidth = .05; ctx.strokeStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1 - k * .3), 0, Math.PI * 2); ctx.stroke(); }
+      else if (f.type === 'phase') { ctx.beginPath(); ctx.arc(f.x, f.y, .5 + k * .4, 0, Math.PI * 2); ctx.lineWidth = .04; ctx.strokeStyle = f.color; ctx.stroke(); }
+      ctx.restore();
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const hpMode = HX.save ? HX.save.opt.hp : 'hurt';
+    if (hpMode !== 'never') for (const e of G.enemies) {
+      if (hpMode === 'hurt' && e.hp >= e.max && !(e.shieldMax && e.shield < e.shieldMax)) continue;
+      const [x, y] = V.toScreen(e.x, e.y), sz = (A().enemySize(e.k) * 1.25 / PX) * V.cam.s, w = Math.max(18, Math.min(60, (e.boss ? 1.1 : .5) * V.cam.s)), yy = y - sz - 8;
+      ctx.fillStyle = '#05070d'; ctx.fillRect(x - w / 2, yy, w, 4);
+      ctx.fillStyle = e.boss ? '#ff4fa3' : '#3dff9a'; ctx.fillRect(x - w / 2 + 1, yy + 1, (w - 2) * Math.max(0, e.hp / e.max), 2);
+      if (e.shieldMax) { ctx.fillStyle = '#9fb2ff'; ctx.fillRect(x - w / 2 + 1, yy - 3, (w - 2) * e.shield / e.shieldMax, 2); }
+    }
+    for (let i = V.pops.length - 1; i >= 0; i--) {
+      const p = V.pops[i];
+      p.t += dt;
+      if (p.t > 1.1) { V.pops.splice(i, 1); continue; }
+      const [x, y] = V.toScreen(p.x, p.y), sz = Math.max(18, Math.min(34, V.cam.s * .45));
+      ctx.globalAlpha = Math.min(1, (1.1 - p.t) * 3);
+      if (p.txt) { ctx.font = '800 16px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = p.col || '#fff'; ctx.fillText(p.txt, x, y - 14 - p.t * 30); ctx.globalAlpha = 1; continue; }
+      const img = p.void ? imgOf('v', () => HX.Art.url('v', 64, cc => HX.Art.voidShard(cc), 2)) : p.mineral !== undefined ? imgOf('m-' + p.mineral, () => HX.Art.url('m-' + p.mineral, 64, cc => HX.Art.mineral(cc, p.mineral), 2)) : p.ingot !== undefined ? imgOf('i-' + p.ingot, () => HX.Art.url('i-' + p.ingot, 64, cc => HX.Art.ingot(cc, p.ingot), 2)) : p.relic ? imgOf('r-' + p.relic, () => HX.Art.url('r-' + p.relic, 64, cc => HX.Art.relic(cc, p.relic), 2)) : imgOf(`d-${p.k}-${p.rar}`, () => HX.Art.url(`d-${p.k}-${p.rar}`, 64, cc => HX.Art.dust(cc, p.k, p.rar), 2));
+      ctx.globalAlpha = Math.min(1, (1.1 - p.t) * 3);
+      if (img.complete) ctx.drawImage(img, x - sz / 2, y - sz / 2 - p.t * 30, sz, sz);
+      ctx.globalAlpha = 1;
+    }
+  };
+  const imgs = {};
+  function imgOf(key, url) { if (!imgs[key]) { imgs[key] = new Image(); imgs[key].src = url(); } return imgs[key]; }
+
+  V.reset = function () { V.pops = []; V.sel = null; V.preview = null; V.castMode = null; boardFor = null; };
+  HX.View = V;
+})();
