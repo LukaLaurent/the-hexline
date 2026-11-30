@@ -25,7 +25,7 @@ Keys on PC: Space pause, F speed, N next wave, 1 2 3 abilities, Esc cancel. Mous
 - Tower cores: rare drops (bosses 4%, Azure chests 8%, Golden chests 35%, Endless every 50 waves). Each upgrades a 5-level perk for one tower type: Pulse bounces, Burst bomblets, Stasis damage taken, Needle crit and damage. Upgrades cost cores and credits.
 - Credits are the main Lab currency: each extra level costs x1.7 credits (x1.45 on infinite nodes) while materials grow slowly. Every infinite node has an Ascended node behind it that opens at level 50 (or at the node's cap), paid mostly in credits.
 - First visit to Research, Chests and Inventory shows a short explanation, and after the first tutorial level a card points to the Guide.
-- Events tab (online): a daily event, a weekly event and a leaderboard per level. Ranked runs use fixed rules (no research or cores, 650 coins, Threat rising each wave, 40 waves). The game records only player actions; the Supabase function `submit-run` replays them with the same `data.js`, `engine.js` and `ranked.js` and stores the server's score. Google sign-in through Supabase, no extra library. Setup steps: `app/server/SETUP.md`. Keys go in `src/online-config.js` (anon key only). After a version change: `node app/tools/sync-server.js` and redeploy the function.
+- Events tab (online): a daily event, a weekly event and a leaderboard per level. Ranked runs use fixed rules (no research or cores, 650 coins, Threat rising each wave, 40 waves). The game records only player actions; the Supabase function `submit-run` replays them with the same `data.js`, `engine.js` and `ranked.js` and stores the server's score. Google sign-in through Supabase, no extra library. The function loads the engine files from the live site, so game updates need no redeploy. Setup: `app/server/SETUP.md`.
 - Research has two jump buttons to zoom straight onto the Star tree or the Lab.
 - Difficulty never jumps more than x1.35 from one level to the next. Sector credit rewards: x1, x1.5, x2.1, x2.8, x3.6.
 - Lives show next to the core. The bell in the header lists reminders (keys, gems, boosts, research you can buy) and what is new.
@@ -65,6 +65,5 @@ Bosses roll ingots, minerals and Void shards four times. Everything is kept even
 | `tools/towers.js` | Tower balance check: `node app/tools/towers.js seeds=2 mix=pulse,burst,all` |
 | `tools/progress.js` | Career sim: plays the campaign like a player (retries, chests, crafting, buys research) and logs hours per milestone and what blocks the Lab: `node app/tools/progress.js hours=200` |
 | `tools/replaytest.js` | Checks that recorded runs replay to the same score as the server would compute |
-| `tools/sync-server.js` | Copies the engine files into the Supabase function before deploying |
 | `server/` | Supabase schema, `submit-run` function, setup guide |
 | `tools/calibrate.js` | Finds the difficulty of each level from sector 2 on so the bot just clears it at a target upgrade stage |
