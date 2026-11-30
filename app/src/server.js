@@ -106,7 +106,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const save = row.data;
     M().daily(save);
     const commit = async extra => { if (!(await io.saveSave(uid, save, row.rev))) return fail('busy', 409); return Object.assign({ save }, extra); };
-    if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile }); }
+    if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null }); }
     if (action === 'name') {
       const name = String(body.name || '').trim();
       if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return fail('name');
