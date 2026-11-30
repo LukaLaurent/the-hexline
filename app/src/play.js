@@ -11,9 +11,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('game').innerHTML = `
       <canvas id="cv"></canvas>
       <div class="hud tl"><div class="chips"><div class="chip" id="hLives">${I().core}<b></b></div><div class="chip" id="hCoins">${I().coin}<b></b></div><div class="chip" id="hWave">${I().wave}<b></b></div><div class="chip gold hidden" id="hHarvest">${I().harvest}<b></b></div><div class="chip cr hidden" id="hVault">${I().credit}<b></b></div></div><div class="objs hidden" id="hObj"></div></div>
-      <div class="hud tr"><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button><button class="rb" id="bPause">${I().pause}</button></div>
+      <div class="hud tr"><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
       <div class="hud bl">${ABS.map(k => `<button class="ab ${k}" data-ab="${k}">${I()[k]}<i></i><span></span></button>`).join('')}<div class="abhint hidden" id="abHint"></div></div>
-      <div class="hud br"><button class="next" id="bNext"><b></b><small></small></button></div>
+      <div class="hud br"><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button><button class="next" id="bNext"><b></b><small></small></button></div>
       <div class="pop hidden" id="pop"></div>
       <div class="tpanel hidden" id="tpanel"></div>
       <div class="banner hidden" id="banner"></div>
@@ -40,7 +40,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.log && (r || type === 'n' || type === 'a')) G.log.push(a);
     return r;
   };
-  P.sync = function () { const G = P.G; if (!G || !G.run) return; while (G.step - G.sent >= HX.Server.CHUNK) P.sendChunk(G, G.sent + HX.Server.CHUNK, false); };
+  P.sync = function () { const G = P.G; if (!G || !G.run) return; const ch = HX.Server.chunkFor(G); while (G.step - G.sent >= ch) P.sendChunk(G, G.sent + ch, false); };
   P.sendChunk = function (G, upTo, quit) {
     const part = [];
     while (G.li < G.log.length && G.log[G.li][0] < upTo) part.push(G.log[G.li++]);

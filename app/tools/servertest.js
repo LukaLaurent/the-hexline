@@ -31,7 +31,7 @@ async function play(start) {
     E.update(G, 1 / 60); acc += 1 / 60;
     if (acc >= .5) { acc = 0; inBot = true; HX.Bot.step(G, { call: true }); inBot = false; }
     G.ev.length = 0;
-    while (G.step - sent >= S.CHUNK) await flush(sent + S.CHUNK);
+    while (G.step - sent >= S.chunkFor(G)) await flush(sent + S.chunkFor(G));
   }
   Object.assign(E, orig);
   await flush(G.step, !G.over);
@@ -59,6 +59,7 @@ async function play(start) {
   io.db.saves[uid].data.keys[0] = 2;
   r = await call('chest', { rar: 0 });
   ok('open chest', r.items && r.items.length > 0 && r.save.keys[0] === 1);
+  io.db.saves[uid].data.keys[2] = 0;
   r = await call('chest', { rar: 2 });
   ok('cannot open a chest without key', r.error === 'chest');
   r = await call('equip', { title: 'hellborn' });

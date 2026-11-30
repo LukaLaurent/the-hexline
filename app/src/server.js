@@ -3,7 +3,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
 (function () {
   const S = {}, M = () => HX.Meta, E = () => HX.Engine, R = () => HX.Ranked, P = () => HX.Player;
   S.CHUNK = 900;
-  S.CHUNK_MAX = 2400;
+  S.CHUNK_MAX = 3600;
+  S.chunkFor = G => { const load = G.enemies.length + Object.keys(G.towers).length; return load < 30 ? 3600 : load < 80 ? 1800 : 900; };
   const fail = (error, status = 400) => ({ error, status });
   const strip = s => { const o = JSON.parse(JSON.stringify(s)); for (const k of M().PREFS) delete o[k]; return o; };
   S.fresh = () => strip(M().fresh());
@@ -53,6 +54,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   S.finishRun = function (save, run, G) {
     run.done = true;
+    run.state = null;
     if (run.kind === 'ranked') {
       const res = R().result(G), ev = R().board(run.board), sp = R().split(run.board);
       let key = null;
