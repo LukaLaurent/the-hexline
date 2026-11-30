@@ -11,7 +11,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const RK = ['c', 'r', 'v'];
 
   M.OPT = { glow: true, pops: true, effects: 'full', res: 1, fps: 60, hp: 'hurt', motion: true, autoCall: false, keepSpeed: true, bg: true };
-  M.fresh = () => ({ v: 5, lang: null, sound: true, music: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '' });
+  M.fresh = () => ({ v: 5, lang: null, sound: true, music: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '', cores: {}, coreLvl: {}, badges: {}, daily: null });
   M.load = function () {
     let s = null;
     try { s = JSON.parse(store.get(KEY)); } catch (e) { s = null; }
@@ -64,7 +64,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.lvl = (s, n) => n.root ? 1 : (s.lab[n.id] === true ? 1 : (s.lab[n.id] || 0));
   M.labCap = n => typeof n.inf === 'number' ? n.inf : n.inf ? Infinity : (n.max || 1);
   M.effMul = (n, l) => !l ? 0 : n.inf ? l : 1 + HX.LVL_STEP * (l - 1);
-  M.gate = (s, n) => { if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
+  M.gate = (s, n) => { if (n.needLvl) { const p = HX.LAB_TREE.find(o => o.id === n.parent), have = M.lvl(s, p); return have >= n.needLvl ? null : { lvl: true, p, need: n.needLvl, have }; } if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
 
   M.buffs = function (s) {
     const B = HX.Engine.defaultBuffs();
@@ -74,6 +74,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     };
     for (const n of HX.STAR_TREE) if (s.star[n.id]) for (const [t, k, v] of n.eff) add(t, k, v);
     for (const n of HX.LAB_TREE) { const l = M.lvl(s, n); if (l && !n.root) for (const [t, k, v] of n.eff) add(t, k, v * M.effMul(n, l)); }
+    for (const k in s.coreLvl || {}) B.core[k] = s.coreLvl[k];
     B.abilCd = Math.max(.35, B.abilCd);
     for (const k of HX.TOWER_KINDS) B.cost[k] = Math.max(.4, B.cost[k]);
     B.slow = Math.min(.2, B.slow);
@@ -104,10 +105,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const L = M.lvl(s, n);
     if (L === 0) return n.cost;
     if (!n.inf) {
-      const f = Math.pow(1.6, L), g = 1 + L * .6;
+      const f = Math.pow(1.7, L), g = 1 + L * .4;
       return { credits: Math.round(n.cost.credits * f / 10) * 10, dust: n.cost.dust.map(([k, r, q]) => [k, r, Math.ceil(q * g)]), ingot: n.cost.ingot.map(([k, q]) => [k, Math.ceil(q * g)]), mineral: n.cost.mineral.map(([k, q]) => [k, Math.ceil(q * g)]), relic: n.cost.relic, void: 0 };
     }
-    const f = Math.pow(1.32, L), g = 1 + L * .35;
+    const f = Math.pow(1.45, L), g = 1 + L * .15;
     const c = {
       credits: Math.round(n.cost.credits * f / 10) * 10,
       dust: n.cost.dust.map(([k, r, q]) => [k, r, Math.ceil(q * g)]),
@@ -115,7 +116,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       mineral: n.cost.mineral.map(([k, q]) => [k, Math.ceil(q * g)]),
       relic: n.cost.relic, void: 0
     };
-    if (L >= HX.LAB_CAP) c.void = (L - HX.LAB_CAP + 1) * 3;
+    if (L >= HX.LAB_CAP && n.special !== 'asc') c.void = (L - HX.LAB_CAP + 1) * 3;
+    if (n.special === 'asc') c.void = 2 + Math.floor(L / 3);
     return c;
   };
   M.missing = function (s, tree, n) {
@@ -186,7 +188,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (type === 'dust') { const bag = s.dust[key] || (s.dust[key] = [0, 0, 0]); bag[tier] += q; }
       else if (type === 'ingot') s.ingot[key] += q; else if (type === 'mineral') s.mineral[key] += q;
       else if (type === 'relic') s.relics[key] = (s.relics[key] || 0) + q; else if (type === 'credits') s.credits += q;
-      else if (type === 'gem') s.gems[key] += q; else if (type === 'void') s.void += q; };
+      else if (type === 'gem') s.gems[key] += q; else if (type === 'void') s.void += q; else if (type === 'core') s.cores[key] = (s.cores[key] || 0) + q; };
     const mi = () => Math.floor(R() * sec), boss = () => pick(kinds.map(k => HX.LEVELS.find(L => L.main === k && !L.tutorial).boss));
     if (rar === 0) {
       add('dust', pick(kinds), (15 + R() * 20) * (1 + .3 * sec), 0);
@@ -200,7 +202,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
       add('credits', null, 400 * rw * (1 + R()));
       if (R() < .15) add('relic', boss(), 1);
       if (R() < .25) add('gem', R() < .5 ? 'credits' : 'loot', 1);
+      if (R() < .08) add('core', pick(HX.ATTACK_KINDS), 1);
     } else {
+      if (R() < .35) add('core', pick(HX.ATTACK_KINDS), 1);
       add('dust', pick(kinds), 1, 2);
       add('ingot', 2, 1, 2);
       add('relic', boss(), 1 + (R() < .4 ? 1 : 0));
@@ -211,6 +215,58 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     M.save(s);
     return out;
+  };
+  const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  M.daily = function (s) {
+    const day = dayKey();
+    if (s.daily && s.daily.day === day) return s.daily;
+    let h = 0; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) % 2147483647;
+    const R = () => (h = h * 16807 % 2147483647) / 2147483647;
+    const sec = M.topSector(s), types = HX.DAILY.filter(x => x !== 'endless' || HX.LEVELS.some(L => M.modsOpen(s, L.id)));
+    const pick = [];
+    while (pick.length < 3) { const x = types[Math.floor(R() * types.length)]; if (!pick.includes(x)) pick.push(x); }
+    const list = pick.map((type, i) => {
+      const c = { type, have: 0, done: false, claimed: false, slot: i };
+      if (type === 'kill') { c.k = HX.ATTACK_KINDS[Math.floor(R() * 4)]; c.need = { pulse: 400, burst: 300, stasis: 1500, needle: 80 }[c.k] * (1 + sec * .3); }
+      else if (type === 'waves') c.need = 60 + sec * 10;
+      else if (type === 'win') c.need = 2;
+      else if (type === 'energized') c.need = 3;
+      else if (type === 'boss') c.need = 4 + sec;
+      else if (type === 'mine') c.need = 8 + sec * 2;
+      else c.need = 20;
+      c.need = Math.round(c.need);
+      return c;
+    });
+    s.daily = { day, list };
+    M.save(s);
+    return s.daily;
+  };
+  M.dailyProgress = function (s, G, win, waves) {
+    const D = M.daily(s);
+    for (const c of D.list) {
+      if (c.done) continue;
+      const add = c.type === 'kill' ? (G.usage[c.k] || 0) : c.type === 'waves' ? waves : c.type === 'win' ? (win && !G.endless ? 1 : 0) : c.type === 'energized' ? G.enKills : c.type === 'boss' ? G.bossKills : c.type === 'mine' ? G.mined : (G.endless ? Math.max(c.have, waves) - c.have : 0);
+      c.have = Math.min(c.need, c.have + add);
+      if (c.have >= c.need) c.done = true;
+    }
+  };
+  M.dailyReward = (s, c) => ({ key: c.slot, credits: Math.round(300 * HX.SECTORS[M.topSector(s)].reward * (c.slot + 1) / 10) * 10 });
+  M.claimDaily = function (s, i) {
+    const c = M.daily(s).list[i];
+    if (!c || !c.done || c.claimed) return null;
+    const r = M.dailyReward(s, c);
+    c.claimed = true; s.keys[r.key]++; s.credits += r.credits;
+    M.save(s);
+    return r;
+  };
+  M.coreUp = function (s, k) {
+    const L = s.coreLvl[k] || 0;
+    if (L >= HX.CORES.max) return false;
+    const c = HX.CORES.cost(L);
+    if ((s.cores[k] || 0) < c.cores || s.credits < c.credits) return false;
+    s.cores[k] -= c.cores; s.credits -= c.credits; s.coreLvl[k] = L + 1;
+    M.save(s);
+    return true;
   };
   M.craftCost = function (type, tier, target) {
     if (type === 'dust' || type === 'ingot') { const c = HX.CRAFT[type][tier]; return c ? { q: c[0], cr: c[1] } : null; }
@@ -274,12 +330,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     s.credits += credits;
     M.addLoot(s, G.loot);
     G.loot.keys.forEach((q, i) => s.keys[i] += q);
+    for (const k in G.loot.cores) s.cores[k] = (s.cores[k] || 0) + G.loot.cores[k];
+    const badges = [];
+    if (G.endless && waves >= 20) for (const [th, v] of HX.THREAT_BADGES) if (G.threat >= th && !s.badges[th]) { s.badges[th] = true; s.void += v; badges.push([th, v]); }
+    M.dailyProgress(s, G, win, waves);
     for (const k in G.usage) s.usage[k] = (s.usage[k] || 0) + G.usage[k];
     s.stats.kills += G.kills;
     s.stats.runs++;
     if (win) s.stats.wins++;
     M.save(s);
-    return { win, obj, stars: rec.stars, newStars, waves, credits, first, vault: Math.round(G.vaultCredits), loot: G.loot, used: {} };
+    return { win, obj, stars: rec.stars, newStars, waves, credits, first, vault: Math.round(G.vaultCredits), loot: G.loot, used: {}, badges };
   };
 
   HX.Meta = M;

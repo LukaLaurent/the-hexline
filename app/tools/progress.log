@@ -1,0 +1,13 @@
+   5 min  run     4  tutorial done              stars 0/90  credits 259  lab 2/306 nodes, 0/246 maxed, 2 lv  usage 291/105/109/9
+  18 min  run     7  1-1 3 stars (3 runs)       stars 3/90  credits 1097  lab 8/306 nodes, 0/246 maxed, 15 lv  usage 1611/416/1830/121
+  30 min  run    10  1-2 3 stars (3 runs)       stars 6/90  credits 1350  lab 14/306 nodes, 0/246 maxed, 28 lv  usage 3003/724/3539/254
+  34 min  run    11  1-3 3 stars (1 runs)       stars 9/90  credits 1318  lab 19/306 nodes, 0/246 maxed, 35 lv  usage 3346/890/4060/267
+  42 min  run    13  1-4 3 stars (2 runs)       stars 12/90  credits 928  lab 25/306 nodes, 0/246 maxed, 49 lv  usage 4225/961/5035/309
+  52 min  run    15  1-5 3 stars (2 runs)       stars 15/90  credits 1543  lab 29/306 nodes, 0/246 maxed, 58 lv  usage 4770/2386/7462/400
+  58 min  run    16  1-6 3 stars (1 runs)       stars 18/90  credits 383  lab 30/306 nodes, 0/246 maxed, 60 lv  usage 5109/2783/8501/542
+   2.8 h  run    48  2-1 3 stars (32 runs)      stars 21/90  credits 1165  lab 50/306 nodes, 6/246 maxed, 116 lv  usage 11295/11750/23394/964
+   2.9 h  run    49  2-2 3 stars (1 runs)       stars 24/90  credits 858  lab 51/306 nodes, 6/246 maxed, 117 lv  usage 11661/11935/24006/985
+   8.1 h  run   157  CAMPAIGN END               stars 26/90  credits 2564  lab 82/306 nodes, 18/246 maxed, 186 lv  usage 26238/18824/50462/1598
+   8.1 h  run   157  STOP                       stars 26/90  credits 2564  lab 82/306 nodes, 18/246 maxed, 186 lv  usage 26238/18824/50462/1598
+BLOCKERS [["credits",88],["dust brute",25],["dust splitter",23]]
+HAVE dust {"drone":[569,544,6],"bulwark":[816,392,12],"glider":[805,898,19],"dart":[813,951,31],"mender":[345,24,1],"brute":[54,99,2],"splitter":[59,532,11]} ingot 5906,602,66 mineral 43,181,40,40,40 relics {"monolith":15,"swarmcore":31,"aegis":9,"phaser":51,"fission":9,"colossus":17}

@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.6.1';
+HX.VERSION = '0.7.0';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -197,12 +197,16 @@ HX.MODS = {
   lowtier: { credits: .35, loot: .1 }
 };
 HX.LIMIT_TOWERS = 8;
+HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
+HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
+HX.DAILY = ['kill', 'waves', 'win', 'energized', 'boss', 'mine', 'endless'];
 HX.LVL_STEP = .4;
 HX.ENERGY = { chance: .35, from: 3, hp: 2.5, rare: .17, epic: .03 };
 HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key: 'v', color: '#ffd23f' }];
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '0.7.0', items: ['news.700a', 'news.700b', 'news.700c', 'news.700d', 'news.700e'] },
   { v: '0.6.1', items: ['news.610a', 'news.610b', 'news.610c', 'news.610d'] },
   { v: '0.6.0', items: ['news.600a', 'news.600b', 'news.600c', 'news.600d', 'news.600e'] }
 ];
@@ -316,6 +320,13 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     }
     const [ix, iy] = at(1.7 + 13 * 1.15 + .2, 0);
     lnodes.push({ id: `l-${b}-inf`, b, x: ix, y: iy, parent: prev, dp: 15, cost: cost(b, 15), eff: [[b === 'eco' ? 'credits' : b === 'ability' ? 'lives' : 'dmg', b, b === 'ability' ? 1 : .025]], inf: true, tier: 3, special: 'core' });
+  }
+  const beyond = { lvlMax: ['dmg', null, .05], speedMax: ['drop', null, .05], threatCap: ['threatCap', null, 10], boostCredits: ['credits', null, .05], boostLoot: ['drop', null, .04] };
+  for (const p of lnodes.filter(n => n.inf)) {
+    const pp = lnodes.find(o => o.id === p.parent), dx = p.x - pp.x, dy = p.y - pp.y, d = Math.hypot(dx, dy) || 1;
+    const [t, k, v] = p.eff[0], e = beyond[p.special] ? [beyond[p.special][0], beyond[p.special][1] === null ? (HX.TOWERS[k] ? k : null) : beyond[p.special][1], beyond[p.special][2]] : [t, k, v * 3];
+    const cap = typeof p.inf === 'number' ? p.inf : 50;
+    lnodes.push({ id: p.id + '-asc', b: p.b, x: p.x + dx / d * 1.25, y: p.y + dy / d * 1.25, parent: p.id, dp: p.dp + 6, cost: { credits: Math.round(260 * Math.pow(1.56, p.dp + 5) / 100) * 100, dust: [], ingot: [], mineral: [], relic: [] }, eff: [e], inf: true, tier: 3, special: 'asc', needLvl: Math.min(50, cap) });
   }
   for (const n of lnodes) {
     if (n.root) continue;

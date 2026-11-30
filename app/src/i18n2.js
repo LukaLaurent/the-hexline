@@ -162,3 +162,39 @@ Object.assign(HX.L.en, { 'news.610a': 'Music: calm in menus, with drums during a
 Object.assign(HX.L.fr, { 'news.610a': 'Musique : calme dans les menus, avec batterie en partie et plus lourde pendant les boss. Elle a son propre bouton dans les Réglages.', 'news.610b': 'Tout minéral peut maintenant être transformé en n’importe quel autre minéral.', 'news.610c': 'Difficulté plus régulière entre les niveaux, poussières du Labo réparties sur les six ennemis principaux, et Aiguille et Salve débloquent leurs recherches profondes plus vite.', 'news.610d': 'Les vies sont à droite du noyau, les messages ne se chevauchent plus, le panneau de tour ne cache plus la vitesse, et la Recherche a des boutons de saut.' });
 Object.assign(HX.L.en, { 'nt.keys1': 'One key waiting in Chests', 'nt.gems1': 'One gem ready to double a run', 'nt.research1': 'One research node you can buy' });
 Object.assign(HX.L.fr, { 'nt.keys1': 'Une clé à utiliser dans Caisses', 'nt.gems1': 'Une gemme prête à doubler une partie', 'nt.research1': 'Une recherche disponible' });
+Object.assign(HX.L.en, {
+  'asc': 'Ascended {n}', 'gate.lvl': 'Reach level {n} on {p}',
+  'milestone': 'Wave {w} milestone', 'milestoned': 'Minerals, a key and bonus credits added to your loot', 'coregot': '{k} core found!',
+  'cores': 'Tower cores', 'coresd': 'Rare drops from bosses and chests', 'core.pulse': 'Pulse core', 'core.burst': 'Burst core', 'core.stasis': 'Stasis core', 'core.needle': 'Needle core',
+  'cored.pulse': 'Shots bounce to more targets, +3% damage per level', 'cored.burst': 'Shells drop extra bomblets', 'cored.stasis': 'Slowed enemies take 5% more damage per level', 'cored.needle': '+3% crit chance and +6% damage per level',
+  'daily': 'Daily contracts', 'dailyd': 'New ones every day', 'claim': 'Claim',
+  'dl.kill': 'Destroy {n} enemies with {k}', 'dl.waves': 'Survive {n} waves in total', 'dl.win': 'Win {n} levels', 'dl.energized': 'Destroy {n} energized enemies', 'dl.boss': 'Destroy {n} bosses', 'dl.mine': 'Mine {n} minerals with Miners', 'dl.endless': 'Reach wave {n} in Endless',
+  'badges': 'Threat badges', 'badgesd': 'Reach wave 20 in Endless at this Threat', 'badge': 'Threat {n} badge',
+  'nt.daily': '{n} contracts ready to claim', 'nt.daily1': 'One contract ready to claim', 'nt.cores': 'A tower core can be upgraded',
+  'later': 'Later', 'openguide': 'Open the Guide',
+  'intro.research': 'Research', 'intro.research1': 'Stars from levels buy bonuses in the Star tree.', 'intro.research2': 'Credits and materials buy Lab nodes, most with several levels.', 'intro.research3': 'Deep tower nodes open as you use that tower. Infinite nodes keep going, and at level 50 an Ascended node appears behind them.',
+  'intro.chests': 'Chests', 'intro.chests1': 'Energized enemies glow gold and drop keys.', 'intro.chests2': 'Each key opens the chest of its colour: materials, credits, relics, cores and x2 gems.', 'intro.chests3': 'Daily contracts give a key and credits every day.',
+  'intro.mats': 'Inventory', 'intro.mats1': 'Tap a material to craft it into the next tier or to sell it.', 'intro.mats2': 'Any mineral can become any other mineral.', 'intro.mats3': 'Tower cores upgrade a perk for one tower type.',
+  'intro.guide': 'Need help?', 'intro.guide1': 'Settings has a Guide with every tower, enemy, tile and loot.', 'intro.guide2': 'It shows which tower is strong against which enemy.', 'intro.guide3': 'You can open it any time.',
+  'news.700a': 'Endless pays a milestone every 10 waves, and Threat badges give Void shards.', 'news.700b': 'Daily contracts in the Chests tab give keys and credits.', 'news.700c': 'Tower cores: rare drops that upgrade a perk for one tower type.',
+  'news.700d': 'Infinite Lab nodes now cost more credits each level, and Ascended nodes open behind them at level 50.', 'news.700e': 'Short explanations the first time you open Research, Chests and Inventory.'
+});
+Object.assign(HX.L.fr, {
+  'asc': '{n} ascendant', 'gate.lvl': 'Atteindre le niveau {n} sur {p}',
+  'milestone': 'Palier de la vague {w}', 'milestoned': 'Minéraux, une clé et des crédits bonus ajoutés au butin', 'coregot': 'Noyau {k} trouvé !',
+  'cores': 'Noyaux de tour', 'coresd': 'Rares, lâchés par les boss et les caisses', 'core.pulse': 'Noyau Pulse', 'core.burst': 'Noyau Salve', 'core.stasis': 'Noyau Stase', 'core.needle': 'Noyau Aiguille',
+  'cored.pulse': 'Les tirs rebondissent sur plus de cibles, +3 % de dégâts par niveau', 'cored.burst': 'Les obus lâchent des sous-munitions', 'cored.stasis': 'Les ennemis ralentis subissent 5 % de dégâts en plus par niveau', 'cored.needle': '+3 % de critique et +6 % de dégâts par niveau',
+  'daily': 'Contrats du jour', 'dailyd': 'Nouveaux chaque jour', 'claim': 'Récupérer',
+  'dl.kill': 'Détruire {n} ennemis avec {k}', 'dl.waves': 'Survivre à {n} vagues au total', 'dl.win': 'Gagner {n} niveaux', 'dl.energized': 'Détruire {n} ennemis énergisés', 'dl.boss': 'Détruire {n} boss', 'dl.mine': 'Extraire {n} minéraux avec des Foreuses', 'dl.endless': 'Atteindre la vague {n} en Sans fin',
+  'badges': 'Badges de menace', 'badgesd': 'Atteindre la vague 20 en Sans fin à cette Menace', 'badge': 'Badge Menace {n}',
+  'nt.daily': '{n} contrats à récupérer', 'nt.daily1': 'Un contrat à récupérer', 'nt.cores': 'Un noyau de tour peut être amélioré',
+  'later': 'Plus tard', 'openguide': 'Ouvrir le Guide',
+  'intro.research': 'Recherche', 'intro.research1': 'Les étoiles des niveaux achètent des bonus dans l’arbre des étoiles.', 'intro.research2': 'Crédits et matériaux achètent les recherches du Labo, souvent à plusieurs niveaux.', 'intro.research3': 'Les recherches profondes d’une tour s’ouvrent en l’utilisant. Les recherches infinies continuent, et au niveau 50 une recherche ascendante apparaît derrière.',
+  'intro.chests': 'Caisses', 'intro.chests1': 'Les ennemis énergisés brillent en or et lâchent des clés.', 'intro.chests2': 'Chaque clé ouvre la caisse de sa couleur : matériaux, crédits, reliques, noyaux et gemmes x2.', 'intro.chests3': 'Les contrats du jour donnent une clé et des crédits chaque jour.',
+  'intro.mats': 'Inventaire', 'intro.mats1': 'Touchez un matériau pour fabriquer le palier suivant ou le vendre.', 'intro.mats2': 'Tout minéral peut devenir n’importe quel autre.', 'intro.mats3': 'Les noyaux améliorent un bonus pour un type de tour.',
+  'intro.guide': 'Besoin d’aide ?', 'intro.guide1': 'Les Réglages ont un Guide avec chaque tour, ennemi, case et butin.', 'intro.guide2': 'Il montre quelle tour est forte contre quel ennemi.', 'intro.guide3': 'Vous pouvez l’ouvrir à tout moment.',
+  'news.700a': 'Le Sans fin donne un palier toutes les 10 vagues, et les badges de Menace donnent des Éclats du néant.', 'news.700b': 'Contrats du jour dans l’onglet Caisses : clés et crédits.', 'news.700c': 'Noyaux de tour : objets rares qui améliorent un bonus d’un type de tour.',
+  'news.700d': 'Les recherches infinies coûtent plus de crédits à chaque niveau, et des recherches ascendantes s’ouvrent derrière au niveau 50.', 'news.700e': 'De courtes explications à la première ouverture de Recherche, Caisses et Inventaire.'
+});
+Object.assign(HX.L.en, { 'ascnote': 'Mostly credits. From level 2 each level also needs a few Void shards.' });
+Object.assign(HX.L.fr, { 'ascnote': 'Surtout des crédits. À partir du niveau 2, chaque niveau demande aussi quelques Éclats du néant.' });

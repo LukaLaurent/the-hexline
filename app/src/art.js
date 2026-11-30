@@ -199,6 +199,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     poly(c, 6, 8, Math.PI / 6); fs(c, col + '99');
     c.fillStyle = '#0a0f1d'; c.font = '900 11px "Exo 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('x2', 0, 1);
   };
+  A.core = function (c, k) {
+    const col = HX.TOWERS[k].color;
+    A.glow(c, 0, 0, 34, col, .6);
+    rr(c, -20, -20, 40, 40, 10); fs(c, DARK, col, 2.5);
+    c.save(); c.rotate(Math.PI / 6); poly(c, 6, 15); fs(c, col + '33', col, 2.5); c.restore();
+    poly(c, 4, 8); fs(c, col);
+    circle(c, 0, 0, 2.6); fs(c, '#fff');
+  };
   const cache = {};
   A.url = function (key, size, draw, scale = 1) {
     const id = key + '|' + size;
@@ -221,6 +229,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   A.voidImg = (size = 36) => A.img('v', size, c => A.voidShard(c), 2);
   A.keyImg = (r, size = 36) => A.img(`k-${r}`, size, c => A.key(c, r), 2);
   A.chestImg = (r, size = 72, open = 0) => A.img(`c-${r}-${open}`, size, c => A.chest(c, r, open), 1.4);
+  A.coreImg = (k, size = 36) => A.img(`co-${k}`, size, c => A.core(c, k), 2);
   A.gemImg = (k, size = 36) => A.img(`g-${k}`, size, c => A.gem(c, k), 2);
 
   HX.Art = A;

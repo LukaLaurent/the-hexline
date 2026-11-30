@@ -110,6 +110,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
         else if (r === 2 && ev.ingot !== undefined) P.toast(t('ing.' + HX.INGOT_KEYS[2]) + '!');
       }
       else if (ev.type === 'vault' || ev.type === 'credit') V().addPop({ x: ev.x, y: ev.y, txt: '+' + ev.n, col: '#5ef0c8' });
+      else if (ev.type === 'milestone') { P.banner(t('milestone', { w: ev.w }), t('milestoned')); HX.Sound.play('relic'); }
+      else if (ev.type === 'core') { P.toast(t('coregot', { k: t('t.' + ev.k) })); HX.Sound.play('drop2'); }
       else if (ev.type === 'energy') { P.toast(t('energized')); HX.Sound.play('relic', .12); }
       else if (ev.type === 'lvl') { V().addPop({ x: ev.x, y: ev.y, txt: 'LV ' + ev.n, col: '#ffd23f' }); HX.Sound.play('upgrade', .3); }
       else if (ev.type === 'boss') { P.banner(t('b.' + ev.k), t('bd.' + ev.k)); HX.Sound.play('boss'); HX.Sound.mood('boss'); }
@@ -336,6 +338,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   function lootHtml(loot) {
     const items = [];
+    for (const k in loot.cores || {}) items.push(`<div class="lt k" title="${t('core.' + k)}">${Art().coreImg(k, 40)}<b>x${loot.cores[k]}</b></div>`);
     (loot.keys || []).forEach((q, i) => { if (q) items.push(`<div class="lt k" title="${t('key.' + i)}">${Art().keyImg(i, 40)}<b>x${q}</b></div>`); });
     if (loot.void) items.push(`<div class="lt v" title="${t('void')}">${Art().voidImg(40)}<b>x${loot.void}</b></div>`);
     for (const b in loot.relics) items.push(`<div class="lt e" title="${t('r.' + b)}">${Art().relicImg(b, 40)}<b>x${loot.relics[b]}</b></div>`);
@@ -384,6 +387,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <h2>${title}</h2>
       ${objs}
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
+      ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}</div></div>
       <div class="cl-r"><h4>${t('loot')} <small>${t('kept')}</small></h4>${lootHtml(r.loot)}
       ${G.def.tutorial || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}

@@ -33,7 +33,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.defaultBuffs = function () {
     const per = v => Object.fromEntries(HX.TOWER_KINDS.map(k => [k, v]));
-    return { dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
+    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
   };
 
   E.hpMul = w => (1 + .1 * (w - 1)) * Math.pow(1.058, w - 1);
@@ -49,11 +49,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     let ml = 0;
     for (const k in mods) if (mods[k] && HX.MODS[k]) ml += HX.MODS[k].loot || 0;
     return {
-      usage: {}, modLoot: 1 + ml * (B.modMult || 1),
+      usage: {}, enKills: 0, mined: 0, modLoot: 1 + ml * (B.modMult || 1),
       idx: levelIdx, def, L: E.layout(def), B, mods, endless, mul: HX.SECTORS[def.sector].mul,
       coins: HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
       timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
-      loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0] },
+      loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {} },
       threat: Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
       abil: { barrage: 0, halt: 0, harvest: 0 }, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless,
@@ -111,6 +111,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const lv = (t.lvl || 1) - 1;
     if (s.mine) s.mine *= B.mine;
     if (s.cps) s.cps *= B.mine;
+    const cl = B.core[k] || 0;
+    if (cl) {
+      if (k === 'pulse') { s.chain = (s.chain || 0) + Math.ceil(cl / 2); s.dmg *= 1 + .03 * cl; }
+      else if (k === 'burst' && !s.nova) s.bomblets = (s.bomblets || 0) + cl;
+      else if (k === 'stasis') s.vuln = Math.max(s.vuln || 0, .05 * cl);
+      else if (k === 'needle') { s.crit += .03 * cl; s.dmg *= 1 + .06 * cl; }
+    }
     if (lv) { if (s.cps) s.cps *= 1 + HX.XP.mine * lv; s.dmg *= 1 + HX.XP.dmg * lv; s.rate *= 1 + HX.XP.rate * lv; s.range *= 1 + HX.XP.range * lv; if (s.yield) s.yield *= 1 + HX.XP.yield * lv; if (s.mine) s.mine *= 1 + HX.XP.mine * lv; }
     return s;
   };
@@ -141,6 +148,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
   function startWave(G) {
     G.w++;
     G.timer = HX.WAVE_GAP;
+    if (G.endless && G.w > 1 && (G.w - 1) % 10 === 0) {
+      const m = G.w - 1, mi = Math.max(0, G.def.sector - 1);
+      G.loot.mineral[mi] += 2 + Math.floor(m / 10);
+      const kr = m % 50 === 0 ? 2 : m % 30 === 0 ? 1 : 0;
+      G.loot.keys[kr]++;
+      G.runCredits += 30 * m;
+      if (m % 50 === 0) { const ck = HX.ATTACK_KINDS[Math.floor(G.rnd() * 4)]; G.loot.cores[ck] = (G.loot.cores[ck] || 0) + 1; }
+      G.ev.push({ type: 'milestone', w: m });
+    }
     const { list, boss } = waveList(G, G.w);
     let t = G.time;
     const en = !G.def.tutorial && G.w >= HX.ENERGY.from && G.rnd() < HX.ENERGY.chance ? Math.floor(G.rnd() * list.length) : -1;
@@ -204,6 +220,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     e.dead = true;
     G.kills++;
     if (t) { t.kills++; if (t.kind !== 'stasis') G.usage[t.kind] = (G.usage[t.kind] || 0) + 1; }
+    if (e.en) G.enKills++;
     if (e.en) { const r = G.rnd(), rar = r < HX.ENERGY.epic + .001 * e.w ? 2 : r < HX.ENERGY.rare + .003 * e.w ? 1 : 0; G.loot.keys[rar]++; G.ev.push({ type: 'drop', key: rar, x: e.x, y: e.y }); }
     const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
     const coin = e.child ? Math.max(1, Math.round(base.coin * .3)) : base.coin;
@@ -214,6 +231,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const m = G.B.drop * HX.threatDrop(G.threat) * G.boost.loot * G.modLoot * (1 + .01 * e.w) * (e.child ? .5 : 1) * (G.def.tutorial ? .5 : 1);
     if (e.boss && !e.child) {
       G.bossKills++;
+      if (G.rnd() < HX.CORES.chance * Math.sqrt(m)) { const ck = HX.ATTACK_KINDS[Math.floor(G.rnd() * 4)]; G.loot.cores[ck] = (G.loot.cores[ck] || 0) + 1; G.ev.push({ type: 'core', k: ck, x: e.x, y: e.y }); }
       if (G.rnd() < Math.min(1, HX.LOOT.relic * Math.sqrt(m))) {
         G.loot.relics[e.k] = (G.loot.relics[e.k] || 0) + 1;
         G.ev.push({ type: 'drop', relic: e.k, x: e.x, y: e.y });
@@ -370,7 +388,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (t.mt >= 1) {
           t.mt -= 1;
           const mi = Math.max(0, G.def.sector - 1);
-          G.loot.mineral[mi]++; t.earned++;
+          G.loot.mineral[mi]++; t.earned++; G.mined++;
           gainXp(G, t, 8);
           G.ev.push({ type: 'drop', mineral: mi, x: t.x, y: t.y - .3 });
         }

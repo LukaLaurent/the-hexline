@@ -20,6 +20,11 @@ Keys on PC: Space pause, F speed, N next wave, 1 2 3 abilities, Esc cancel. Mous
 - Energized enemies (35% of waves from wave 3) glow gold, have 2.5x health and drop a Silver, Azure or Golden key. Keys open chests in the Chests tab: materials, credits, relics, and x2 credit or loot gems used on the results screen.
 - Inventory: tap a material to craft it into the next tier with credits, or sell it. Any mineral can be turned into any other mineral (5 for 1 plus credits).
 - Music is generated live with Web Audio (calm in menus, with drums in a run, heavier during boss waves). Settings has separate Music and Sound effects switches.
+- Endless pays a milestone every 10 waves (sector mineral, a key, bonus credits, a tower core every 50). Reaching wave 20 in Endless at Threat 10, 25, 50, 100, 200, 350 and 500 earns a Threat badge and Void shards.
+- Daily contracts (Chests tab): three tasks a day from a pool (tower kills, waves, wins, energized enemies, bosses, mining, Endless). Each gives a key and credits.
+- Tower cores: rare drops (bosses 4%, Azure chests 8%, Golden chests 35%, Endless every 50 waves). Each upgrades a 5-level perk for one tower type: Pulse bounces, Burst bomblets, Stasis damage taken, Needle crit and damage. Upgrades cost cores and credits.
+- Credits are the main Lab currency: each extra level costs x1.7 credits (x1.45 on infinite nodes) while materials grow slowly. Every infinite node has an Ascended node behind it that opens at level 50 (or at the node's cap), paid mostly in credits.
+- First visit to Research, Chests and Inventory shows a short explanation, and after the first tutorial level a card points to the Guide.
 - Research has two jump buttons to zoom straight onto the Star tree or the Lab.
 - Difficulty never jumps more than x1.35 from one level to the next. Sector credit rewards: x1, x1.5, x2.1, x2.8, x3.6.
 - Lives show next to the core. The bell in the header lists reminders (keys, gems, boosts, research you can buy) and what is new.
