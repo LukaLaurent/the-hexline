@@ -1,0 +1,175 @@
+var HX = globalThis.HX || (globalThis.HX = {});
+
+(function () {
+  const S = {}, M = () => HX.Meta, E = () => HX.Engine, R = () => HX.Ranked, P = () => HX.Player;
+  S.CHUNK = 1200;
+  S.CHUNK_MAX = 2400;
+  const fail = (error, status = 400) => ({ error, status });
+  const strip = s => { const o = JSON.parse(JSON.stringify(s)); for (const k of M().PREFS) delete o[k]; return o; };
+  S.fresh = () => strip(M().fresh());
+
+  S.startRun = function (save, body, now) {
+    if (body.board) {
+      const ev = R().board(body.board, now);
+      if (!ev || !ev.open) return fail('board');
+      const idx = HX.LEVELS.findIndex(L => L.id === ev.level);
+      if (ev.kind === 'level' && !M().unlocked(save, idx)) return fail('locked');
+      return { run: { kind: 'ranked', board: ev.id, level: ev.level, seed: ev.seed, opts: { auto: !!body.auto, B: M().buffs(save) } } };
+    }
+    const idx = HX.LEVELS.findIndex(L => L.id === body.level);
+    if (idx < 0 || !M().unlocked(save, idx)) return fail('locked');
+    const L = HX.LEVELS[idx], endless = !!body.endless && !L.tutorial;
+    if (endless && !M().modsOpen(save, L.id)) return fail('endless');
+    const mods = {};
+    if (endless && body.mods) {
+      for (const k of Object.keys(HX.MODS)) if (body.mods[k]) mods[k] = true;
+      const cap = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(save).threatCap));
+      mods.threat = Math.max(0, Math.min(cap, Math.floor(+body.mods.threat || 0)));
+    }
+    const seed = 1 + Math.floor(Math.random() * 2147483000);
+    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { endless, mods, auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save) } } };
+  };
+  S.createGame = function (run) {
+    if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B);
+    const idx = HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
+    return E().create(idx, { buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined });
+  };
+  S.stepRun = function (save, run, body) {
+    const G = run.state ? E().restore(run.state) : S.createGame(run);
+    const log = Array.isArray(body.log) ? body.log : [];
+    const upTo = Math.floor(+body.upTo || 0);
+    if (upTo < G.step || upTo > G.step + S.CHUNK_MAX) return fail('chunk');
+    let prev = G.step;
+    for (const a of log) { if (!Array.isArray(a) || typeof a[0] !== 'number' || a[0] < prev || a[0] >= upTo + (body.quit ? 1 : 0)) return fail('log'); prev = a[0]; }
+    let i = 0;
+    while (!G.over && G.step < upTo) { while (i < log.length && log[i][0] === G.step) E().apply(G, log[i++]); E().update(G, 1 / 60); G.ev.length = 0; }
+    if (body.quit && !G.over) { G.over = 'lose'; G.quit = true; }
+    run.state = E().snapshot(G);
+    run.step = G.step;
+    if (!G.over) return { done: false, step: G.step };
+    return S.finishRun(save, run, G);
+  };
+  S.finishRun = function (save, run, G) {
+    run.done = true;
+    if (run.kind === 'ranked') {
+      const res = R().result(G), ev = R().board(run.board), sp = R().split(run.board);
+      let key = null;
+      if (ev.kind !== 'level') {
+        save.stats.events = save.stats.events || {};
+        if (ev.kind === 'daily') save.stats.events[ev.key] = true;
+        if (!save.evDone[sp.base]) { save.evDone[sp.base] = true; key = ev.kind === 'daily' ? 0 : 1; save.keys[key]++; }
+      }
+      if (ev.mode === 'h') save.stats.hell = Math.max(save.stats.hell || 0, res.wave);
+      const got = P().check(save);
+      run.result = { ranked: res, key, ach: got };
+      return { done: true, ranked: res, key, ach: got, ev };
+    }
+    const r = M().finish(save, G);
+    save.lastRun = { credits: r.credits, loot: r.loot, used: {} };
+    const got = P().check(save);
+    run.result = { result: r, ach: got };
+    return { done: true, result: r, ach: got };
+  };
+  S.rankAch = function (save, ev, rank) {
+    const got = [];
+    if (ev.kind === 'daily' && rank <= 10 && !save.ach.top10) { save.ach.top10 = true; got.push('top10'); }
+    if (ev.kind === 'weekly' && rank <= 10 && !save.ach.top10) { save.ach.top10 = true; got.push('top10'); }
+    if (ev.kind === 'weekly' && rank <= 3 && !save.ach.top3w) { save.ach.top3w = true; got.push('top3w'); }
+    return got;
+  };
+  const findNode = (tree, id) => (tree === 'star' ? HX.STAR_TREE : HX.LAB_TREE).find(n => n.id === id);
+  S.act = function (save, action, b) {
+    let out = {};
+    if (action === 'buy') { const n = findNode(b.tree, b.id); if (!n || !M().buy(save, b.tree, n)) return fail('buy'); }
+    else if (action === 'resetStars') M().resetStars(save);
+    else if (action === 'craft') { const n = M().craft(save, b.type, b.key, b.tier | 0, Math.min(9999, b.times | 0 || 1), b.target === undefined || b.target === null ? undefined : b.target | 0); if (!n) return fail('craft'); out.n = n; }
+    else if (action === 'sell') { const cr = M().sell(save, b.type, b.key, b.tier | 0, Math.max(1, b.q | 0)); if (!cr) return fail('sell'); out.cr = cr; }
+    else if (action === 'chest') { const r = M().openChest(save, b.rar | 0); if (!r) return fail('chest'); save.stats.chests = (save.stats.chests || 0) + 1; out.items = r; }
+    else if (action === 'claim') { const r = M().claimDaily(save, b.i | 0); if (!r) return fail('claim'); out.reward = r; }
+    else if (action === 'core') { if (!M().coreUp(save, b.k)) return fail('core'); }
+    else if (action === 'gem') { if (!save.lastRun || !M().useGem(save, b.kind, save.lastRun)) return fail('gem'); }
+    else if (action === 'equip') {
+      if (b.title !== undefined) { if (!P().titleOk(save, b.title)) return fail('title'); save.title = b.title; }
+      if (b.frame !== undefined) { if (!P().frameOk(save, b.frame)) return fail('frame'); save.frame = b.frame; }
+      out.profile = { title: save.title || 'rookie', frame: save.frame || 'basic' };
+    }
+    else if (action === 'daily') M().daily(save);
+    else return fail('action');
+    out.ach = P().check(save);
+    return out;
+  };
+
+  S.route = async function (uid, action, body, io, now = new Date()) {
+    if (body.version !== HX.VERSION) return fail('version', 409);
+    let row = await io.loadSave(uid);
+    if (!row) { row = { data: S.fresh(), rev: null }; if (!(await io.saveSave(uid, row.data, null))) return fail('busy', 409); row = await io.loadSave(uid); }
+    const save = row.data;
+    M().daily(save);
+    const commit = async extra => { if (!(await io.saveSave(uid, save, row.rev))) return fail('busy', 409); return Object.assign({ save }, extra); };
+    if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile }); }
+    if (action === 'name') {
+      const name = String(body.name || '').trim();
+      if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return fail('name');
+      const r = await io.setProfile(uid, { name, title: save.title || 'rookie', frame: save.frame || 'basic' });
+      if (r !== 'ok') return fail(r === 'taken' ? 'taken' : 'name');
+      return { profile: await io.getProfile(uid) };
+    }
+    if (action === 'start') {
+      for (const old of await io.openRuns(uid)) { const G = old.state ? E().restore(old.state) : S.createGame(old); if (!G.over) { G.over = 'lose'; G.quit = true; } S.finishRun(save, old, G); await io.putRun(uid, old); }
+      const st = S.startRun(save, body, now);
+      if (st.error) return st;
+      const id = await io.putRun(uid, Object.assign({ step: 0, state: null, done: false }, st.run));
+      const o = st.run.opts;
+      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B } });
+    }
+    if (action === 'step') {
+      const run = await io.getRun(uid, body.id);
+      if (!run) return fail('run', 404);
+      if (run.done) return Object.assign({ save, done: true }, run.result || {});
+      const r = S.stepRun(save, run, body);
+      if (r.error) return r;
+      if (r.done && run.kind === 'ranked') {
+        const best = await io.putScore(uid, run.board, r.ranked);
+        const rank = await io.rank(run.board, best);
+        const got = S.rankAch(save, r.ev, rank);
+        r.ach = (r.ach || []).concat(got); r.best = best; r.rank = rank;
+        run.result = Object.assign(run.result || {}, { best, rank, ach: r.ach });
+        delete r.ev;
+      }
+      await io.putRun(uid, run);
+      if (!r.done) return { done: false, step: r.step };
+      return commit(r);
+    }
+    if (action === 'equip') {
+      const r = S.act(save, action, body);
+      if (r.error) return r;
+      const prof = await io.getProfile(uid);
+      if (prof) await io.setProfile(uid, Object.assign({}, prof, r.profile));
+      return commit(r);
+    }
+    if (action === 'resetSave') { Object.assign(save, S.fresh()); for (const k of Object.keys(save)) if (!(k in S.fresh())) delete save[k]; return commit({}); }
+    const r = S.act(save, action, body);
+    if (r.error) return r;
+    return commit(r);
+  };
+
+  S.memoryIO = function (store) {
+    const db = store || { saves: {}, runs: {}, profiles: {}, scores: {} };
+    let n = 0;
+    return {
+      db,
+      async loadSave(uid) { const r = db.saves[uid]; return r ? { data: JSON.parse(JSON.stringify(r.data)), rev: r.rev } : null; },
+      async saveSave(uid, data, rev) { const r = db.saves[uid]; if (rev === null ? !!r : (!r || r.rev !== rev)) return false; db.saves[uid] = { data: JSON.parse(JSON.stringify(data)), rev: (rev || 0) + 1 }; return true; },
+      async getProfile(uid) { return db.profiles[uid] || null; },
+      async setProfile(uid, p) { const taken = Object.entries(db.profiles).some(([k, v]) => k !== uid && v.name.toLowerCase() === p.name.toLowerCase()); if (taken) return 'taken'; db.profiles[uid] = Object.assign({}, db.profiles[uid] || {}, p); return 'ok'; },
+      async openRuns(uid) { return Object.values(db.runs).filter(r => r.user === uid && !r.done).map(r => JSON.parse(JSON.stringify(r))); },
+      async getRun(uid, id) { const r = db.runs[id]; return r && r.user === uid ? JSON.parse(JSON.stringify(r)) : null; },
+      async putRun(uid, run) { if (!run.id) run.id = 'r' + Date.now().toString(36) + (n++); run.user = uid; db.runs[run.id] = JSON.parse(JSON.stringify(run)); return run.id; },
+      async putScore(uid, board, res) { const k = uid + '|' + board, p = db.scores[k]; if (!p || res.score > p.score) db.scores[k] = Object.assign({ uid, board }, res); return Math.max(p ? p.score : 0, res.score); },
+      async rank(board, score) { return 1 + Object.values(db.scores).filter(x => x.board === board && x.score > score).length; },
+      async top(board, lim) { return Object.values(db.scores).filter(x => x.board === board).sort((a, b) => b.score - a.score).slice(0, lim).map(x => Object.assign({ user_id: x.uid }, x, db.profiles[x.uid] || {})); }
+    };
+  };
+
+  HX.Server = S;
+})();

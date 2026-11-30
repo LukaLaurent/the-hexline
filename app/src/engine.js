@@ -4,8 +4,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const E = {};
   const T = () => HX.TOWERS;
 
-  function mulberry(seed) {
-    return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  function rng(G) {
+    return () => { let seed = G.rs | 0; seed = seed + 0x6D2B79F5 | 0; G.rs = seed; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
 
   E.layout = function (def) {
@@ -41,26 +41,48 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.create = function (levelIdx, opt = {}) {
     const def = HX.LEVELS[levelIdx];
-    const rk = opt.ranked || null;
-    const B = rk ? E.defaultBuffs() : (opt.buffs || E.defaultBuffs());
-    if (rk) for (const k in B.lvlMax) B.lvlMax[k] = HX.RANKED.lvlMax;
+    const rk = opt.ranked || null, hell = !!rk && rk.mode !== 'f';
+    const B = hell ? E.defaultBuffs() : (opt.buffs || E.defaultBuffs());
+    if (hell) for (const k in B.lvlMax) B.lvlMax[k] = HX.RANKED.lvlMax;
     const mods = opt.mods || {};
-    const lives = mods.glass ? 1 : HX.LIVES + Math.round(B.lives);
+    const lives = mods.glass || hell ? 1 : HX.LIVES + Math.round(B.lives);
     const endless = (!!opt.endless || !!rk) && !def.tutorial;
-    const maxW = rk ? HX.RANKED.maxW : endless ? Infinity : (def.waves || HX.WAVES);
+    const maxW = rk ? (hell ? HX.RANKED.maxW : HX.RANKED.fullMaxW) : endless ? Infinity : (def.waves || HX.WAVES);
     let ml = 0;
     for (const k in mods) if (mods[k] && HX.MODS[k]) ml += HX.MODS[k].loot || 0;
-    return {
+    const G = {
       ranked: rk, rdiff: rk ? HX.RANKED.diff : 0, step: 0, usage: {}, enKills: 0, mined: 0, modLoot: 1 + ml * (B.modMult || 1),
       idx: levelIdx, def, L: E.layout(def), B, mods, endless, mul: HX.SECTORS[def.sector].mul,
-      coins: rk ? HX.RANKED.coins : HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
+      coins: hell ? HX.RANKED.coins : HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
       timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
       loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {} },
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
       abil: { barrage: 0, halt: 0, harvest: 0 }, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
-      rnd: mulberry(opt.seed || (Date.now() & 0xffffff)), strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
+      rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
+    G.rnd = rng(G);
+    return G;
+  };
+  const SKIP = { def: 1, L: 1, rnd: 1, fx: 1, ev: 1, log: 1, deposits: 1, proj: 1, bot: 1 };
+  E.snapshot = function (G) {
+    const o = {};
+    for (const k in G) if (!SKIP[k]) o[k] = G[k];
+    o.maxW = G.maxW === Infinity ? -1 : G.maxW;
+    o.deposits = [...G.deposits];
+    o.proj = G.proj.map(p => { const q = Object.assign({}, p); if (p.tgt) q.tgt = p.tgt.dead ? { dead: true } : p.tgt.id; if (p.t) q.t = G.towers[p.t.key] === p.t ? p.t.key : { lost: p.t }; return q; });
+    return JSON.stringify(o);
+  };
+  E.restore = function (str) {
+    const o = JSON.parse(str), G = o;
+    G.def = HX.LEVELS[o.idx]; G.L = E.layout(G.def);
+    G.maxW = o.maxW === -1 ? Infinity : o.maxW;
+    G.deposits = new Set(o.deposits);
+    G.fx = []; G.ev = [];
+    const byId = {}; for (const e of G.enemies) byId[e.id] = e;
+    G.proj = o.proj.map(p => { if (p.tgt !== undefined && p.tgt !== null) p.tgt = typeof p.tgt === 'object' ? p.tgt : (byId[p.tgt] || { dead: true }); if (p.t) p.t = typeof p.t === 'string' ? G.towers[p.t] : p.t.lost; return p; });
+    G.rnd = rng(G);
+    return G;
   };
 
   E.allowed = (G, kind) => !G.def.towers || G.def.towers.includes(kind);

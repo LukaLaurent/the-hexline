@@ -1,30 +1,32 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
 (function () {
-  const O = {};
+  const O = { profile: null, mock: false };
   const cfg = () => HX.ONLINE_CFG || {};
-  const AK = 'hexline.auth', PK = 'hexline.pending';
+  const AK = 'hexline.auth';
   const t = (k, v) => HX.t(k, v), I = () => HX.I;
+  const $ = id => document.getElementById(id);
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const put = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
-  O.ready = () => !!(cfg().url && cfg().key);
-  O.auth = () => get(AK);
+  O.mock = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]mock\b/.test(location.search);
+  O.ready = () => O.mock || !!(cfg().url && cfg().key);
+  O.auth = () => O.mock ? { user: { id: 'mock' } } : get(AK);
   O.signedIn = () => !!(O.auth() && O.auth().user);
-  O.profile = null;
 
   O.signIn = function () {
-    if (!O.ready()) return;
     const back = location.href.split('#')[0];
     location.href = `${cfg().url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
   };
   O.signOut = async function () {
     const a = O.auth();
     put(AK, null); O.profile = null;
-    if (a) try { await fetch(`${cfg().url}/auth/v1/logout`, { method: 'POST', headers: { apikey: cfg().key, Authorization: 'Bearer ' + a.access_token } }); } catch (e) { }
+    if (a && !O.mock) try { await fetch(`${cfg().url}/auth/v1/logout`, { method: 'POST', headers: { apikey: cfg().key, Authorization: 'Bearer ' + a.access_token } }); } catch (e) { }
+    location.reload();
   };
   async function token() {
     const a = O.auth();
     if (!a) return null;
+    if (O.mock) return 'mock';
     if (Date.now() < a.expires_at - 60000) return a.access_token;
     try {
       const r = await fetch(`${cfg().url}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: cfg().key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: a.refresh_token }) });
@@ -36,89 +38,104 @@ var HX = globalThis.HX || (globalThis.HX = {});
   }
   async function rest(path, opt = {}) {
     const tk = (await token()) || cfg().key;
-    const r = await fetch(`${cfg().url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: cfg().key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, opt.headers || {}) }));
-    return r;
+    return fetch(`${cfg().url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: cfg().key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, opt.headers || {}) }));
   }
 
-  O.boot = async function () {
-    if (!O.ready()) return;
-    const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get('access_token')) {
-      const tk = h.get('access_token');
-      history.replaceState(null, '', location.href.split('#')[0]);
+  let mockIO = null;
+  function mockDb() {
+    if (!mockIO) {
+      const db = get('hexline.mockdb') || { saves: {}, runs: {}, profiles: {}, scores: {} };
+      mockIO = HX.Server.memoryIO(db);
+    }
+    return mockIO;
+  }
+  let chain = Promise.resolve();
+  async function send(action, body) {
+    const payload = Object.assign({ version: HX.VERSION, action }, body || {});
+    if (O.mock) { const io = mockDb(); const out = await HX.Server.route('mock', action, JSON.parse(JSON.stringify(payload)), io); put('hexline.mockdb', io.db); return JSON.parse(JSON.stringify(out)); }
+    for (let tries = 0; tries < 4; tries++) {
       try {
-        const u = await (await fetch(`${cfg().url}/auth/v1/user`, { headers: { apikey: cfg().key, Authorization: 'Bearer ' + tk } })).json();
-        put(AK, { access_token: tk, refresh_token: h.get('refresh_token'), expires_at: Date.now() + (+h.get('expires_in') || 3600) * 1000, user: { id: u.id } });
-      } catch (e) { }
+        const tk = await token();
+        if (!tk) return { error: 'auth' };
+        const r = await fetch(`${cfg().url}/functions/v1/game`, { method: 'POST', headers: { apikey: cfg().key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const j = await r.json().catch(() => ({ error: 'server' }));
+        if (r.status === 409 && j.error === 'busy') { await new Promise(res => setTimeout(res, 300 * (tries + 1))); continue; }
+        if (r.status >= 500 || r.status === 503) { await new Promise(res => setTimeout(res, 800 * (tries + 1))); continue; }
+        return j;
+      } catch (e) { await new Promise(res => setTimeout(res, 1000 * (tries + 1))); }
     }
-    if (O.signedIn()) {
-      await O.loadProfile();
-      const p = get(PK);
-      if (p) { put(PK, null); const msg = await O.submitRun(p.run, p.res); HX.UI.flash(msg.text); }
-    }
-    if (HX.UI && HX.UI.tab === 'events') HX.UI.show('events');
+    return { error: 'offline' };
+  }
+  O.call = function (action, body) {
+    const p = chain.then(() => send(action, body));
+    chain = p.catch(() => { });
+    return p.then(r => {
+      if (r && r.save) HX.save = HX.Meta.merge(r.save);
+      if (r && r.profile) O.profile = r.profile;
+      if (r && r.error === 'version') HX.UI.flash(t('rk.update'));
+      else if (r && r.error === 'offline') HX.UI.flash(t('on.lost'));
+      if (r && r.ach && r.ach.length) r.ach.forEach(id => HX.UI.flash(t('ach.got', { t: t('ttl.' + (HX.ACH.find(a => a.id === id) || {}).title) || id })));
+      return r;
+    });
   };
-  O.loadProfile = async function () {
-    const uid = O.auth().user.id;
-    try {
-      let rows = await (await rest(`profiles?id=eq.${uid}&select=id,name`)).json();
-      if (!rows.length) {
-        const name = 'Player' + Math.floor(1000 + Math.random() * 9000);
-        await rest('profiles', { method: 'POST', body: JSON.stringify({ id: uid, name }), headers: { Prefer: 'return=minimal' } });
-        rows = [{ id: uid, name }];
+
+  O.gate = function (done) {
+    const g = document.createElement('div');
+    g.id = 'gate';
+    g.className = 'gate';
+    const draw = (state) => {
+      g.innerHTML = `<div class="gcard"><div class="glogo">${HX.appIcon}</div><h1>THE HEXLINE</h1>
+        ${state === 'loading' ? `<p class="muted">${t('loading')}</p>` : state === 'name' ? `<p>${t('on.pick')}</p><input class="namein" id="gName" maxlength="16" placeholder="${t('on.namerule')}"><small class="gerr" id="gErr"></small><button class="btn primary big" id="gOk">${t('on.save')}</button>`
+        : `<p>${t('on.need')}</p><button class="btn primary big gbtn" id="gIn"><svg viewBox="0 0 48 48" width="22" height="22"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${t('on.google')}</button>${state === 'error' ? `<small class="gerr">${t('on.lost')}</small>` : ''}`}
+        <a class="gpriv" href="privacy.html" target="_blank" rel="noopener">${t('on.privlink')}</a></div>`;
+      if ($('gIn')) $('gIn').onclick = () => O.signIn();
+      if ($('gOk')) $('gOk').onclick = async () => {
+        const n = $('gName').value.trim();
+        if (!/^[A-Za-z0-9 _-]{3,16}$/.test(n)) { $('gErr').textContent = t('on.namerule'); return; }
+        $('gOk').disabled = true;
+        const r = await O.call('name', { name: n });
+        if (r.error) { $('gErr').textContent = t(r.error === 'taken' ? 'on.nametaken' : 'on.namerule'); $('gOk').disabled = false; return; }
+        finish();
+      };
+    };
+    const finish = () => { g.remove(); done(); };
+    document.body.appendChild(g);
+    const go = async () => {
+      if (!O.ready()) { draw('error'); return; }
+      const h = new URLSearchParams(location.hash.slice(1));
+      if (h.get('access_token')) {
+        const tk = h.get('access_token');
+        history.replaceState(null, '', location.href.split('#')[0]);
+        try {
+          const u = await (await fetch(`${cfg().url}/auth/v1/user`, { headers: { apikey: cfg().key, Authorization: 'Bearer ' + tk } })).json();
+          put(AK, { access_token: tk, refresh_token: h.get('refresh_token'), expires_at: Date.now() + (+h.get('expires_in') || 3600) * 1000, user: { id: u.id } });
+        } catch (e) { }
       }
-      O.profile = rows[0];
-    } catch (e) { O.profile = null; }
-    return O.profile;
+      if (!O.signedIn()) { draw('in'); return; }
+      draw('loading');
+      const r = await O.call('load');
+      if (r.error === 'auth') { put(AK, null); draw('in'); return; }
+      if (r.error) { draw('error'); return; }
+      if (!r.profile || !r.profile.name) { draw('name'); return; }
+      finish();
+    };
+    go();
   };
-  O.validName = n => /^[A-Za-z0-9 _-]{3,16}$/.test(n);
-  O.setName = async function (name) {
-    if (!O.signedIn() || !O.validName(name)) return false;
-    const r = await rest(`profiles?id=eq.${O.auth().user.id}`, { method: 'PATCH', body: JSON.stringify({ name }), headers: { Prefer: 'return=minimal' } });
-    if (r.ok) O.profile = Object.assign({}, O.profile, { name });
-    return r.ok;
-  };
+
   O.top = async function (board, n = 50) {
-    const r = await rest(`leaderboard?board=eq.${encodeURIComponent(board)}&select=user_id,name,score,wave,lives&order=score.desc,created_at.asc&limit=${n}`);
+    if (O.mock) return (await mockDb().top(board, n));
+    const r = await rest(`leaderboard?board=eq.${encodeURIComponent(board)}&select=user_id,name,title,frame,score,wave,lives&order=score.desc,created_at.asc&limit=${n}`);
     return r.ok ? r.json() : [];
   };
   O.mine = async function (board) {
-    if (!O.signedIn()) return null;
+    if (O.mock) { const io = mockDb(), me = io.db.scores['mock|' + board]; return me ? Object.assign({ rank: await io.rank(board, me.score) }, me) : null; }
     const r = await rest(`scores?board=eq.${encodeURIComponent(board)}&user_id=eq.${O.auth().user.id}&select=score,wave,lives`);
     const rows = r.ok ? await r.json() : [];
     if (!rows.length) return null;
     const me = rows[0];
     const c = await rest(`scores?board=eq.${encodeURIComponent(board)}&score=gt.${me.score}&select=user_id`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
-    const range = c.headers.get('content-range') || '*/0';
-    me.rank = (+range.split('/')[1] || 0) + 1;
+    me.rank = (+(c.headers.get('content-range') || '*/0').split('/')[1] || 0) + 1;
     return me;
-  };
-  O.submitRun = async function (run, res) {
-    if (!O.ready()) return { html: `${I().close} ${t('rk.offline')}`, text: t('rk.offline'), cls: 'bad' };
-    if (!O.signedIn()) {
-      put(PK, { run, res });
-      return { html: `<span>${t('rk.signin')}</span><button class="btn primary sm" onclick="HX.Online.signIn()">${t('on.google')}</button>`, text: t('rk.signin'), cls: '' };
-    }
-    try {
-      const tk = await token();
-      const r = await fetch(`${cfg().url}/functions/v1/submit-run`, { method: 'POST', headers: { apikey: cfg().key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(run) });
-      const j = await r.json().catch(() => ({}));
-      if (r.status === 409) return { html: `${I().close} ${t('rk.update')}`, text: t('rk.update'), cls: 'bad' };
-      if (!r.ok || !j.ok) return { html: `${I().close} ${t('rk.fail')}`, text: t('rk.fail'), cls: 'bad' };
-      const best = j.best === j.score;
-      O.reward(run.board);
-      return { html: `${I().check} ${t('rk.ok', { s: HX.fmt(j.score) })}${best ? `  ·  ${t('rk.best')}` : ''}${j.rank ? `  ·  #${j.rank}` : ''}`, text: t('rk.ok', { s: HX.fmt(j.score) }), cls: 'ok' };
-    } catch (e) { return { html: `${I().close} ${t('rk.fail')}`, text: t('rk.fail'), cls: 'bad' }; }
-  };
-  O.reward = function (board) {
-    const s = HX.save, k = board[0];
-    if (k === 'l') return;
-    s.evDone = s.evDone || {};
-    if (s.evDone[board]) return;
-    s.evDone[board] = true;
-    s.keys[k === 'd' ? 0 : 1]++;
-    HX.Meta.save(s);
-    HX.UI.flash(t(k === 'd' ? 'key.0' : 'key.1') + '  +1');
   };
 
   HX.Online = O;

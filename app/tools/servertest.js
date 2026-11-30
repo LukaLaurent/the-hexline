@@ -1,0 +1,76 @@
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ctx = vm.createContext({ console, Math, Date, JSON, Object, Array, Set, Map, Number, String, Infinity, Promise });
+for (const f of ['data.js', 'engine.js', 'meta.js', 'ranked.js', 'player.js', 'server.js', 'bot.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, { filename: f });
+const HX = ctx.HX, E = HX.Engine, M = HX.Meta, S = HX.Server;
+M.save = () => { };
+const io = S.memoryIO(), uid = 'u1', V = HX.VERSION;
+const call = (a, b = {}) => S.route(uid, a, Object.assign({ version: V }, b), io);
+const ok = (label, cond, extra = '') => console.log((cond ? 'OK   ' : 'FAIL ') + label + (extra ? '  ' + extra : ''));
+
+async function play(start) {
+  const r = await call('start', start);
+  if (r.error) return { error: r.error };
+  const run = r.run;
+  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), { buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined });
+  const log = [], orig = { build: E.build, upgrade: E.upgrade, cast: E.cast, callNext: E.callNext };
+  let inBot = false;
+  E.build = (g, k, c, rr) => { const t = orig.build(g, k, c, rr); if (t && inBot) log.push([g.step, 'b', k, c, rr]); return t; };
+  E.upgrade = (g, t, br) => { const k = orig.upgrade(g, t, br); if (k && inBot) log.push([g.step, 'u', t.key, br || null]); return k; };
+  E.cast = (g, k, x, y) => { const q = orig.cast(g, k, x, y); if (q && inBot) log.push([g.step, 'c', k, x, y]); return q; };
+  E.callNext = g => { if (inBot) log.push([g.step, 'n']); return orig.callNext(g); };
+  let acc = 0, sent = 0, li = 0, last = null, chunks = 0;
+  const flush = async (upTo, quit) => { const part = []; while (li < log.length && log[li][0] < upTo) part.push(log[li++]); last = await call('step', { id: run.id, upTo, log: part, quit }); chunks++; sent = upTo; if (last.error) throw new Error(last.error); };
+  while (!G.over && G.step < 60 * 60 * 40 && (!run.endless || G.w < 25)) {
+    E.update(G, 1 / 60); acc += 1 / 60;
+    if (acc >= .5) { acc = 0; inBot = true; HX.Bot.step(G, { call: true }); inBot = false; }
+    G.ev.length = 0;
+    while (G.step - sent >= S.CHUNK) await flush(sent + S.CHUNK);
+  }
+  Object.assign(E, orig);
+  await flush(G.step, !G.over);
+  return { G, res: last, chunks };
+}
+
+(async () => {
+  let r = await call('load');
+  ok('load creates a fresh save', r.save && r.save.credits === 0 && r.profile === null);
+  r = await call('name', { name: 'Tester_1' });
+  ok('name set', r.profile && r.profile.name === 'Tester_1');
+  r = await call('start', { level: '1-1' });
+  ok('1-1 locked before tutorial', r.error === 'locked');
+  for (const id of ['T-1', 'T-2', 'T-3', 'T-4']) { const p = await play({ level: id }); ok(`tutorial ${id} run`, p.res && p.res.done, `win ${p.G.over} chunks ${p.chunks}`); }
+  const p = await play({ level: '1-1' });
+  const srv = p.res.result;
+  ok('1-1 server result matches client', srv && srv.waves === (p.G.over === 'win' ? p.G.w : p.G.w - 1) && JSON.stringify(srv.loot) === JSON.stringify(p.G.loot), `waves ${srv && srv.waves} credits ${srv && srv.credits} chunks ${p.chunks}`);
+  const save = p.res.save;
+  ok('save got credits and stars', save.credits > 0, `credits ${save.credits} stars ${M.totalStars(save)}`);
+  const node = HX.LAB_TREE.find(n => n.id === 'l-pulse-1');
+  r = await call('buy', { tree: 'lab', id: 'l-pulse-1' });
+  ok('buy lab node (server checks cost)', !r.error ? r.save.lab['l-pulse-1'] === 1 : r.error === 'buy', r.error || '');
+  r = await call('buy', { tree: 'lab', id: 'l-pulse-13' });
+  ok('cannot buy a locked deep node', r.error === 'buy');
+  io.db.saves[uid].data.keys[0] = 2;
+  r = await call('chest', { rar: 0 });
+  ok('open chest', r.items && r.items.length > 0 && r.save.keys[0] === 1);
+  r = await call('chest', { rar: 2 });
+  ok('cannot open a chest without key', r.error === 'chest');
+  r = await call('equip', { title: 'hellborn' });
+  ok('cannot equip a locked title', r.error === 'title');
+  r = await call('equip', { title: 'defender' });
+  ok('equip unlocked title', !r.error && r.save.title === 'defender', r.error || '');
+  const daily = HX.Ranked.current().daily + ':h';
+  const h = await play({ board: daily });
+  ok('hellmode daily scored and ranked', h.res.done && h.res.ranked && h.res.rank === 1, `wave ${h.res.ranked && h.res.ranked.wave} key ${h.res.key}`);
+  const f = await play({ board: HX.Ranked.current().daily + ':f' });
+  ok('full daily scored', f.res.done && f.res.ranked, `wave ${f.res.ranked && f.res.ranked.wave}`);
+  r = await call('start', { level: '1-1' });
+  const r2 = await call('start', { level: '1-1' });
+  ok('abandoned run is closed on next start', !r2.error && Object.values(io.db.runs).filter(x => !x.done).length === 1);
+  r = await call('step', { id: r2.run.id, upTo: 99999, log: [] });
+  ok('oversized chunk refused', r.error === 'chunk');
+  r = await S.route(uid, 'load', { version: '0.0.1' }, io);
+  ok('old version refused', r.error === 'version');
+})();

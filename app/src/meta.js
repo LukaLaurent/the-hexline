@@ -2,7 +2,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
 (function () {
   const M = {};
-  const KEY = 'hexline.save';
+  const KEY = 'hexline.prefs';
+  M.PREFS = ['lang', 'sound', 'music', 'opt', 'seen', 'mods', 'speed', 'news'];
   const mem = {};
   const store = {
     get: k => { try { return globalThis.localStorage ? localStorage.getItem(k) : mem[k] || null; } catch (e) { return mem[k] || null; } },
@@ -11,10 +12,23 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const RK = ['c', 'r', 'v'];
 
   M.OPT = { glow: true, pops: true, effects: 'full', res: 1, fps: 60, hp: 'hurt', motion: true, autoCall: false, keepSpeed: true, bg: true };
-  M.fresh = () => ({ v: 5, lang: null, sound: true, music: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '', cores: {}, coreLvl: {}, badges: {}, daily: null });
+  M.fresh = () => ({ v: 5, lang: null, sound: true, music: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0, chests: 0, hell: 0, events: {} }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '', cores: {}, coreLvl: {}, badges: {}, daily: null, ach: {}, title: '', frame: '', evDone: {} });
+  M.prefs = function () {
+    let p = null;
+    try { p = JSON.parse(store.get(KEY)); } catch (e) { p = null; }
+    if (!p) { try { const old = JSON.parse(store.get('hexline.save')); if (old) p = { lang: old.lang, sound: old.sound, opt: old.opt, seen: {}, speed: old.speed }; } catch (e) { } }
+    return p || {};
+  };
+  M.merge = function (server) {
+    const s = Object.assign(M.fresh(), JSON.parse(JSON.stringify(server))), p = M.prefs();
+    for (const k of M.PREFS) if (p[k] !== undefined) s[k] = p[k];
+    s.opt = Object.assign({}, M.OPT, s.opt || {});
+    s.seen = s.seen || {}; s.mods = s.mods || {};
+    return s;
+  };
   M.load = function () {
     let s = null;
-    try { s = JSON.parse(store.get(KEY)); } catch (e) { s = null; }
+    try { s = JSON.parse(store.get('hexline.none')); } catch (e) { s = null; }
     const f = M.fresh();
     if (!s || typeof s !== 'object') return f;
     for (const k in f) if (s[k] === undefined) s[k] = f[k];
@@ -35,7 +49,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     s.v = 5;
     return s;
   };
-  M.save = s => store.set(KEY, JSON.stringify(s));
+  M.save = s => { const p = {}; for (const k of M.PREFS) p[k] = s[k]; store.set(KEY, JSON.stringify(p)); };
 
   M.rec = (s, id) => s.levels[id] || { obj: [false, false, false], stars: 0, best: 0, endless: 0 };
   M.totalStars = s => HX.LEVELS.filter(L => !L.tutorial).reduce((a, L) => a + M.rec(s, L.id).stars, 0);
@@ -46,7 +60,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.unlocked = function (s, i) {
     const L = HX.LEVELS[i], prev = HX.LEVELS[i - 1];
     if (L.tutorial) return i === 0 || M.cleared(s, prev);
-    if (L.id === '1-1') return true;
+    if (L.id === '1-1') return M.cleared(s, HX.LEVELS.find(x => x.id === 'T-4'));
     return !!prev && !prev.tutorial && M.cleared(s, prev);
   };
   M.sectorDone = (s, sec) => HX.LEVELS.filter(L => L.sector === sec).every(L => M.rec(s, L.id).stars === 3);
@@ -216,7 +230,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     M.save(s);
     return out;
   };
-  const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const dayKey = () => { const d = new Date(); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
   M.daily = function (s) {
     const day = dayKey();
     if (s.daily && s.daily.day === day) return s.daily;

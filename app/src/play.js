@@ -36,16 +36,44 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   P.act = function (type, ...args) {
     const G = P.G, a = [G.step, type, ...args], r = E().apply(G, a);
-    if (G.ranked && (r || type === 'n' || type === 'a')) (G.log || (G.log = [])).push(a);
+    if (G.log && (r || type === 'n' || type === 'a')) G.log.push(a);
     return r;
+  };
+  P.sync = function () { const G = P.G; if (!G || !G.run) return; while (G.step - G.sent >= HX.Server.CHUNK) P.sendChunk(G, G.sent + HX.Server.CHUNK, false); };
+  P.sendChunk = function (G, upTo, quit) {
+    const part = [];
+    while (G.li < G.log.length && G.log[G.li][0] < upTo) part.push(G.log[G.li++]);
+    G.sent = upTo;
+    return new Promise(res => { G.q.push({ payload: { id: G.run, upTo, log: part, quit: !!quit }, res }); P.pump(G); });
+  };
+  P.pump = async function (G) {
+    if (G.pumping) return;
+    G.pumping = true;
+    while (G.q.length) {
+      const it = G.q[0], r = await HX.Online.call('step', it.payload);
+      if (r && !r.error) { G.q.shift(); it.res(r); continue; }
+      if (r && ['chunk', 'log', 'run', 'version', 'auth'].includes(r.error)) { G.q.shift(); it.res(r); continue; }
+      await new Promise(z => setTimeout(z, 3000));
+    }
+    G.pumping = false;
   };
   P.maxSpeed = () => P.G ? Math.max(3, Math.round(P.G.B.speedMax)) : 3;
   P.cycleSpeed = function () { if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
 
-  P.start = function (idx, opt = {}) {
-    const S = HX.save;
-    P.G = opt.ranked ? HX.Ranked.create(opt.ranked, S.opt.autoCall) : E().create(idx, { buffs: HX.Meta.buffs(S), mods: opt.mods || {}, endless: !!opt.endless, autoCall: S.opt.autoCall, voidOn: HX.Meta.voidOpen(S), boost: HX.Meta.boostFor(S, HX.LEVELS[idx]) || undefined });
-    if (opt.ranked) { P.G.log = []; P.G.auto0 = !!S.opt.autoCall; }
+  P.start = async function (idx, opt = {}) {
+    if (P.starting) return;
+    P.starting = true;
+    const S = HX.save, L = HX.LEVELS[idx];
+    const body = opt.ranked ? { board: opt.ranked.id, auto: !!S.opt.autoCall } : { level: L.id, endless: !!opt.endless, mods: opt.mods || {}, auto: !!S.opt.autoCall };
+    HX.UI.busy(true);
+    const res = await HX.Online.call('start', body);
+    HX.UI.busy(false);
+    P.starting = false;
+    if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : 'rk.fail')); return; }
+    const run = res.run;
+    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B) : E().create(idx, { buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined });
+    Object.assign(P.G, { log: [], run: run.id, sent: 0, li: 0, q: [] });
+    if (run.kind === 'ranked') opt.ranked = HX.Ranked.board(run.board);
     P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null };
     P.paused = false; P.acc = 0; P.tipOpen = false;
     P.speed = S.opt.keepSpeed ? Math.min(S.speed || 1, P.maxSpeed()) : 1;
@@ -79,6 +107,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     while (P.acc >= 1 / 60 && n < 3600) { E().update(G, 1 / 60); P.acc -= 1 / 60; n++; if (G.over) break; }
     P.acc = Math.min(P.acc, 1);
     G.ev.length = 0;
+    P.sync();
     if (G.over && P.finished !== G) P.finish();
   };
   setInterval(() => { if (document.hidden && HX.save && HX.save.opt.bg !== false) P.bgStep(); }, 500);
@@ -95,6 +124,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       let n = 0;
       while (P.acc >= 1 / 60 && n < 20) { E().update(G, 1 / 60); P.acc -= 1 / 60; n++; }
       P.events();
+      P.sync();
     }
     if (G.over && P.finished !== G) { if (HX.Onboard.active) HX.Onboard.end(); P.finish(); }
     V().draw(G, P.paused ? 0 : dt);
@@ -377,16 +407,26 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   P.resume = function () { P.paused = false; $('ov').classList.add('hidden'); P.last = performance.now(); };
 
-  P.finish = function () {
+  P.finish = async function () {
     const G = P.G;
     if (!G || P.finished === G) return;
     P.finished = G;
     P.closeAll();
     $('tip').classList.add('hidden'); P.tipOpen = false;
-    if (G.ranked) { P.finishRanked(); return; }
-    const r = HX.Meta.finish(HX.save, G);
-    HX.Sound.play(r.win ? 'win' : 'lose');
     const ov = $('ov');
+    ov.innerHTML = `<div class="card result"><h2>${t('rk.check')}</h2><div class="spin"></div></div>`;
+    ov.classList.remove('hidden');
+    P.sync();
+    const res = await P.sendChunk(G, G.step, !!G.quit && !G.def.tutorial ? true : !!G.quit);
+    if (P.G !== G) return;
+    if (!res || res.error || !res.done) {
+      ov.innerHTML = `<div class="card result lose"><h2>${t('rk.fail')}</h2><div class="row2"><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
+      $('rCont').onclick = () => P.exit();
+      return;
+    }
+    if (G.ranked) { P.finishRanked(res); return; }
+    const r = res.result;
+    HX.Sound.play(r.win ? 'win' : 'lose');
     const title = G.quit ? t('quitT') : G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
     const rec = HX.Meta.rec(HX.save, G.def.id);
     const objs = G.def.tutorial || G.endless ? '' : `<div class="robj">${[t('obj.0', { n: G.maxW }), t('obj.1'), t('obj.2', { n: G.bossTotal })].map((x, i) => `<div class="${r.obj[i] ? 'ok' : rec.obj[i] ? 'had' : ''}"><i>${r.obj[i] || rec.obj[i] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`;
@@ -397,26 +437,22 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}</div></div>
-      <div class="cl-r"><h4>${t('loot')} <small>${t('kept')}</small></h4>${lootHtml(r.loot)}
+      <div class="cl-r"><h4>${t('loot')}</h4>${lootHtml(r.loot)}
       ${G.def.tutorial || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
-    ov.classList.remove('hidden');
     $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
-    ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = () => { if (!HX.Meta.useGem(HX.save, k, r)) return; HX.Sound.play('relic'); b.disabled = true; b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(x => { x.textContent = 'x' + (+x.textContent.slice(1) * (x.closest('.k') ? 1 : 2)); }); }; });
+    ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
     $('rCont').onclick = () => P.exit();
   };
-  P.finishRanked = function () {
-    const G = P.G, ev = G.ranked, res = HX.Ranked.result(G), ov = $('ov');
-    HX.Sound.play(res.wave >= HX.RANKED.maxW ? 'win' : 'lose');
-    const run = { board: ev.id, version: HX.VERSION, log: G.log, auto: G.auto0, end: G.quit ? G.step : undefined };
-    ov.innerHTML = `<div class="card result ranked"><small class="rlvl">${t('ev.' + ev.kind)}  ·  ${ev.level}  ${t('lv.' + ev.level)}</small><h2>${t('rk.over')}</h2>
-      <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.score')}</small><b>${HX.fmt(res.score)}</b></div></div>
-      <div class="rkstat" id="rkStat">${I().wave} ${t('rk.check')}</div>
+  P.finishRanked = function (out) {
+    const G = P.G, ev = G.ranked, res = out.ranked, ov = $('ov');
+    HX.Sound.play(res.wave >= G.maxW ? 'win' : 'lose');
+    ov.innerHTML = `<div class="card result ranked"><small class="rlvl">${t('ev.' + ev.kind)}  ·  ${t('mode.' + ev.mode)}  ·  ${ev.level}  ${t('lv.' + ev.level)}</small><h2>${t('rk.over')}</h2>
+      <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.rank')}</small><b>#${out.rank}</b></div></div>
+      <div class="rkstat ok">${I().check} ${t('rk.ok', { s: HX.fmt(res.score) })}${out.best === res.score ? '  ·  ' + t('rk.best') : ''}${out.key !== null && out.key !== undefined ? '  ·  ' + t('key.' + out.key) + ' +1' : ''}</div>
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
-    ov.classList.remove('hidden');
     $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
     $('rCont').onclick = () => { P.exit(); HX.UI.show('events'); };
-    HX.Online.submitRun(run, res).then(msg => { const el = $('rkStat'); if (el) { el.innerHTML = msg.html; el.className = 'rkstat ' + (msg.cls || ''); } });
   };
   P.exit = function () {
     P.G = null;

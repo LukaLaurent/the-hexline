@@ -2,7 +2,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
 (function () {
   const R = {};
-  HX.RANKED = { coins: 650, gap: 12, ramp: 1.5, maxW: 40, diff: 1, lvlMax: 10, maxSteps: 60 * 60 * 25, maxLog: 20000 };
+  HX.RANKED = { coins: 650, gap: 12, ramp: 1.5, maxW: 40, fullMaxW: 100, fullRamp: 4, diff: 1, lvlMax: 10, maxSteps: 60 * 60 * 25, maxLog: 20000 };
   R.hash = function (str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) || 1; };
   const levels = () => HX.LEVELS.filter(L => !L.tutorial);
   const pad = n => String(n).padStart(2, '0');
@@ -15,13 +15,23 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return `${y}-W${pad(w)}`;
   };
   R.current = function (now = new Date()) { return { daily: 'd:' + R.day(now), weekly: 'w:' + R.week(now) }; };
+  R.split = function (id) { if (typeof id !== 'string') return null; const m = id.match(/^(.*):(h|f)$/); return m ? { base: m[1], mode: m[2] } : { base: id, mode: 'h' }; };
   R.ends = function (kind, now = new Date()) {
     const t = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
     if (kind === 'weekly') { const day = now.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 7 - day); }
     return t.getTime();
   };
   const modKeys = () => Object.keys(HX.MODS);
-  R.board = function (id, now = new Date()) {
+  R.board = function (full, now = new Date()) {
+    const sp = R.split(full);
+    if (!sp) return null;
+    const ev = R.base(sp.base, now);
+    if (!ev) return null;
+    ev.id = sp.base + ':' + sp.mode; ev.base = sp.base; ev.mode = sp.mode;
+    if (sp.mode === 'f') ev.ramp = HX.RANKED.fullRamp * (ev.kind === 'weekly' ? 1.5 : 1);
+    return ev;
+  };
+  R.base = function (id, now = new Date()) {
     if (typeof id !== 'string') return null;
     const [kind, key] = [id.slice(0, 1), id.slice(2)], h = R.hash(id), L = levels();
     if (kind === 'l') {
@@ -38,9 +48,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     return null;
   };
-  R.create = function (ev, autoCall) {
+  R.create = function (ev, autoCall, buffs) {
     const idx = HX.LEVELS.findIndex(L => L.id === ev.level);
-    return HX.Engine.create(idx, { ranked: ev, seed: ev.seed, mods: ev.mods, autoCall: !!autoCall });
+    return HX.Engine.create(idx, { ranked: ev, seed: ev.seed, mods: ev.mods, autoCall: !!autoCall, buffs });
   };
   R.result = function (G) {
     const wave = G.over === 'win' ? G.w : Math.max(0, G.w - 1), lives = Math.max(0, Math.ceil(G.lives));

@@ -10,7 +10,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   window.addEventListener('unhandledrejection', e => HX.log('error', 'promise: ' + (e.reason && e.reason.stack || e.reason)));
 
   function boot() {
-    HX.save = HX.Meta.load();
+    HX.save = HX.Meta.merge(HX.Server.fresh());
     HX.lang = HX.save.lang || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en');
     HX.Sound.on = HX.save.sound;
     HX.Sound.musicOn = HX.save.music !== false;
@@ -18,9 +18,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     HX.UI.mount();
     HX.Play.mount();
     HX.Splash.run(() => {
-      HX.UI.show('sectors');
-      HX.Online.boot();
-      if (!HX.save.seen.onboard) HX.Play.start(0, { onboard: true });
+      HX.Online.gate(() => {
+        HX.UI.show('sectors');
+        if (!HX.save.seen.onboard && !HX.Meta.rec(HX.save, 'T-1').done) HX.Play.start(0, { onboard: true });
+      });
     });
     document.addEventListener('pointerdown', () => { HX.Sound.unlock(); HX.Sound.music(HX.save.music !== false); }, { once: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden && HX.save.opt.bg === false && HX.Play.G && !HX.Play.G.over && !HX.Play.paused) HX.Play.pause(); if (!document.hidden) HX.Play.last = performance.now(); HX.Sound.hide(document.hidden); });
