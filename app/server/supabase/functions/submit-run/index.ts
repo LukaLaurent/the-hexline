@@ -1,4 +1,4 @@
-const SITE = 'https://lukalaurent.github.io/the-hexline/src/';
+const SITE = 'https://hexline.novafox.fr/src/';
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
