@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.5.0';
+HX.VERSION = '0.5.1';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -22,8 +22,8 @@ HX.TOWERS = {
   },
   stasis: {
     cost: 100, color: '#a78bff', air: true, up: [80, 140],
-    tiers: [{ dmg: 3, rate: 1, range: 1.8, slow: .35 }, { dmg: 6, rate: 1, range: 2, slow: .45 }, { dmg: 11, rate: 1, range: 2.2, slow: .52 }],
-    br: { well: { cost: 300, dmg: 16, rate: 1, range: 2.4, slow: .55, push: .32 }, shatter: { cost: 300, dmg: 16, rate: 1, range: 2.4, slow: .55, vuln: .4 } }
+    tiers: [{ dmg: 3, rate: 1, range: 1.7, slow: .22 }, { dmg: 6, rate: 1, range: 1.9, slow: .29 }, { dmg: 11, rate: 1, range: 2.1, slow: .35 }],
+    br: { well: { cost: 300, dmg: 16, rate: 1, range: 2.3, slow: .4, push: .32 }, shatter: { cost: 300, dmg: 16, rate: 1, range: 2.3, slow: .4, vuln: .4 } }
   },
   needle: {
     cost: 150, color: '#ff4fa3', air: true, up: [130, 220],
@@ -86,7 +86,7 @@ HX.MINERALS = [
 HX.MINERAL_KEYS = HX.MINERALS.map(m => m.key);
 HX.VOID = { color: '#c44dff', chance: .004 };
 
-HX.CALIBRATED = {"2-1": 4.56, "2-2": 5.27, "2-3": 5.48, "2-4": 7.4, "2-5": 10.32, "2-6": 6.95, "3-1": 6.95, "3-2": 6.16, "3-3": 9.47, "3-4": 10.69, "3-5": 6.04, "3-6": 7.91, "4-1": 9.32, "4-2": 15.49, "4-3": 19.9, "4-4": 24.77, "4-5": 24.01, "4-6": 35.21, "5-1": 58.77, "5-2": 80.03, "5-3": 36.47, "5-4": 38.83, "5-5": 32.31, "5-6": 18.84};
+HX.CALIBRATED = {"2-1": 3.82, "2-2": 4.56, "2-3": 5.07, "2-4": 6.3, "2-5": 10.12, "2-6": 5.23, "3-1": 6.06, "3-2": 7.2, "3-3": 8.93, "3-4": 9.39, "3-5": 6.13, "3-6": 7.49, "4-1": 8.03, "4-2": 13.36, "4-3": 11.78, "4-4": 19.67, "4-5": 18.55, "4-6": 23.18, "5-1": 43.83, "5-2": 47.58, "5-3": 26.99, "5-4": 26.26, "5-5": 26.26, "5-6": 23.54};
 
 HX.SECTORS = [
   { id: 'T', tutorial: true, mul: .6, reward: .5 },
@@ -148,7 +148,7 @@ HX.SECTORS = [
   const mains = ['drone', 'dart', 'bulwark', 'glider', 'splitter', 'brute'];
   const bossOf = { drone: 'monolith', dart: 'swarmcore', bulwark: 'aegis', glider: 'phaser', splitter: 'fission', brute: 'colossus' };
   const mixS1 = [[], ['drone'], ['drone', 'dart'], ['drone', 'bulwark'], ['dart', 'mender'], ['bulwark', 'mender', 'glider', 'splitter']];
-  const diffs = [1.25, 1.65, 2.05, 2.5, 2.85, 3.85];
+  const diffs = [1.05, 1.5, 1.85, 2.15, 2.7, 3.1];
   const levels = [
     { id: 'T-1', sector: 0, tutorial: true, main: 'drone', mix: [], boss: null, waves: 8, towers: ['pulse'], diff: 1, path: S1[0], tips: [[0, 'tip.build'], [2, 'tip.upgrade'], [5, 'tip.speed']] },
     { id: 'T-2', sector: 0, tutorial: true, main: 'bulwark', mix: ['drone'], boss: null, waves: 10, towers: ['pulse', 'burst'], diff: 1, path: S1[4], tips: [[0, 'tip.burst'], [3, 'tip.target'], [6, 'tip.next']] },

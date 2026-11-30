@@ -15,6 +15,7 @@ Keys on PC: Space pause, F speed, N next wave, 1 2 3 abilities, Esc cancel. Mous
 - Each new tower of the same type costs more (x1.28 per tower, x1.7 for the Vault). The Vault earns credits every wave. Each level has 3 deposit tiles where only the Miner can be built; it digs the sector mineral while waves run.
 - Star tree: a 7 x 7 grid of general bonuses, 120 stars to fill, 90 to earn. A node opens when a neighbour is owned. Refundable.
 - Towers gain XP during a run (from damage, slowing, or Vault income) and level up to 5 by default, 15 with research. Each level adds 10% damage, 3% fire rate and 1% range. Lab nodes can start towers at a higher level and share XP with towers nearby.
+- Stasis slows 22% to 40% by tier, bosses half as much, and total slow is capped at 60%.
 - Enemies drop credits on every kill, added to the end of run reward.
 - Threat (unlocked with 3 stars) goes from 0 to 50, up to 500 with Lab research: health x(1 + 0.06 t^1.1), credits x(1 + 0.1 t^0.9), drops x(1 + 0.05 t^0.8).
 - Sector boost: once every level of a sector has 3 stars, one of its levels gets x1.5 credits and x1.5 loot for 4 hours, then it moves to another level. Lab research raises it up to x3 credits and x2 loot.

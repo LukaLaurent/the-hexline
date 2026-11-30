@@ -100,7 +100,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     s.rate *= B.rate[k];
     s.range *= B.range[k];
     if (s.crit !== undefined) s.crit += B.crit;
-    if (s.slow !== undefined) s.slow = Math.min(.8, s.slow + B.slow);
+    if (s.slow !== undefined) s.slow = Math.min(.6, s.slow + B.slow);
     if (s.splash) s.splash *= B.splash;
     if (s.yield) s.yield *= B.vault;
     const lv = (t.lvl || 1) - 1;
@@ -372,7 +372,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         for (const e of G.enemies) {
           if (e.dead || e.phaseT > 0 || (e.x - t.x) ** 2 + (e.y - t.y) ** 2 > r2) continue;
           any = true;
-          e.slow = Math.max(e.slowT > 0 ? e.slow : 0, s.slow);
+          e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.boss ? s.slow * .5 : s.slow);
           e.slowT = .5 * G.B.slowDur;
           if (s.push) e.d = Math.max(0, e.d - (e.boss ? s.push * .25 : s.push) * s.rate * .2);
           if (s.vuln) { e.vuln = s.vuln; e.vulnT = .6; }

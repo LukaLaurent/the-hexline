@@ -71,7 +71,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const n of HX.LAB_TREE) { const l = M.lvl(s, n); if (l && !n.root) for (const [t, k, v] of n.eff) add(t, k, v * l); }
     B.abilCd = Math.max(.35, B.abilCd);
     for (const k of HX.TOWER_KINDS) B.cost[k] = Math.max(.4, B.cost[k]);
-    B.slow = Math.min(.3, B.slow);
+    B.slow = Math.min(.2, B.slow);
     B.xpShare = Math.min(.5, B.xpShare);
     B.sellBack = Math.min(.25, B.sellBack);
     B.upgCost = Math.max(.5, B.upgCost);
