@@ -3,7 +3,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 (function () {
   const E = () => HX.Engine;
   const Bot = {};
-  const MIX = ['pulse', 'burst', 'pulse', 'needle', 'stasis', 'burst', 'pulse', 'needle', 'burst', 'stasis', 'needle', 'pulse'];
+  const BASE = ['pulse', 'burst', 'pulse', 'needle', 'stasis', 'burst', 'pulse', 'needle', 'burst', 'stasis', 'needle', 'pulse'];
 
   function coverage(G, c, r, range) {
     let n = 0;
@@ -29,9 +29,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   }
 
   Bot.step = function (G, opt = {}) {
-    const st = G.bot || (G.bot = { n: 0, brPick: 0 });
+    const st = G.bot || (G.bot = { n: 0, brPick: 0 }), MIX = opt.mix || BASE;
     if (!G.running) { E().callNext(G); return; }
-    const towers = Object.values(G.towers).filter(t => t.kind !== 'vault');
+    const towers = Object.values(G.towers).filter(t => HX.ATTACK_KINDS.includes(t.kind));
     if (opt.vault && G.w >= 3 && E().count(G, 'vault') < 2 && G.coins > E().towerCost(G, 'vault') * 1.6) { const tile = bestTile(G, 'pulse', true); if (tile) E().build(G, 'vault', tile[0], tile[1]); }
     const want = towers.length < 3 + Math.floor(G.w / 2.5);
     if (want) {

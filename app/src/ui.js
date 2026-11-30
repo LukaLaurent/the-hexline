@@ -6,17 +6,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const $ = id => document.getElementById(id);
   const S = () => HX.save;
   const RK = ['c', 'r', 'v'];
-  const TABS = [['sectors', 'map'], ['research', 'lab'], ['mats', 'bag'], ['settings', 'gear']];
+  const TABS = [['sectors', 'map'], ['research', 'lab'], ['chests', 'chest'], ['mats', 'bag'], ['settings', 'gear']];
   const pct = x => (x * 100 >= 1 ? +(x * 100).toFixed(1) : +(x * 100).toFixed(2)) + '%';
   const toggle = (attr, label, on) => `<label class="tg srow" ${attr}><span>${label}</span><input type="checkbox" ${on ? 'checked' : ''}><i></i></label>`;
 
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
+    $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
 
@@ -26,6 +27,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('pageTitle').textContent = t('tab.' + U.tab);
     document.documentElement.lang = HX.lang;
     document.body.classList.toggle('nomotion', !S().opt.motion);
+    const n = U.notes().count;
+    $('bellN').textContent = n; $('bellN').classList.toggle('hidden', !n);
   };
 
   U.show = function (tab) {
@@ -37,6 +40,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (tab === 'sectors') U.sectors(sc);
     else if (tab === 'research') U.research(sc);
     else if (tab === 'mats') U.inventory(sc);
+    else if (tab === 'chests') U.chests(sc);
     else U.settings(sc);
   };
 
@@ -120,7 +124,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const capT = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(s).threatCap));
     const draw = () => {
       const use = open ? mods : {};
-      const mult = M().creditMult(s, use), drop = M().buffs(s).drop * HX.threatDrop(use.threat || 0);
+      const mult = M().creditMult(s, use), drop = M().lootMult(s, use);
       const dl = [[L.main, 0], [L.main, 1], [L.main, 2], ...L.mix.map(m => [m, 0])];
       const th = Math.min(capT, mods.threat || 0), mi = L.sector - 1;
       const bt = Math.floor(L.waves / 10), boost = M().boostFor(s, L);
@@ -142,15 +146,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
           ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
         </div>
-        <h4>${t('modifiers')} ${open ? `<small>${I().credit} x<span id="thM">${mult.toFixed(2)}</span></small>` : ''}</h4>
+        <h4>${t('modifiers')} ${open ? `<small class="mults"><span>${I().credit} x<b id="thM">${mult.toFixed(2)}</b></span><span class="lm">${I().bag} x<b id="thL">${drop.toFixed(2)}</b></span></small>` : ''}</h4>
         ${open ? `<div class="threat"><div class="th-top"><b>${t('threat')} <span id="thV">${th}</span></b><small id="thH"></small></div><div class="th-row"><button class="rb" id="thMinus">${I().minus}</button><input type="range" id="thr" min="0" max="${capT}" step="1" value="${th}"><button class="rb" id="thPlus">${I().plus}</button></div><small id="thR"></small></div>
-          <div class="mods">${Object.keys(HX.MODS).map(k => `<button class="mod ${mods[k] ? 'on' : ''}" data-m="${k}"><i>${mods[k] ? I().check : ''}</i><span><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></span><em>+${Math.round(HX.MODS[k].credits * 100)}%</em></button>`).join('')}</div>`
+          <div class="mods">${Object.keys(HX.MODS).map(k => `<button class="mod ${mods[k] ? 'on' : ''}" data-m="${k}"><i>${mods[k] ? I().check : ''}</i><span><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></span><em><span>${I().credit}+${Math.round(HX.MODS[k].credits * 100)}%</span><span class="lm">${I().bag}+${Math.round(HX.MODS[k].loot * 100)}%</span></em></button>`).join('')}</div>`
           : `<div class="lockbox">${I().lock}<span>${t('modlocked')}</span></div>`}
         <div class="sh-actions">${open ? `<button class="btn primary big" id="shEndless">${I().inf} ${t('endless')}</button>` : `<button class="btn primary big" id="shPlay">${I().play} ${t('play')}</button>`}</div>`;
       $('shClose').onclick = U.closeSheet;
       $('sheet').querySelectorAll('.mod').forEach(b => b.onclick = () => { mods[b.dataset.m] = !mods[b.dataset.m]; M().save(s); HX.Sound.play('ui'); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; });
       if ($('thr')) {
-        const upd = v => { mods.threat = v; $('thr').value = v; $('thV').textContent = v; $('thH').textContent = `${t('hpx', { v: HX.fmtx(HX.threatHp(v)) })}  ·  ${t('threatmax', { n: capT })}`; $('thR').textContent = `${t('threatd')}: x${HX.fmtx(HX.threatCredits(v))} ${t('credits').toLowerCase()}, x${HX.fmtx(HX.threatDrop(v))} ${t('drops').toLowerCase()}`; $('thM').textContent = M().creditMult(s, mods).toFixed(2); };
+        const upd = v => { mods.threat = v; $('thr').value = v; $('thV').textContent = v; $('thH').textContent = `${t('hpx', { v: HX.fmtx(HX.threatHp(v)) })}  ·  ${t('threatmax', { n: capT })}`; $('thR').textContent = `${t('threatd')}: x${HX.fmtx(HX.threatCredits(v))} ${t('credits').toLowerCase()}, x${HX.fmtx(HX.threatDrop(v))} ${t('drops').toLowerCase()}`; $('thM').textContent = M().creditMult(s, mods).toFixed(2); $('thL').textContent = M().lootMult(s, mods).toFixed(2); };
         upd(th);
         $('thr').oninput = e => upd(+e.target.value);
         $('thr').onchange = () => M().save(s);
@@ -218,9 +222,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const st = M().nodeState(s, tree, n), big = n.tier >= 2 ? 'big' : n.tier === 1 ? 'mid' : '';
       const can = st.includes('open') && !M().missing(s, tree, n).length;
       const ic = HX.EFFI[n.eff[0][0]] || I().star;
-      const lv = M().lvl(s, n);
-      const badge = tree === 'star' ? (st === 'owned' ? '' : `<em>${n.cost}</em>`) : n.inf && lv ? `<em class="lv">${lv}</em>` : '';
-      return `<button class="node ${tree} ${st} ${big} ${n.inf ? 'inf' : ''} ${can ? 'can' : ''}" data-id="${n.id}" style="left:${n.x * G}px;top:${n.y * G}px;--c:${HX.BRANCH_COLOR[n.b]}">${ic}${badge}</button>`;
+      const lv = tree === 'star' ? (s.star[n.id] ? 1 : 0) : M().lvl(s, n), cap = tree === 'star' ? 1 : M().labCap(n);
+      const fill = st === 'owned' ? 'max' : lv > 0 ? 'part' : st === 'gated' ? 'locked' : '';
+      const badge = tree === 'star' ? (st === 'owned' ? '' : `<em>${n.cost}</em>`) : st === 'gated' ? `<em class="gt">${I().lock}</em>` : n.inf && lv ? `<em class="lv">${lv}</em>` : cap > 1 && lv > 0 && st !== 'owned' ? `<em class="lv">${lv}/${cap}</em>` : '';
+      return `<button class="node ${tree} ${st} ${fill} ${big} ${n.inf ? 'inf' : ''} ${can ? 'can' : ''}" data-id="${n.id}" style="left:${n.x * G}px;top:${n.y * G}px;--c:${HX.BRANCH_COLOR[n.b]}">${ic}${badge}</button>`;
     }).join('');
     const view = U.view || (U.view = { x: 0, y: 0, z: 0 });
     const apply = () => plane.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`;
@@ -275,7 +280,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.nodeCard = function (n) {
     const s = S(), tree = treeOf(n), el = $('nodeCard'), st = M().nodeState(s, tree, n), miss = M().missing(s, tree, n);
     if (n.root) { el.classList.add('hidden'); return; }
-    const col = HX.BRANCH_COLOR[n.b], maxed = st === 'owned', lv = M().lvl(s, n);
+    const col = HX.BRANCH_COLOR[n.b], maxed = st === 'owned', lv = tree === 'star' ? 0 : M().lvl(s, n), cap = tree === 'star' ? 1 : M().labCap(n), multi = !n.inf && cap > 1, gate = tree === 'lab' && M().gate(s, n);
     const line = (ic, name, have, need, hint, mat) => `<div class="cl ${have >= need || maxed ? '' : 'bad'}" title="${name}">${ic}<span>${mat ? '' : name}${have < need && !maxed && hint ? `<small>${hint}</small>` : ''}</span><b>${HX.fmt(Math.min(have, need))} / ${HX.fmt(need)}</b></div>`;
     let cost = '';
     if (tree === 'star') cost = line(I().star, t('stars'), M().freeStars(s), n.cost);
@@ -289,8 +294,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (c.void) cost += line(Art().voidImg(30), t('void'), s.void, c.void, '', 1);
     }
     const head = `${tree === 'star' ? t('startree') : t('labtree')}  ·  ${['eco', 'ability', 'combat', 'prog'].includes(n.b) ? t(n.b) : t('t.' + n.b)}${n.inf ? '  ·  ' + t('inf') : ''}`;
-    const action = maxed ? `<div class="owned">${I().check} ${t('owned')}${n.inf ? '  ·  ' + t('lvl', { n: lv }) : ''}</div>` : st === 'locked' ? `<div class="muted">${t('needparent')}</div>` : `<button class="btn primary big" id="ncBuy" ${miss.length ? 'disabled' : ''}>${t('buy')}${n.inf ? '  ·  ' + t('lvl', { n: lv + 1 }) : ''}</button>`;
-    el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><small style="color:${col}">${head}</small><h3>${U.nodeName(tree, n)}</h3><p>${n.eff.map(U.effText).join(', ')}${n.inf && lv ? `<br><small>${t('lvl', { n: lv })}: ${U.effText([n.eff[0][0], n.eff[0][1], n.eff[0][2] * lv])}</small>` : ''}</p>${cost ? `<h4>${t('cost')}</h4><div class="costs">${cost}</div>` : ''}${n.inf && n.inf !== 2 ? `<p class="note">${t('pastcap', { n: HX.LAB_CAP })}</p>` : ''}${action}`;
+    const action = maxed ? `<div class="owned">${I().check} ${multi ? t('maxlvl') : t('owned')}${n.inf ? '  ·  ' + t('lvl', { n: lv }) : ''}</div>` : st === 'locked' ? `<div class="muted">${t('needparent')}</div>` : `<button class="btn primary big" id="ncBuy" ${miss.length ? 'disabled' : ''}>${t('buy')}${n.inf || multi ? '  ·  ' + t('lvl', { n: lv + 1 }) : ''}</button>`;
+    const gateHtml = gate ? `<div class="gate">${Art().towerImg(gate.k, 1, null, 34)}<span><b>${t(gate.k === 'stasis' ? 'gate.slow' : 'gate.kill', { n: HX.fmt(gate.need), k: t('t.' + gate.k) })}</b><span class="xpb"><i style="width:${Math.min(100, gate.have / gate.need * 100)}%"></i></span></span><em>${HX.fmt(gate.have)} / ${HX.fmt(gate.need)}</em></div>` : '';
+    const lvlHtml = multi ? `<div class="lvlrow">${Array.from({ length: cap }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}<small>${t('lvlof', { a: lv, b: cap })}</small></div>` : '';
+    const effNow = multi && lv ? `<br><small>${t('lvl', { n: lv })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv)])).join(', ')}</small>` : '';
+    const effNext = multi && lv && !maxed ? `<br><small>${t('lvl', { n: lv + 1 })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv + 1)])).join(', ')}</small>` : '';
+    el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><small style="color:${col}">${head}</small><h3>${U.nodeName(tree, n)}</h3>${lvlHtml}<p>${n.eff.map(U.effText).join(', ')}${effNow}${effNext}${n.inf && lv ? `<br><small>${t('lvl', { n: lv })}: ${U.effText([n.eff[0][0], n.eff[0][1], n.eff[0][2] * lv])}</small>` : ''}</p>${gateHtml}${cost ? `<h4>${t('cost')}</h4><div class="costs">${cost}</div>` : ''}${n.inf && n.inf !== 2 ? `<p class="note">${t('pastcap', { n: HX.LAB_CAP })}</p>` : ''}${action}`;
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
     if ($('ncBuy')) $('ncBuy').onclick = () => { if (M().buy(s, tree, n)) { HX.Sound.play('upgrade'); U.wallet(); U.research($('screen')); U.nodeCard(n); document.querySelector(`.node[data-id="${n.id}"]`)?.classList.add('sel'); } };
@@ -301,25 +310,29 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const reached = i => HX.LEVELS.some((L, j) => L.sector === i + 1 && M().unlocked(s, j));
     sc.innerHTML = `<div class="inv"><div class="inv-a">
       <section><h3 class="ttl">${t('ingots')} <small>${t('ingotd')}</small></h3>
-      <div class="ingots">${HX.INGOTS.map((g, i) => `<div class="ing r${i} ${s.ingot[i] ? '' : 'zero'}">${Art().ingotImg(i, 44)}<span><b>${t('ing.' + g.key)}</b><small>${pct(g.chance)}</small></span><em>${HX.fmt(s.ingot[i])}</em></div>`).join('')}</div></section>
+      <div class="ingots">${HX.INGOTS.map((g, i) => `<div class="ing r${i} ${s.ingot[i] ? '' : 'zero'}" data-mt="ingot" data-mr="${i}">${Art().ingotImg(i, 44)}<span><b>${t('ing.' + g.key)}</b><small>${pct(g.chance)}</small></span><em>${HX.fmt(s.ingot[i])}</em></div>`).join('')}</div></section>
       <section><h3 class="ttl">${t('minerals')}</h3>
-      <div class="ingots">${HX.MINERALS.map((g, i) => `<div class="ing m ${s.mineral[i] ? '' : 'zero'}">${reached(i) ? Art().mineralImg(i, 44) : `<i class="lockic">${I().lock}</i>`}<span><b>${t('m.' + g.key)}</b><small>${t('mfrom', { n: i + 1 })}</small></span><em>${HX.fmt(s.mineral[i])}</em></div>`).join('')}
-      <div class="ing v ${s.void ? '' : 'zero'}">${vo ? Art().voidImg(44) : `<i class="lockic">${I().lock}</i>`}<span><b>${t('void')}</b><small>${vo ? t('voidd') : t('voidlocked')}</small></span><em>${HX.fmt(s.void)}</em></div></div></section>
+      <div class="ingots">${HX.MINERALS.map((g, i) => `<div class="ing m ${s.mineral[i] ? '' : 'zero'}" data-mt="mineral" data-mr="${i}">${reached(i) ? Art().mineralImg(i, 44) : `<i class="lockic">${I().lock}</i>`}<span><b>${t('m.' + g.key)}</b><small>${t('mfrom', { n: i + 1 })}</small></span><em>${HX.fmt(s.mineral[i])}</em></div>`).join('')}
+      <div class="ing v ${s.void ? '' : 'zero'}" data-mt="void" data-mr="0">${vo ? Art().voidImg(44) : `<i class="lockic">${I().lock}</i>`}<span><b>${t('void')}</b><small>${vo ? t('voidd') : t('voidlocked')}</small></span><em>${HX.fmt(s.void)}</em></div></div></section>
       <section><h3 class="ttl">${t('relics')}</h3>
-      <div class="relics">${HX.BOSS_KINDS.map(b => { const q = s.relics[b] || 0; return `<div class="relic ${q ? '' : 'zero'}">${Art().relicImg(b, 44)}<b>${t('r.' + b)}</b><small>${q ? 'x' + q : t('notfound')}</small></div>`; }).join('')}</div></section></div>
+      <div class="relics">${HX.BOSS_KINDS.map(b => { const q = s.relics[b] || 0; return `<div class="relic ${q ? '' : 'zero'}" data-mt="relic" data-mk="${b}" data-mr="0">${Art().relicImg(b, 44)}<b>${t('r.' + b)}</b><small>${q ? 'x' + q : t('notfound')}</small></div>`; }).join('')}</div></section></div>
       <div class="inv-b"><section><h3 class="ttl">${t('dusts')}</h3>
       <div class="mat-rows">${HX.ENEMY_KINDS.map(k => {
         const bag = s.dust[k] || [0, 0, 0], lvl = HX.LEVELS.find(L => L.main === k && !L.tutorial);
         return `<div class="mrow"><div class="me"><i class="sw" style="background:${HX.ENEMIES[k].color}"></i><span><b>${HX.dustName(k, 0)}</b><small>${t('fromE', { e: t('e.' + k) })}${lvl ? '  ·  ' + lvl.id : ''}</small></span></div>
-          <div class="md">${[0, 1, 2].map(r => `<span class="dq r${r} ${bag[r] ? '' : 'zero'}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 30)}<b>${HX.fmt(bag[r])}</b></span>`).join('')}</div></div>`;
+          <div class="md">${[0, 1, 2].map(r => `<span class="dq r${r} ${bag[r] ? '' : 'zero'}" title="${HX.dustName(k, r)}" data-mt="dust" data-mk="${k}" data-mr="${r}">${Art().dustImg(k, r, 30)}<b>${HX.fmt(bag[r])}</b></span>`).join('')}</div></div>`;
       }).join('')}</div></section></div></div>`;
+    sc.querySelectorAll('[data-mt]').forEach(el => el.onclick = () => { HX.Sound.play('ui'); U.matSheet(el.dataset.mt, el.dataset.mk || null, +el.dataset.mr); });
   };
 
   U.settings = function (sc) {
     const s = S(), o = s.opt;
     const seg = (key, vals) => `<div class="seg sm">${vals.map(([v, l]) => `<button data-o="${key}" data-v="${v}" class="${String(o[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     const row = (label, ctl) => `<div class="srow"><span>${label}</span>${ctl}</div>`;
-    sc.innerHTML = `<div class="set">
+    const sub = U.sub || 'set';
+    const head = `<div class="subtabs seg"><button data-sub="set" class="${sub === 'set' ? 'on' : ''}">${I().gear} ${t('tab.settings')}</button><button data-sub="guide" class="${sub === 'guide' ? 'on' : ''}">${I().help} ${t('guide')}</button></div>`;
+    if (sub === 'guide') { sc.innerHTML = head + U.guideHtml(); sc.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { U.sub = b.dataset.sub; HX.Sound.play('ui'); U.show('settings'); }); return; }
+    sc.innerHTML = head + `<div class="set">
       <h3 class="ttl">${t('game')}</h3>
       ${row(t('language'), `<div class="seg sm"><button data-l="en" class="${HX.lang === 'en' ? 'on' : ''}">English</button><button data-l="fr" class="${HX.lang === 'fr' ? 'on' : ''}">Français</button></div>`)}
       ${toggle('data-snd', t('sound'), s.sound)}
@@ -338,6 +351,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ${row(t('o.fps'), seg('fps', [[60, '60'], [30, '30']]))}
       <button class="btn ghost danger" id="stReset">${t('resetsave')}</button>
       <div class="about"><div class="ai">${HX.appIcon}</div><div><b>THE HEXLINE</b><small>${t('version', { v: HX.VERSION })}</small><small>${t('madeby')}</small></div></div></div>`;
+    sc.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { U.sub = b.dataset.sub; HX.Sound.play('ui'); U.show('settings'); });
     sc.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { HX.lang = s.lang = b.dataset.l; M().save(s); U.show('settings'); });
     sc.querySelector('[data-snd] input').onchange = e => { s.sound = e.target.checked; HX.Sound.on = s.sound; M().save(s); HX.Sound.play('ui'); };
     sc.querySelectorAll('label[data-t] input').forEach(inp => inp.onchange = e => { const k = inp.closest('label').dataset.t; o[k] = e.target.checked; HX.fxOff = !o.glow; M().save(s); HX.Sound.play('ui'); if (k === 'motion') U.wallet(); });
@@ -362,6 +376,114 @@ var HX = globalThis.HX || (globalThis.HX = {});
     d.textContent = msg;
     document.body.appendChild(d);
     setTimeout(() => d.remove(), 1600);
+  };
+
+  const matName = (type, key, tier) => type === 'dust' ? HX.dustName(key, tier) : type === 'ingot' ? t('ing.' + HX.INGOT_KEYS[tier]) : type === 'mineral' ? t('m.' + HX.MINERAL_KEYS[tier]) : type === 'relic' ? t('r.' + key) : type === 'void' ? t('void') : type === 'gem' ? t('gem.' + key) : type === 'credits' ? t('credits') : '';
+  const matImg = (type, key, tier, sz) => type === 'dust' ? Art().dustImg(key, tier, sz) : type === 'ingot' ? Art().ingotImg(tier, sz) : type === 'mineral' ? Art().mineralImg(tier, sz) : type === 'relic' ? Art().relicImg(key, sz) : type === 'void' ? Art().voidImg(sz) : type === 'gem' ? Art().gemImg(key, sz) : `<i class="crw">${I().credit}</i>`;
+  U.matName = matName; U.matImg = matImg;
+
+  U.matSheet = function (type, key, tier) {
+    const s = S();
+    const draw = () => {
+      const have = M().have(s, type, key, tier), c = M().craftCost(type, tier), price = M().sellPrice(type, key, tier);
+      const next = c ? [type, key, tier + 1] : null;
+      $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('inventory')}</small><h2>${matName(type, key, tier)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+        <div class="mhero">${matImg(type, key, tier, 72)}<div><small>${t('youhave')}</small><b>${HX.fmt(have)}</b></div></div>
+        ${next ? `<h4>${t('craft')}</h4><div class="craft"><div class="cfrom">${matImg(type, key, tier, 44)}<b>x${c.q}</b></div><span class="cplus">+</span><div class="cfrom">${I().credit}<b>${HX.fmt(c.cr)}</b></div><span class="ceq">=</span><div class="cfrom">${matImg(...next, 44)}<b>x1</b></div></div>
+          <div class="row2"><button class="btn ghost" id="cr1" ${have >= c.q && s.credits >= c.cr ? '' : 'disabled'}>${t('craft1')}</button><button class="btn primary" id="crAll" ${have >= c.q && s.credits >= c.cr ? '' : 'disabled'}>${t('craftall')}</button></div>` : ''}
+        <h4>${t('sellt')} <small>${I().credit} ${HX.fmt(price)} ${t('each')}</small></h4>
+        <div class="row2"><button class="btn ghost" id="sl1" ${have >= 1 ? '' : 'disabled'}>${t('sell')} 1</button><button class="btn ghost" id="sl10" ${have >= 10 ? '' : 'disabled'}>${t('sell')} 10</button></div>`;
+      $('shClose').onclick = U.closeSheet;
+      const after = msg => { HX.Sound.play('upgrade'); U.wallet(); if (U.tab === 'mats') U.inventory($('screen')); if (msg) U.flash(msg); draw(); };
+      if ($('cr1')) $('cr1').onclick = () => { if (M().craft(s, type, key, tier, 1)) after(); };
+      if ($('crAll')) $('crAll').onclick = () => { const n = M().craft(s, type, key, tier, 9999); if (n) after('+' + n + ' ' + matName(...next)); };
+      $('sl1').onclick = () => { const cr = M().sell(s, type, key, tier, 1); if (cr) after('+' + HX.fmt(cr)); };
+      $('sl10').onclick = () => { const cr = M().sell(s, type, key, tier, 10); if (cr) after('+' + HX.fmt(cr)); };
+    };
+    draw();
+    U.openSheet();
+  };
+
+  U.chests = function (sc) {
+    const s = S();
+    sc.innerHTML = `<div class="chests">
+      <p class="muted cintro">${I().key} ${t('chestd')}</p>
+      <div class="chest-row">${[0, 1, 2].map(r => `<div class="chestc r${r}"><div class="cimg">${Art().chestImg(r, 120)}</div><b>${t('chest.' + r)}</b><span class="kc">${Art().keyImg(r, 30)}<em>x${s.keys[r]}</em></span><button class="btn ${s.keys[r] ? 'primary' : 'ghost'}" data-open="${r}" ${s.keys[r] ? '' : 'disabled'}>${t('open')}</button></div>`).join('')}</div>
+      <h3 class="ttl">${t('gems')} <small>${t('gemd')}</small></h3>
+      <div class="gemrow">${['credits', 'loot'].map(k => `<div class="gemc">${Art().gemImg(k, 54)}<span><b>${t('gem.' + k)}</b><small>${t('gemd.' + k)}</small></span><em>x${s.gems[k]}</em></div>`).join('')}</div></div>`;
+    sc.querySelectorAll('[data-open]').forEach(b => b.onclick = () => U.openChest(+b.dataset.open));
+  };
+  U.openChest = function (r) {
+    const s = S(), res = M().openChest(s, r);
+    if (!res) return;
+    HX.Sound.play('relic');
+    const d = document.createElement('div');
+    d.className = 'confirm reveal';
+    d.innerHTML = `<div class="card"><div class="cimg shake">${Art().chestImg(r, 140)}</div><h3>${t('chest.' + r)}</h3><div class="loot rwd hidden">${res.map(x => `<div class="lt ${x.type === 'gem' ? 'g' : ''}" title="${matName(x.type, x.key, x.tier)}">${matImg(x.type, x.key, x.tier, 40)}<b>${x.type === 'credits' ? '+' + HX.fmt(x.q) : 'x' + x.q}</b></div>`).join('')}</div><div class="row2"><button class="btn ghost" data-a="0">${t('close')}</button><button class="btn primary" data-a="1" ${s.keys[r] ? '' : 'disabled'}>${t('openagain')}</button></div></div>`;
+    document.body.appendChild(d);
+    setTimeout(() => { const im = d.querySelector('.cimg'); im.classList.remove('shake'); im.innerHTML = Art().chestImg(r, 140, 1); d.querySelector('.rwd').classList.remove('hidden'); HX.Sound.play('upgrade'); }, 650);
+    d.querySelector('[data-a="0"]').onclick = () => { d.remove(); U.wallet(); if (U.tab === 'chests') U.chests($('screen')); };
+    d.querySelector('[data-a="1"]').onclick = () => { d.remove(); U.wallet(); if (U.tab === 'chests') U.chests($('screen')); U.openChest(r); };
+  };
+
+  U.notes = function () {
+    const s = S(), list = [];
+    const keys = s.keys.reduce((a, b) => a + b, 0);
+    if (keys) list.push({ ic: I().key, txt: t('nt.keys', { n: keys }), go: 'chests' });
+    const gems = s.gems.credits + s.gems.loot;
+    if (gems) list.push({ ic: I().credit, txt: t('nt.gems', { n: gems }), go: 'chests' });
+    for (let sec = 1; sec < HX.SECTORS.length; sec++) for (const L of HX.LEVELS.filter(x => x.sector === sec)) { const b = M().boostFor(s, L); if (b) list.push({ ic: I().credit, txt: t('nt.boost', { l: L.id, c: b.credits.toFixed(1), h: `${Math.floor((b.until - Date.now()) / 3600000)} h ${Math.floor((b.until - Date.now()) / 60000) % 60} min` }), go: 'sectors' }); }
+    const labN = HX.LAB_TREE.filter(n => !n.root && M().nodeState(s, 'lab', n).includes('open') && !M().missing(s, 'lab', n).length).length;
+    const starN = HX.STAR_TREE.filter(n => !n.root && M().nodeState(s, 'star', n) === 'open' && M().freeStars(s) >= n.cost).length;
+    if (labN + starN) list.push({ ic: I().lab, txt: t('nt.research', { n: labN + starN }), go: 'research' });
+    const fresh = s.news !== HX.NEWS[0].v;
+    return { list, fresh, count: list.length + (fresh ? 1 : 0) };
+  };
+  U.notesSheet = function () {
+    const s = S(), N = U.notes();
+    $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('notes')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+      <h4>${t('reminders')}</h4>${N.list.length ? `<div class="notes">${N.list.map((n, i) => `<button class="note" data-go="${n.go}">${n.ic}<span>${n.txt}</span>${I().back.replace('class="si"', 'class="si flip"')}</button>`).join('')}</div>` : `<p class="muted">${t('nonotes')}</p>`}
+      <h4>${t('whatsnew')}</h4>${HX.NEWS.map(n => `<div class="news ${N.fresh && n === HX.NEWS[0] ? 'new' : ''}"><b>${t('version', { v: n.v })}</b><ul>${n.items.map(k => `<li>${t(k)}</li>`).join('')}</ul></div>`).join('')}`;
+    $('shClose').onclick = U.closeSheet;
+    $('sheet').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { U.closeSheet(); U.show(b.dataset.go); });
+    s.news = HX.NEWS[0].v; M().save(s);
+    U.openSheet();
+    U.wallet();
+  };
+
+  const MATCH = { pulse: [['drone', 'dart', 'glider'], ['bulwark', 'brute']], burst: [['splitter', 'drone', 'mender'], ['glider', 'dart']], stasis: [['dart', 'brute', 'glider'], ['mender']], needle: [['brute', 'bulwark', 'colossus'], ['dart', 'splitter']] };
+  U.guideHtml = function () {
+    const ei = (k, sz = 34) => `<span class="gi" title="${HX.BOSSES[k] ? t('b.' + k) : t('e.' + k)}">${Art().enemyImg(k, sz)}</span>`;
+    const tile = kind => {
+      const col = HX.MINERALS[0].color;
+      if (kind === 'free') return `<svg viewBox="0 0 60 60" class="gtile"><rect x="3" y="3" width="54" height="54" rx="8" fill="#121a30" stroke="#1c2848" stroke-width="2"/><circle cx="30" cy="30" r="2" fill="#26345c"/></svg>`;
+      if (kind === 'road') return `<svg viewBox="0 0 60 60" class="gtile"><rect x="0" y="3" width="60" height="54" fill="#05080f" stroke="#1a2440" stroke-width="3"/><path d="M24 22 L32 30 L24 38" fill="none" stroke="#2b3a68" stroke-width="3" stroke-linecap="round"/></svg>`;
+      if (kind === 'dep') return `<svg viewBox="0 0 60 60" class="gtile"><rect x="3" y="3" width="54" height="54" rx="8" fill="#141a2e" stroke="${col}88" stroke-width="2"/>${[[20, 38, 1], [38, 34, .8], [29, 22, .7]].map(([x, y, s]) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -14 L6 -3 L4 7 L-4 7 L-6 -3Z" fill="${col}cc" stroke="#fff6" stroke-width="1"/>`).join('')}</svg>`;
+      return `<svg viewBox="0 0 60 60" class="gtile"><path d="M30 8 L49 19 L49 41 L30 52 L11 41 L11 19Z" fill="#06202a" stroke="#35e0ff" stroke-width="3"/><path d="M30 20 L39 25 L39 35 L30 40 L21 35 L21 25Z" fill="#35e0ff"/></svg>`;
+    };
+    const chev = `<i class="gchev">${I().back}</i>`;
+    const towers = HX.ATTACK_KINDS.map(k => `<div class="gcard"><div class="gt">${Art().towerImg(k, 3, null, 52)}<div><b style="color:${HX.TOWERS[k].color}">${t('t.' + k)}</b><small>${t('td.' + k)}</small><small class="air ${HX.TOWERS[k].air ? 'ok' : 'no'}">${HX.TOWERS[k].air ? I().check : I().close} ${t('g.air')}</small></div></div>
+      <div class="gm"><small>${t('g.good')}</small><div>${MATCH[k][0].map(e => ei(e)).join('')}</div></div><div class="gm bad"><small>${t('g.weak')}</small><div>${MATCH[k][1].map(e => ei(e)).join('')}</div></div></div>`).join('');
+    const eco = ['vault', 'miner', 'extractor'].map(k => `<div class="gcard row"><div class="gt">${Art().towerImg(k, 1, null, 48)}<div><b style="color:${HX.TOWERS[k].color}">${t('t.' + k)}</b><small>${t('td.' + k)}</small></div></div><div class="gflow">${k === 'vault' ? `${I().wave}${chev}${I().credit}` : k === 'miner' ? `${tile('dep')}${chev}${Art().mineralImg(0, 34)}` : `${tile('dep')}${chev}${I().credit}`}</div></div>`).join('');
+    const enemies = HX.ENEMY_KINDS.map(k => `<div class="gen">${ei(k, 40)}<span><b style="color:${HX.ENEMIES[k].color}">${t('e.' + k)}</b><small>${t('ed.' + k)}</small></span></div>`).join('');
+    const mods = Object.keys(HX.MODS).map(k => `<div class="gmod"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small><em>${I().credit}+${Math.round(HX.MODS[k].credits * 100)}%  ${I().bag}+${Math.round(HX.MODS[k].loot * 100)}%</em></div>`).join('');
+    return `<div class="guide">
+      <section><h3 class="ttl">${t('g.towers')}</h3><div class="ggrid">${towers}</div></section>
+      <section><h3 class="ttl">${t('g.eco')}</h3><div class="ggrid">${eco}</div></section>
+      <section><h3 class="ttl">${t('g.map')}</h3><div class="gtiles">${[['free', 'g.free'], ['road', 'g.road'], ['dep', 'g.dep'], ['core', 'g.core']].map(([k, l]) => `<div>${tile(k)}<b>${t(l)}</b><small>${t(l + 'd')}</small></div>`).join('')}</div></section>
+      <section><h3 class="ttl">${t('g.enemies')}</h3><div class="gens">${enemies}</div></section>
+      <section><h3 class="ttl">${t('g.loot')}</h3><div class="gflows">
+        <div class="gflow">${ei('drone')}${chev}${Art().dustImg('drone', 0, 34)}${Art().ingotImg(0, 34)}${Art().mineralImg(0, 34)}<small>${t('g.l1')}</small></div>
+        <div class="gflow">${ei('monolith')}${chev}${Art().relicImg('monolith', 34)}<small>${t('g.l2')}</small></div>
+        <div class="gflow"><span class="gi en">${Art().enemyImg('dart', 34)}</span>${chev}${Art().keyImg(1, 34)}${chev}${Art().chestImg(1, 44)}${chev}${Art().gemImg('loot', 34)}<small>${t('g.l3')}</small></div>
+        <div class="gflow">${Art().dustImg('drone', 0, 34)}<b>x20</b>${chev}${Art().dustImg('drone', 1, 34)}<small>${t('g.l4')}</small></div></div></section>
+      <section><h3 class="ttl">${t('g.mods')}</h3><p class="muted">${t('g.threat')}</p><div class="gmods">${mods}</div></section>
+      <section><h3 class="ttl">${t('g.prog')}</h3><div class="gflows">
+        <div class="gflow">${I().star}${chev}<b>${t('startree')}</b><small>${t('g.p1')}</small></div>
+        <div class="gflow">${I().credit}${Art().dustImg('bulwark', 0, 34)}${Art().relicImg('aegis', 34)}${chev}<b>${t('labtree')}</b><small>${t('g.p2')}</small></div>
+        <div class="gflow">${Art().towerImg('needle', 1, null, 34)}${chev}${I().lock}<small>${t('g.p3')}</small></div>
+        <div class="gflow">${HX.EFFI.xp}${Art().towerImg('pulse', 2, null, 34)}<b>Lv 5</b><small>${t('g.p4')}</small></div></div></section>
+    </div>`;
   };
 
   HX.UI = U;

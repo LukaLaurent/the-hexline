@@ -31,6 +31,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     back: s(`<path d="M5 -9 L-4 0 L5 9" stroke-width="2.8"/>`),
     help: s(`<circle r="11"/><path d="M-3.5 -3.5 A3.6 3.6 0 1 1 1 0 Q0 1 0 3.5"/><circle cx="0" cy="7.5" r="1.2" fill="currentColor"/>`),
     sound: s(`<path d="M-11 -4 H-6 L1 -10 V10 L-6 4 H-11Z"/><path d="M5 -5 A7 7 0 0 1 5 5 M8 -9 A12 12 0 0 1 8 9"/>`),
+    bell: s(`<path d="M-8 5 V-2 A8 8 0 0 1 8 -2 V5 L10 8 H-10Z"/><path d="M-3 11 A3 3 0 0 0 3 11"/>`),
+    chest: s(`<path d="M-11 -1 H11 V10 H-11Z"/><path d="M-11 -1 V-5 Q0 -12 11 -5 V-1"/><path d="M-2 -1 H2 V4 H-2Z" fill="currentColor"/>`),
+    key: s(`<circle cx="-5" cy="-5" r="5"/><path d="M-1.5 -1.5 L9 9 M5 5 L8 2 M7.5 7.5 L10 5"/>`),
     trophy: s(`<path d="M-8 -10 H8 V-2 A8 8 0 0 1 -8 -2Z M-8 -7 H-12 V-3 A4 4 0 0 0 -8 0 M8 -7 H12 V-3 A4 4 0 0 1 8 0 M0 6 V10 M-5 11 H5"/>`)
   };
   const I = HX.I;

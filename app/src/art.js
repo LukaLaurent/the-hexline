@@ -41,6 +41,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (br) { c.beginPath(); c.moveTo(21, -27); c.lineTo(27, -21); c.lineTo(21, -15); c.lineTo(15, -21); c.closePath(); fs(c, col); }
   }
   const TURRET = {
+    extractor(c, col, t) {
+      poly(c, 6, 16, Math.PI / 6); fs(c, DARK, col, 3);
+      c.save(); c.rotate(-performance.now() / 500);
+      for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); circle(c, 0, -12 - t * .6, 2.6); fs(c, col); }
+      c.restore();
+      c.save(); poly(c, 6, 7, Math.PI / 6); fs(c, col); c.beginPath(); c.arc(0, 0, 3.2, Math.PI * .3, Math.PI * 1.7); fs(c, null, DARK, 2); c.restore();
+    },
     miner(c, col, t) {
       poly(c, 6, 16, Math.PI / 6); fs(c, DARK, col, 3);
       c.save(); c.rotate(performance.now() / 300);
@@ -85,7 +92,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     base(c, col, tier, br);
     c.save();
     c.rotate(ang + Math.PI / 2);
-    if (kind === 'vault' || kind === 'miner') { c.restore(); c.save(); }
+    if (kind === 'vault' || kind === 'miner' || kind === 'extractor') { c.restore(); c.save(); }
     if (fire > 0 && kind !== 'stasis') c.translate(0, 3);
     TURRET[kind](c, col, tier, br);
     c.restore();
@@ -139,9 +146,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const col = HX.INGOTS[i].color, rc = HX.RARITY[i].color;
     if (i > 0) A.glow(c, 0, 0, 30, col, i === 2 ? .6 : .35);
     rr(c, -20, -20, 40, 40, 10); fs(c, DARK, rc, i ? 2.5 : 1.5);
-    c.beginPath(); c.moveTo(-13, 9); c.lineTo(-8, -3); c.lineTo(8, -3); c.lineTo(13, 9); c.closePath(); fs(c, col);
-    c.beginPath(); c.moveTo(-8, -3); c.lineTo(-5, -9); c.lineTo(5, -9); c.lineTo(8, -3); c.closePath(); fs(c, '#ffffff55');
-    c.beginPath(); c.moveTo(-10, 7); c.lineTo(-6, -1); fs(c, null, '#ffffff99', 1.5);
+    const P = (x, y, z) => [(x - z) * .74, (x + z) * .36 - y + 3.5];
+    const face = (pts, shade) => { c.beginPath(); pts.forEach((p, k) => { const [X, Y] = P(...p); k ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.closePath(); fs(c, col); if (shade) { c.fillStyle = shade; c.fill(); } c.strokeStyle = '#0b1226aa'; c.lineWidth = .9; c.stroke(); };
+    const bx = 14, bz = 6.5, tx = 10.5, tz = 3.8, h = 8;
+    face([[-bx, 0, bz], [bx, 0, bz], [tx, h, tz], [-tx, h, tz]], 'rgba(0,0,0,.12)');
+    face([[bx, 0, bz], [bx, 0, -bz], [tx, h, -tz], [tx, h, tz]], 'rgba(0,0,0,.38)');
+    face([[-tx, h, -tz], [tx, h, -tz], [tx, h, tz], [-tx, h, tz]], 'rgba(255,255,255,.32)');
+    c.beginPath(); { const [a1, b1] = P(-tx + 2, h, tz - 1), [a2, b2] = P(tx - 4, h, tz - 1); c.moveTo(a1, b1); c.lineTo(a2, b2); } fs(c, null, '#ffffffcc', 1.4);
+    { const [cx, cy] = P(0, h, 0); c.save(); c.translate(cx, cy); c.scale(1, .55); poly(c, 6, 3.6, Math.PI / 6); fs(c, null, '#0b122688', 1.3); c.restore(); }
     if (i === 2) { c.save(); c.translate(10, -11); c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = k % 2 ? 2.2 : 7; k ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); fs(c, '#fff6c0'); c.restore(); }
   };
   A.mineral = function (c, i) {
@@ -157,6 +169,35 @@ var HX = globalThis.HX || (globalThis.HX = {});
     rr(c, -20, -20, 40, 40, 10); fs(c, DARK, col, 2.5);
     c.beginPath(); c.moveTo(0, -14); c.lineTo(6, -2); c.lineTo(2, 13); c.lineTo(-5, 3); c.lineTo(-8, -6); c.closePath(); fs(c, '#2a0b3d', col, 2);
     c.beginPath(); c.moveTo(0, -14); c.lineTo(-1, 3); c.lineTo(2, 13); fs(c, null, col, 1.2);
+  };
+  A.key = function (c, rar) {
+    const col = HX.KEYS[rar].color;
+    if (rar) A.glow(c, 0, 0, 30, col, rar === 2 ? .6 : .35);
+    rr(c, -20, -20, 40, 40, 10); fs(c, DARK, col, rar ? 2.5 : 1.5);
+    c.save(); c.rotate(-Math.PI / 4);
+    circle(c, 0, -8, 6.5); fs(c, null, col, 3.4);
+    rr(c, -1.8, -2, 3.6, 17, 1.2); fs(c, col);
+    rr(c, 1.5, 8, 5, 3, 1); fs(c, col); rr(c, 1.5, 12, 4, 3, 1); fs(c, col);
+    c.restore();
+  };
+  A.chest = function (c, rar, open = 0) {
+    const col = HX.KEYS[rar].color;
+    A.glow(c, 0, 4, 38, col, .25 + rar * .15 + open * .4);
+    rr(c, -26, -2, 52, 28, 5); fs(c, '#141c36', col, 3);
+    rr(c, -26, 8, 52, 5, 2); fs(c, col + '55');
+    c.save(); c.translate(0, -2); c.rotate(-open * .5); c.translate(0, 2);
+    c.beginPath(); c.moveTo(-26, -2); c.lineTo(-26, -12); c.quadraticCurveTo(0, -26, 26, -12); c.lineTo(26, -2); c.closePath(); fs(c, '#1b2546', col, 3);
+    c.restore();
+    rr(c, -6, -6, 12, 14, 3); fs(c, col); circle(c, 0, 0, 2.2); fs(c, DARK);
+    if (rar === 2) for (const [x, y] of [[-20, -22], [22, -20], [0, -30]]) { c.save(); c.translate(x, y); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 1.8 : 5; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); fs(c, '#fff6c0'); c.restore(); }
+  };
+  A.gem = function (c, kind) {
+    const col = kind === 'credits' ? '#5ef0c8' : '#ffd23f';
+    A.glow(c, 0, 0, 32, col, .55);
+    rr(c, -20, -20, 40, 40, 10); fs(c, DARK, col, 2.5);
+    poly(c, 6, 15, Math.PI / 6); fs(c, col + '44', col, 2.5);
+    poly(c, 6, 8, Math.PI / 6); fs(c, col + '99');
+    c.fillStyle = '#0a0f1d'; c.font = '900 11px "Exo 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('x2', 0, 1);
   };
   const cache = {};
   A.url = function (key, size, draw, scale = 1) {
@@ -178,6 +219,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   A.ingotImg = (i, size = 36) => A.img(`i-${i}`, size, c => A.ingot(c, i), 2);
   A.mineralImg = (i, size = 36) => A.img(`m-${i}`, size, c => A.mineral(c, i), 2);
   A.voidImg = (size = 36) => A.img('v', size, c => A.voidShard(c), 2);
+  A.keyImg = (r, size = 36) => A.img(`k-${r}`, size, c => A.key(c, r), 2);
+  A.chestImg = (r, size = 72, open = 0) => A.img(`c-${r}-${open}`, size, c => A.chest(c, r, open), 1.4);
+  A.gemImg = (k, size = 36) => A.img(`g-${k}`, size, c => A.gem(c, k), 2);
 
   HX.Art = A;
 })();

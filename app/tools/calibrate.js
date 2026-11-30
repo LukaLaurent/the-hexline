@@ -12,7 +12,7 @@ function buffsFor(stars, depth, infL) {
   const order = HX.STAR_TREE.filter(n => !n.root).sort((a, b) => a.cost - b.cost || a.id.localeCompare(b.id));
   for (let pass = 0; pass < 9; pass++) for (const n of order) if (!s.star[n.id] && n.cost <= left && HX.Meta.nodeState(s, 'star', n) === 'open') { s.star[n.id] = true; left -= n.cost; }
   const cap = 260 * Math.pow(1.48, depth - 1) + 1;
-  for (const n of HX.LAB_TREE) if (!n.root && !n.inf && n.cost.credits <= cap) s.lab[n.id] = 1;
+  if (depth > 0) for (const n of HX.LAB_TREE) if (!n.root && !n.inf) { let l = 0; for (;;) { s.lab[n.id] = l; if (l >= (n.max || 1) || HX.Meta.nodeCost(s, n).credits > cap) break; l++; } if (!l) delete s.lab[n.id]; }
   if (infL) for (const n of HX.LAB_TREE) if (n.inf && n.special !== 'speedMax') s.lab[n.id] = infL;
   return HX.Meta.buffs(s);
 }

@@ -143,9 +143,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     A().poly(ctx, 6, 16 * (.5 + .5 * G.lives / G.maxLives), Math.PI / 6); A().fs(ctx, col);
     ctx.globalAlpha = .5; A().poly(ctx, 6, 40, Math.PI / 6 + t * .3); A().fs(ctx, null, col, 1.5);
     ctx.restore();
+    const side = x > HX.COLS / 2 ? -1 : 1, lx = x + side * 1.05, n = String(Math.max(0, Math.ceil(G.lives)));
+    ctx.save(); ctx.translate(lx, y); ctx.rotate(-V.cam.a); ctx.scale(1 / PX, 1 / PX);
+    const w = 34 + n.length * 13;
+    A().rr(ctx, -w / 2, -17, w, 34, 9); A().fs(ctx, '#0a0f1dee', col, 2.5);
+    ctx.save(); ctx.translate(-w / 2 + 17, 0); A().poly(ctx, 6, 9, Math.PI / 6); A().fs(ctx, null, col, 2.5); A().poly(ctx, 6, 4, Math.PI / 6); A().fs(ctx, col); ctx.restore();
+    ctx.fillStyle = col; ctx.font = '800 21px "Exo 2", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(n, -w / 2 + 31, 1);
+    ctx.restore();
   };
 
-  V.addPop = function (ev) { if (HX.save && !HX.save.opt.pops) return; if (V.pops.length > 40) V.pops.shift(); V.pops.push({ x: ev.x, y: ev.y, t: 0, k: ev.k, rar: ev.rar, relic: ev.relic, ingot: ev.ingot, mineral: ev.mineral, void: ev.void, txt: ev.txt, col: ev.col }); };
+  V.addPop = function (ev) { if (HX.save && !HX.save.opt.pops && ev.key === undefined) return; if (V.pops.length > 40) V.pops.shift(); V.pops.push({ x: ev.x, y: ev.y, t: 0, k: ev.k, rar: ev.rar, relic: ev.relic, ingot: ev.ingot, mineral: ev.mineral, void: ev.void, key: ev.key, txt: ev.txt, col: ev.col }); };
 
   V.draw = function (G, dt) {
     if (!ctx) return;
@@ -182,6 +189,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const sc = (e.child && (e.k === 'splitter' || e.boss) ? .75 : 1) * (e.boss ? 1.1 : 1.25) / PX;
       ctx.scale(sc, sc);
       if (e.phaseT > 0) ctx.globalAlpha = .35;
+      if (e.en) { A().glow(ctx, 0, 0, A().enemySize(e.k) + 26, '#ffd23f', .55 + .25 * Math.sin(now * 8)); ctx.save(); ctx.rotate(now * 2); ctx.setLineDash([5, 5]); A().circle(ctx, 0, 0, A().enemySize(e.k) + 9); A().fs(ctx, null, '#ffd23f', 2.5); ctx.restore(); }
       if (e.slowT > 0) { ctx.save(); ctx.globalAlpha *= .7; A().circle(ctx, 0, 0, A().enemySize(e.k) + 6); A().fs(ctx, null, '#a78bff', 2.5); ctx.restore(); }
       if (e.haltT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 8); A().fs(ctx, 'rgba(160,220,255,.25)', '#bfe8ff', 2); }
       A().enemy(ctx, e.k, { ang: e.ang, child: e.child, shield: e.shieldMax ? e.shield / e.shieldMax : undefined, hit: e.hitT });
@@ -222,7 +230,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const [x, y] = V.toScreen(p.x, p.y), sz = Math.max(18, Math.min(34, V.cam.s * .45));
       ctx.globalAlpha = Math.min(1, (1.1 - p.t) * 3);
       if (p.txt) { ctx.font = '800 16px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = p.col || '#fff'; ctx.fillText(p.txt, x, y - 14 - p.t * 30); ctx.globalAlpha = 1; continue; }
-      const img = p.void ? imgOf('v', () => HX.Art.url('v', 64, cc => HX.Art.voidShard(cc), 2)) : p.mineral !== undefined ? imgOf('m-' + p.mineral, () => HX.Art.url('m-' + p.mineral, 64, cc => HX.Art.mineral(cc, p.mineral), 2)) : p.ingot !== undefined ? imgOf('i-' + p.ingot, () => HX.Art.url('i-' + p.ingot, 64, cc => HX.Art.ingot(cc, p.ingot), 2)) : p.relic ? imgOf('r-' + p.relic, () => HX.Art.url('r-' + p.relic, 64, cc => HX.Art.relic(cc, p.relic), 2)) : imgOf(`d-${p.k}-${p.rar}`, () => HX.Art.url(`d-${p.k}-${p.rar}`, 64, cc => HX.Art.dust(cc, p.k, p.rar), 2));
+      const img = p.key !== undefined ? imgOf('k-' + p.key, () => HX.Art.url('k-' + p.key, 64, cc => HX.Art.key(cc, p.key), 2)) : p.void ? imgOf('v', () => HX.Art.url('v', 64, cc => HX.Art.voidShard(cc), 2)) : p.mineral !== undefined ? imgOf('m-' + p.mineral, () => HX.Art.url('m-' + p.mineral, 64, cc => HX.Art.mineral(cc, p.mineral), 2)) : p.ingot !== undefined ? imgOf('i-' + p.ingot, () => HX.Art.url('i-' + p.ingot, 64, cc => HX.Art.ingot(cc, p.ingot), 2)) : p.relic ? imgOf('r-' + p.relic, () => HX.Art.url('r-' + p.relic, 64, cc => HX.Art.relic(cc, p.relic), 2)) : imgOf(`d-${p.k}-${p.rar}`, () => HX.Art.url(`d-${p.k}-${p.rar}`, 64, cc => HX.Art.dust(cc, p.k, p.rar), 2));
       ctx.globalAlpha = Math.min(1, (1.1 - p.t) * 3);
       if (img.complete) ctx.drawImage(img, x - sz / 2, y - sz / 2 - p.t * 30, sz, sz);
       ctx.globalAlpha = 1;

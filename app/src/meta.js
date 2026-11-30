@@ -11,7 +11,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const RK = ['c', 'r', 'v'];
 
   M.OPT = { glow: true, pops: true, effects: 'full', res: 1, fps: 60, hp: 'hurt', motion: true, autoCall: false, keepSpeed: true, bg: true };
-  M.fresh = () => ({ v: 4, lang: null, sound: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1 });
+  M.fresh = () => ({ v: 5, lang: null, sound: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '' });
   M.load = function () {
     let s = null;
     try { s = JSON.parse(store.get(KEY)); } catch (e) { s = null; }
@@ -29,7 +29,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const sids = new Set(HX.STAR_TREE.map(n => n.id));
     for (const id in s.star) if (!sids.has(id)) delete s.star[id];
     if (s.v < 4) s.opt.keepSpeed = true;
-    s.v = 4;
+    if (s.v < 5) for (const k of HX.ATTACK_KINDS) s.usage[k] = Math.max(s.usage[k] || 0, Math.round((s.stats.kills || 0) * .2));
+    while (s.keys.length < 3) s.keys.push(0);
+    s.gems = Object.assign({ credits: 0, loot: 0 }, s.gems);
+    s.v = 5;
     return s;
   };
   M.save = s => store.set(KEY, JSON.stringify(s));
@@ -59,7 +62,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.modsOpen = (s, id) => M.rec(s, id).stars === 3;
 
   M.lvl = (s, n) => n.root ? 1 : (s.lab[n.id] === true ? 1 : (s.lab[n.id] || 0));
-  M.labCap = n => typeof n.inf === 'number' ? n.inf : n.inf ? Infinity : 1;
+  M.labCap = n => typeof n.inf === 'number' ? n.inf : n.inf ? Infinity : (n.max || 1);
+  M.effMul = (n, l) => !l ? 0 : n.inf ? l : 1 + HX.LVL_STEP * (l - 1);
+  M.gate = (s, n) => { if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
 
   M.buffs = function (s) {
     const B = HX.Engine.defaultBuffs();
@@ -68,7 +73,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       else if (t in B) B[t] += v;
     };
     for (const n of HX.STAR_TREE) if (s.star[n.id]) for (const [t, k, v] of n.eff) add(t, k, v);
-    for (const n of HX.LAB_TREE) { const l = M.lvl(s, n); if (l && !n.root) for (const [t, k, v] of n.eff) add(t, k, v * l); }
+    for (const n of HX.LAB_TREE) { const l = M.lvl(s, n); if (l && !n.root) for (const [t, k, v] of n.eff) add(t, k, v * M.effMul(n, l)); }
     B.abilCd = Math.max(.35, B.abilCd);
     for (const k of HX.TOWER_KINDS) B.cost[k] = Math.max(.4, B.cost[k]);
     B.slow = Math.min(.2, B.slow);
@@ -90,13 +95,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const p = HX.LAB_TREE.find(o => o.id === n.parent);
     if (!(p.root || M.lvl(s, p) >= 1)) return 'locked';
     const l = M.lvl(s, n);
+    if (!l && M.gate(s, n)) return 'gated';
     if (l >= M.labCap(n)) return 'owned';
     return l >= 1 ? 'owned open' : 'open';
   };
 
   M.nodeCost = function (s, n) {
     const L = M.lvl(s, n);
-    if (!n.inf || L === 0) return n.cost;
+    if (L === 0) return n.cost;
+    if (!n.inf) {
+      const f = Math.pow(1.6, L), g = 1 + L * .6;
+      return { credits: Math.round(n.cost.credits * f / 10) * 10, dust: n.cost.dust.map(([k, r, q]) => [k, r, Math.ceil(q * g)]), ingot: n.cost.ingot.map(([k, q]) => [k, Math.ceil(q * g)]), mineral: n.cost.mineral.map(([k, q]) => [k, Math.ceil(q * g)]), relic: n.cost.relic, void: 0 };
+    }
     const f = Math.pow(1.32, L), g = 1 + L * .35;
     const c = {
       credits: Math.round(n.cost.credits * f / 10) * 10,
@@ -111,6 +121,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.missing = function (s, tree, n) {
     if (tree === 'star') return M.freeStars(s) >= n.cost ? [] : [['star', n.cost - M.freeStars(s)]];
     const c = M.nodeCost(s, n), out = [];
+    if (M.gate(s, n)) out.push(['usage']);
     if (s.credits < c.credits) out.push(['credits']);
     for (const [k, r, q] of c.dust) if ((s.dust[k] || [0, 0, 0])[RK.indexOf(r)] < q) out.push(['dust', k]);
     for (const [k, q] of c.ingot || []) if (s.ingot[HX.INGOT_KEYS.indexOf(k)] < q) out.push(['ingot', k]);
@@ -145,6 +156,100 @@ var HX = globalThis.HX || (globalThis.HX = {});
     bonus += HX.threatCredits(mods.threat || 0) - 1;
     return (1 + bonus * B.modMult) * B.credits;
   };
+  M.lootMult = function (s, mods) {
+    const B = M.buffs(s);
+    let ml = 0;
+    for (const k in mods) if (mods[k] && HX.MODS[k]) ml += HX.MODS[k].loot || 0;
+    return B.drop * HX.threatDrop(mods.threat || 0) * (1 + ml * B.modMult);
+  };
+  M.addLoot = function (s, loot) {
+    for (const k in loot.dust) { const bag = s.dust[k] || (s.dust[k] = [0, 0, 0]); loot.dust[k].forEach((q, i) => bag[i] += q); }
+    for (const b in loot.relics) s.relics[b] = (s.relics[b] || 0) + loot.relics[b];
+    loot.ingot.forEach((q, i) => s.ingot[i] += q);
+    loot.mineral.forEach((q, i) => s.mineral[i] += q);
+    s.void += loot.void || 0;
+  };
+  M.useGem = function (s, kind, r) {
+    if (!s.gems[kind] || r.used[kind]) return false;
+    s.gems[kind]--; r.used[kind] = true;
+    if (kind === 'credits') s.credits += r.credits; else M.addLoot(s, r.loot);
+    M.save(s);
+    return true;
+  };
+  M.topSector = s => Math.max(1, ...HX.LEVELS.map((L, i) => !L.tutorial && M.unlocked(s, i) ? L.sector : 1));
+  M.openChest = function (s, rar) {
+    if (!s.keys[rar]) return null;
+    s.keys[rar]--;
+    const sec = M.topSector(s), rw = HX.SECTORS[sec].reward, R = Math.random, pick = a => a[Math.floor(R() * a.length)], out = [];
+    const kinds = [...new Set(HX.LEVELS.filter((L, i) => !L.tutorial && L.sector <= sec && M.unlocked(s, i)).map(L => L.main))];
+    const add = (type, key, q, tier) => { q = Math.max(1, Math.round(q)); if (type === 'ingot' || type === 'mineral') tier = key; out.push({ type, key, q, tier });
+      if (type === 'dust') { const bag = s.dust[key] || (s.dust[key] = [0, 0, 0]); bag[tier] += q; }
+      else if (type === 'ingot') s.ingot[key] += q; else if (type === 'mineral') s.mineral[key] += q;
+      else if (type === 'relic') s.relics[key] = (s.relics[key] || 0) + q; else if (type === 'credits') s.credits += q;
+      else if (type === 'gem') s.gems[key] += q; else if (type === 'void') s.void += q; };
+    const mi = () => Math.floor(R() * sec), boss = () => pick(kinds.map(k => HX.LEVELS.find(L => L.main === k && !L.tutorial).boss));
+    if (rar === 0) {
+      add('dust', pick(kinds), (15 + R() * 20) * (1 + .3 * sec), 0);
+      add('ingot', 0, 2 + R() * 4 + sec, 0);
+      add('credits', null, 100 * rw * (1 + R()));
+      if (R() < .06) add('gem', R() < .5 ? 'credits' : 'loot', 1);
+    } else if (rar === 1) {
+      add('dust', pick(kinds), 2 + R() * 3, 1);
+      add('ingot', 1, 1 + R() * 2, 1);
+      add('mineral', mi(), 2 + R() * 3);
+      add('credits', null, 400 * rw * (1 + R()));
+      if (R() < .15) add('relic', boss(), 1);
+      if (R() < .25) add('gem', R() < .5 ? 'credits' : 'loot', 1);
+    } else {
+      add('dust', pick(kinds), 1, 2);
+      add('ingot', 2, 1, 2);
+      add('relic', boss(), 1 + (R() < .4 ? 1 : 0));
+      add('mineral', mi(), 6 + R() * 5);
+      add('credits', null, 1500 * rw * (1 + R()));
+      add('gem', R() < .5 ? 'credits' : 'loot', 1);
+      if (M.voidOpen(s)) add('void', null, 1 + (R() < .5 ? 1 : 0));
+    }
+    M.save(s);
+    return out;
+  };
+  M.craftCost = function (type, tier) {
+    if (type === 'dust' || type === 'ingot') { const c = HX.CRAFT[type][tier]; return c ? { q: c[0], cr: c[1] } : null; }
+    if (type === 'mineral') return tier < 4 ? { q: HX.CRAFT.mineral, cr: HX.CRAFT.mineralCr * (tier + 1) } : null;
+    return null;
+  };
+  M.have = function (s, type, key, tier) {
+    if (type === 'dust') return (s.dust[key] || [0, 0, 0])[tier];
+    if (type === 'ingot') return s.ingot[tier];
+    if (type === 'mineral') return s.mineral[tier];
+    if (type === 'relic') return s.relics[key] || 0;
+    if (type === 'void') return s.void;
+    return 0;
+  };
+  const addTo = function (s, type, key, tier, q) {
+    if (type === 'dust') { const bag = s.dust[key] || (s.dust[key] = [0, 0, 0]); bag[tier] += q; }
+    else if (type === 'ingot') s.ingot[tier] += q;
+    else if (type === 'mineral') s.mineral[tier] += q;
+    else if (type === 'relic') s.relics[key] = (s.relics[key] || 0) + q;
+    else if (type === 'void') s.void += q;
+  };
+  M.craft = function (s, type, key, tier, times = 1) {
+    const c = M.craftCost(type, tier);
+    if (!c) return 0;
+    let n = 0;
+    while (n < times && M.have(s, type, key, tier) >= c.q && s.credits >= c.cr) { addTo(s, type, key, tier, -c.q); addTo(s, type, key, tier + 1, 1); s.credits -= c.cr; n++; }
+    if (n) M.save(s);
+    return n;
+  };
+  M.sellPrice = (type, key, tier) => type === 'relic' ? HX.SELL.relic : type === 'void' ? HX.SELL.void : HX.SELL[type][tier];
+  M.sell = function (s, type, key, tier, q) {
+    q = Math.min(q, M.have(s, type, key, tier));
+    if (q <= 0) return 0;
+    addTo(s, type, key, tier, -q);
+    const cr = q * M.sellPrice(type, key, tier);
+    s.credits += cr;
+    M.save(s);
+    return cr;
+  };
 
   M.finish = function (s, G) {
     const L = G.def, rec = s.levels[L.id] || (s.levels[L.id] = { obj: [false, false, false], stars: 0, best: 0, endless: 0 });
@@ -166,16 +271,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (win && !G.endless) base += 150 * newStars * secF + (first ? 250 * secF : 0);
     const credits = Math.round((base * M.creditMult(s, G.mods) + G.vaultCredits * M.buffs(s).credits) * G.boost.credits);
     s.credits += credits;
-    for (const k in G.loot.dust) { const bag = s.dust[k] || (s.dust[k] = [0, 0, 0]); G.loot.dust[k].forEach((q, i) => bag[i] += q); }
-    for (const b in G.loot.relics) s.relics[b] = (s.relics[b] || 0) + G.loot.relics[b];
-    G.loot.ingot.forEach((q, i) => s.ingot[i] += q);
-    G.loot.mineral.forEach((q, i) => s.mineral[i] += q);
-    s.void += G.loot.void;
+    M.addLoot(s, G.loot);
+    G.loot.keys.forEach((q, i) => s.keys[i] += q);
+    for (const k in G.usage) s.usage[k] = (s.usage[k] || 0) + G.usage[k];
     s.stats.kills += G.kills;
     s.stats.runs++;
     if (win) s.stats.wins++;
     M.save(s);
-    return { win, obj, stars: rec.stars, newStars, waves, credits, first, vault: Math.round(G.vaultCredits), loot: G.loot };
+    return { win, obj, stars: rec.stars, newStars, waves, credits, first, vault: Math.round(G.vaultCredits), loot: G.loot, used: {} };
   };
 
   HX.Meta = M;

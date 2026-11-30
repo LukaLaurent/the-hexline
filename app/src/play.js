@@ -90,6 +90,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     if (G.over && P.finished !== G) { if (HX.Onboard.active) HX.Onboard.end(); P.finish(); }
     V().draw(G, P.paused ? 0 : dt);
+    if (P.popTile) P.placePop();
     HX.Onboard.tick();
     P.uiT -= dt;
     if (P.uiT <= 0) { P.uiT = .12; P.refresh(); }
@@ -102,11 +103,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
         V().addPop(ev);
         const r = ev.ingot !== undefined ? ev.ingot : ev.rar !== undefined ? ev.rar : ev.mineral !== undefined ? 1 : 2;
         HX.Sound.play(ev.relic ? 'relic' : 'drop' + r, r ? .05 : .08);
+        if (ev.key !== undefined) { P.toast(t('keygot', { k: t('key.' + ev.key) })); HX.Sound.play('relic'); continue; }
         if (ev.void) P.toast(t('void') + '!');
         else if (r === 2 && ev.rar !== undefined) P.toast(HX.dustName(ev.k, 2) + '!');
         else if (r === 2 && ev.ingot !== undefined) P.toast(t('ing.' + HX.INGOT_KEYS[2]) + '!');
       }
       else if (ev.type === 'vault' || ev.type === 'credit') V().addPop({ x: ev.x, y: ev.y, txt: '+' + ev.n, col: '#5ef0c8' });
+      else if (ev.type === 'energy') { P.toast(t('energized')); HX.Sound.play('relic', .12); }
       else if (ev.type === 'lvl') { V().addPop({ x: ev.x, y: ev.y, txt: 'LV ' + ev.n, col: '#ffd23f' }); HX.Sound.play('upgrade', .3); }
       else if (ev.type === 'boss') { P.banner(t('b.' + ev.k), t('bd.' + ev.k)); HX.Sound.play('boss'); }
       else if (ev.type === 'leak') { HX.Sound.play('leak', .15); const c = $('hLives'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
@@ -159,7 +162,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const hv = $('hHarvest');
     hv.classList.toggle('hidden', G.harvestT <= 0);
     if (G.harvestT > 0) hv.querySelector('b').textContent = `x2 ${Math.ceil(G.harvestT)}s`;
-    const rc = (G.runCredits + G.vaultCredits) * HX.SECTORS[G.def.sector].reward;
+    const rc = G.runCredits * HX.SECTORS[G.def.sector].reward + G.vaultCredits;
     $('hVault').classList.toggle('hidden', rc < 1);
     if (rc >= 1) $('hVault').querySelector('b').textContent = '+' + HX.fmt(rc);
     $('bSpeed').querySelector('b').textContent = 'x' + P.speed;
@@ -217,6 +220,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.popTile = [c, r];
     V().sel = [c, r];
     P.popKind = null;
+    if (E().atLimit(P.G)) { P.toast(t('limitmsg', { n: HX.LIMIT_TOWERS })); return; }
     const pop = $('pop'), kinds = HX.TOWER_KINDS.filter(k => E().allowed(P.G, k) && !(k === 'vault' && P.G.def.tutorial) && E().canPlace(P.G, k, c, r));
     pop.innerHTML = kinds.map(k => `<button data-k="${k}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('') + `<div class="pophint" id="popHint"></div>`;
     pop.querySelectorAll('button').forEach(b => {
@@ -270,12 +274,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const s = E().stat(G, tw), T = HX.TOWERS[tw.kind];
     V().preview = s.range ? { x: tw.x, y: tw.y, r: s.range, col: T.color } : null;
     const brs = Object.keys(T.br);
-    const ups = !E().canUpgrade(tw) ? [] : tw.tier < 3 ? [[null, E().upgradeCost(G, tw, null)]] : brs.map(b => [b, E().upgradeCost(G, tw, b)]);
+    const ups = !E().canUpgrade(tw, G) ? [] : tw.tier < 3 ? [[null, E().upgradeCost(G, tw, null)]] : brs.map(b => [b, E().upgradeCost(G, tw, b)]);
     const sig = [tw.tier, tw.br, tw.target, ...ups.map(u => G.coins >= u[1]), HX.lang, Math.round(tw.earned), tw.lvl].join('|');
     const el = $('tpanel');
     if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k && T.eco !== true) k.textContent = `${tw.kills} ${t('kills')}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
     P.panelSig = sig;
-    const statRow = T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
+    const statRow = tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
     if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);
     if (s.crit) statRow.push([t('st.crit'), Math.round(s.crit * 100) + '%']);
     const name = tw.br ? t('br.' + tw.br) : t('t.' + tw.kind);
@@ -283,7 +287,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const maxL = E().maxLvl(G, tw);
     el.innerHTML = `
       <div class="tp-lvl"><b>${t('lvlS', { n: tw.lvl })}</b><small>/ ${maxL}</small><span class="xpb"><i style="width:${xpPct(tw)}%"></i></span></div>
-      <div class="tp-head">${Art().towerImg(tw.kind, tw.tier, tw.br, 52)}<div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) : T.eco ? t('td.' + tw.kind) : t('tierN', { n: tw.tier })}</small><small class="kills">${T.miner ? t('mined', { n: tw.earned }) : T.eco ? t('earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
+      <div class="tp-head">${Art().towerImg(tw.kind, tw.tier, tw.br, 52)}<div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) : T.eco ? t('td.' + tw.kind) : t('tierN', { n: tw.tier })}</small><small class="kills">${tw.kind === 'miner' ? t('mined', { n: tw.earned }) : T.eco ? t('earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
       <div class="tp-stats">${statRow.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
       ${showTarget ? `<div class="tp-target">${['first', 'last', 'strong', 'weak', 'close'].map(m => `<button data-t="${m}" class="${tw.target === m ? 'on' : ''}">${t('tg.' + m)}</button>`).join('')}</div>` : ''}
       <div class="tp-up">${ups.length === 0 ? `<div class="maxed">${t('maxed')}</div>` : ups.map(([b, cost]) => `<button class="up ${G.coins < cost ? 'poor' : ''}" data-b="${b || ''}">${b ? Art().towerImg(tw.kind, 3, b, 38) : ''}<span><b>${b ? t('br.' + b) : t('upgrade')}</b><small>${b ? t('brd.' + b) : t('tierN', { n: tw.tier + 1 })}</small></span><em>${I().coin}${HX.fmt(cost)}</em></button>`).join('')}</div>
@@ -330,6 +334,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   function lootHtml(loot) {
     const items = [];
+    (loot.keys || []).forEach((q, i) => { if (q) items.push(`<div class="lt k" title="${t('key.' + i)}">${Art().keyImg(i, 40)}<b>x${q}</b></div>`); });
     if (loot.void) items.push(`<div class="lt v" title="${t('void')}">${Art().voidImg(40)}<b>x${loot.void}</b></div>`);
     for (const b in loot.relics) items.push(`<div class="lt e" title="${t('r.' + b)}">${Art().relicImg(b, 40)}<b>x${loot.relics[b]}</b></div>`);
     (loot.mineral || []).forEach((q, i) => { if (q) items.push(`<div class="lt m" title="${t('m.' + HX.MINERAL_KEYS[i])}">${Art().mineralImg(i, 40)}<b>x${q}</b></div>`); });
@@ -379,9 +384,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}</div></div>
       <div class="cl-r"><h4>${t('loot')} <small>${t('kept')}</small></h4>${lootHtml(r.loot)}
+      ${G.def.tutorial ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     ov.classList.remove('hidden');
     $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = () => { if (!HX.Meta.useGem(HX.save, k, r)) return; HX.Sound.play('relic'); b.disabled = true; b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(x => { x.textContent = 'x' + (+x.textContent.slice(1) * (x.closest('.k') ? 1 : 2)); }); }; });
     $('rCont').onclick = () => P.exit();
   };
   P.exit = function () {
