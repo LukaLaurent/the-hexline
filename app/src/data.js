@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.4.0';
+HX.VERSION = '0.4.1';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -27,8 +27,8 @@ HX.TOWERS = {
   },
   needle: {
     cost: 150, color: '#ff4fa3', air: true, up: [130, 220],
-    tiers: [{ dmg: 70, rate: .5, range: 3.5, crit: .1 }, { dmg: 122, rate: .55, range: 3.8, crit: .12 }, { dmg: 205, rate: .6, range: 4.1, crit: .15 }],
-    br: { spike: { cost: 430, dmg: 310, rate: .62, range: 4.4, crit: .15, pierce: true }, hunter: { cost: 430, dmg: 360, rate: .6, range: 4.7, crit: .35, mark: .25 } }
+    tiers: [{ dmg: 70, rate: .5, range: 4.6, crit: .1 }, { dmg: 122, rate: .55, range: 5, crit: .12 }, { dmg: 205, rate: .6, range: 5.4, crit: .15 }],
+    br: { spike: { cost: 430, dmg: 310, rate: .62, range: 5.8, crit: .15, pierce: true }, hunter: { cost: 430, dmg: 360, rate: .6, range: 6.2, crit: .35, mark: .25 } }
   },
   vault: {
     cost: 450, color: '#5ef0c8', air: false, up: [500, 900], growth: 1.7, eco: true,

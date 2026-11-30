@@ -403,15 +403,15 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .hud.tl { flex-direction: column; align-items: flex-start; }
 .hud.tl .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .objs { display: flex; flex-direction: column; gap: 3px; padding: 6px 9px; border-radius: 8px; background: rgba(15,23,48,.78); border: 1px solid var(--line); font-size: 12px; font-weight: 600; max-width: 240px; }
-.objs .ob { display: flex; align-items: center; gap: 6px; color: var(--mute); }
-.objs .ob i { display: inline-flex; color: #3d4a72; }
-.objs .ob i .si { width: 14px; height: 14px; }
-.objs .ob span { flex: 1; }
-.objs .ob em { font-style: normal; color: var(--mute); }
-.objs .ob.had, .objs .ob.ok { color: var(--ink); }
-.objs .ob.had i, .objs .ob.ok i { color: var(--gold); }
-.objs .ob.fail { color: #8a5060; text-decoration: line-through; }
-.objs .ob.fail i { color: var(--red); }
+.objs .objr { display: flex; align-items: center; gap: 6px; color: var(--mute); }
+.objs .objr i { display: inline-flex; color: #3d4a72; }
+.objs .objr i .si { width: 14px; height: 14px; }
+.objs .objr span { flex: 1; }
+.objs .objr em { font-style: normal; color: var(--mute); }
+.objs .objr.had, .objs .objr.ok { color: var(--ink); }
+.objs .objr.had i, .objs .objr.ok i { color: var(--gold); }
+.objs .objr.fail { color: #8a5060; text-decoration: line-through; }
+.objs .objr.fail i { color: var(--red); }
 .abhint { position: absolute; left: 0; bottom: calc(100% + 10px); width: 230px; padding: 10px 12px; border-radius: 8px; background: rgba(12,19,40,.96); border: 1px solid var(--line2); display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
 .abhint b.barrage { color: var(--orange); } .abhint b.halt { color: var(--violet); } .abhint b.harvest { color: var(--gold); }
 .abhint span { font-size: 13px; line-height: 1.35; }
@@ -477,3 +477,6 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .cl span:empty { display: none; }
 .cl > .ic + span:has(small:only-child) { flex: 1; }
 .cl { justify-content: space-between; }
+
+.pop .pophint { width: 0; min-width: 100%; height: 32px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 16px; }
+.pop button { flex: none; }

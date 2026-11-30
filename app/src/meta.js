@@ -10,8 +10,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   const RK = ['c', 'r', 'v'];
 
-  M.OPT = { glow: true, pops: true, effects: 'full', res: 1, fps: 60, hp: 'hurt', motion: true, autoCall: false, keepSpeed: false, bg: true };
-  M.fresh = () => ({ v: 3, lang: null, sound: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1 });
+  M.OPT = { glow: true, pops: true, effects: 'full', res: 1, fps: 60, hp: 'hurt', motion: true, autoCall: false, keepSpeed: true, bg: true };
+  M.fresh = () => ({ v: 4, lang: null, sound: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1 });
   M.load = function () {
     let s = null;
     try { s = JSON.parse(store.get(KEY)); } catch (e) { s = null; }
@@ -28,7 +28,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const id in s.lab) if (s.lab[id] === true) s.lab[id] = 1;
     const sids = new Set(HX.STAR_TREE.map(n => n.id));
     for (const id in s.star) if (!sids.has(id)) delete s.star[id];
-    s.v = 3;
+    if (s.v < 4) s.opt.keepSpeed = true;
+    s.v = 4;
     return s;
   };
   M.save = s => store.set(KEY, JSON.stringify(s));

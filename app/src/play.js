@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="hud tl"><div class="chips"><div class="chip" id="hLives">${I().core}<b></b></div><div class="chip" id="hCoins">${I().coin}<b></b></div><div class="chip" id="hWave">${I().wave}<b></b></div><div class="chip gold hidden" id="hHarvest">${I().harvest}<b></b></div><div class="chip cr hidden" id="hVault">${I().credit}<b></b></div></div><div class="objs hidden" id="hObj"></div></div>
       <div class="hud tr"><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
       <div class="hud bl">${ABS.map(k => `<button class="ab ${k}" data-ab="${k}">${I()[k]}<i></i><span></span></button>`).join('')}<div class="abhint hidden" id="abHint"></div></div>
-      <div class="hud br"><button class="rb" id="bFit" title="Fit">${I().fit}</button><button class="next" id="bNext"><b></b><small></small></button></div>
+      <div class="hud br"><button class="next" id="bNext"><b></b><small></small></button></div>
       <div class="pop hidden" id="pop"></div>
       <div class="tpanel hidden" id="tpanel"></div>
       <div class="banner hidden" id="banner"></div>
@@ -23,7 +23,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
     V().init($('cv'));
     V().onTap = P.tap;
     V().onDouble = () => P.closeAll();
-    $('bFit').onclick = () => { V().fit(); HX.Sound.play('ui'); };
     $('bSpeed').onclick = () => P.cycleSpeed();
     $('bPause').onclick = () => P.pause();
     $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; const b = E().callNext(P.G); if (b) P.toast(`+${b}`); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
@@ -145,7 +144,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const sig = st.join() + prog.join() + HX.lang;
     if (sig === P.objSig) return;
     P.objSig = sig;
-    el.innerHTML = txt.map((x, i) => `<div class="ob ${st[i]} ${rec.obj[i] ? 'had' : ''}"><i>${rec.obj[i] || st[i] === 'ok' ? I().star : st[i] === 'fail' ? I().close : I().starO}</i><span>${x}</span>${prog[i] ? `<em>${prog[i]}</em>` : ''}</div>`).join('');
+    el.innerHTML = txt.map((x, i) => `<div class="objr ${st[i]} ${rec.obj[i] ? 'had' : ''}"><i>${rec.obj[i] || st[i] === 'ok' ? I().star : st[i] === 'fail' ? I().close : I().starO}</i><span>${x}</span>${prog[i] ? `<em>${prog[i]}</em>` : ''}</div>`).join('');
     el.classList.remove('hidden');
   };
 
