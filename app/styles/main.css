@@ -293,7 +293,7 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 
 .tpanel { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(82px + var(--sab)); width: min(440px, calc(100% - 20px)); padding: 12px 14px; border-radius: 12px; background: rgba(12,19,40,.96); border: 1px solid var(--line2); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 @media (orientation: landscape) {
-  .tpanel { left: auto; right: calc(8px + var(--sar)); transform: none; top: 8px; bottom: auto; max-height: calc(100% - 16px); width: 330px; overflow: auto; z-index: 7; }
+  .tpanel { left: auto; right: calc(8px + var(--sar)); transform: none; top: calc(60px + var(--sat)); bottom: auto; max-height: calc(100% - 68px - var(--sat)); width: 330px; overflow: auto; z-index: 7; }
   .hud.bl { flex-direction: column; }
 }
 @media (orientation: landscape) and (max-height: 430px) {
@@ -615,3 +615,7 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .gmod em .si { width: 14px; height: 14px; }
 .btn.ghost:disabled { opacity: .4; cursor: default; filter: saturate(.4); }
 .mod em span { flex-direction: row; flex: none; }
+.mpick { display: flex; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
+.mpick button { padding: 6px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); }
+.mpick button.on { border-color: var(--cyan); box-shadow: 0 0 10px #35e0ff55; }
+.tree-tools .jump { padding: 6px 10px; } .tree-tools .jump .si { width: 20px; height: 20px; }

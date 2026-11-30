@@ -53,6 +53,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('tip').classList.add('hidden');
     document.querySelectorAll('.ab').forEach(b => b.classList.toggle('off', !!P.opt.mods.silence));
     P.objSig = '';
+    HX.Sound.mood('game');
     P.refresh(true);
     P.last = performance.now();
     if (!P.raf) P.raf = requestAnimationFrame(P.frame);
@@ -111,9 +112,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
       else if (ev.type === 'vault' || ev.type === 'credit') V().addPop({ x: ev.x, y: ev.y, txt: '+' + ev.n, col: '#5ef0c8' });
       else if (ev.type === 'energy') { P.toast(t('energized')); HX.Sound.play('relic', .12); }
       else if (ev.type === 'lvl') { V().addPop({ x: ev.x, y: ev.y, txt: 'LV ' + ev.n, col: '#ffd23f' }); HX.Sound.play('upgrade', .3); }
-      else if (ev.type === 'boss') { P.banner(t('b.' + ev.k), t('bd.' + ev.k)); HX.Sound.play('boss'); }
+      else if (ev.type === 'boss') { P.banner(t('b.' + ev.k), t('bd.' + ev.k)); HX.Sound.play('boss'); HX.Sound.mood('boss'); }
       else if (ev.type === 'leak') { HX.Sound.play('leak', .15); const c = $('hLives'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
-      else if (ev.type === 'wave') { HX.Sound.play('wave'); P.checkTips(ev.w); }
+      else if (ev.type === 'wave') { HX.Sound.play('wave'); if (ev.w % 10 !== 0) HX.Sound.mood('game'); P.checkTips(ev.w); }
       else if (ev.type === 'boom') HX.Sound.play('boom', .09);
       else if (ev.type === 'shot') HX.Sound.play('needle', .07);
       else if (ev.type === 'build' || ev.type === 'upgrade' || ev.type === 'sell') HX.Sound.play(ev.type);
@@ -321,6 +322,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = msg;
+    el.style.top = `calc(26% + ${document.querySelectorAll('.toast').length * 48}px)`;
     $('game').appendChild(el);
     setTimeout(() => el.remove(), 1600);
   };
@@ -374,7 +376,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const r = HX.Meta.finish(HX.save, G);
     HX.Sound.play(r.win ? 'win' : 'lose');
     const ov = $('ov');
-    const title = G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
+    const title = G.quit ? t('quitT') : G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
     const rec = HX.Meta.rec(HX.save, G.def.id);
     const objs = G.def.tutorial || G.endless ? '' : `<div class="robj">${[t('obj.0', { n: G.maxW }), t('obj.1'), t('obj.2', { n: G.bossTotal })].map((x, i) => `<div class="${r.obj[i] ? 'ok' : rec.obj[i] ? 'had' : ''}"><i>${r.obj[i] || rec.obj[i] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`;
     ov.innerHTML = `<div class="card result split ${r.win ? 'win' : 'lose'}">
@@ -384,7 +386,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}</div></div>
       <div class="cl-r"><h4>${t('loot')} <small>${t('kept')}</small></h4>${lootHtml(r.loot)}
-      ${G.def.tutorial ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
+      ${G.def.tutorial || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     ov.classList.remove('hidden');
     $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };

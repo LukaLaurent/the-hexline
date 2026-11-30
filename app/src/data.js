@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.6.0';
+HX.VERSION = '0.6.1';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -96,10 +96,10 @@ HX.CALIBRATED = {"2-1": 5.07, "2-2": 7.01, "2-3": 8.49, "2-4": 12.59, "2-5": 14.
 HX.SECTORS = [
   { id: 'T', tutorial: true, mul: .6, reward: .5 },
   { id: 'S1', mul: 1, reward: 1 },
-  { id: 'S2', mul: 1, reward: 1.8 },
-  { id: 'S3', mul: 1, reward: 3 },
-  { id: 'S4', mul: 1, reward: 5 },
-  { id: 'S5', mul: 1, reward: 8 }
+  { id: 'S2', mul: 1, reward: 1.5 },
+  { id: 'S3', mul: 1, reward: 2.1 },
+  { id: 'S4', mul: 1, reward: 2.8 },
+  { id: 'S5', mul: 1, reward: 3.6 }
 ];
 
 (function () {
@@ -170,6 +170,7 @@ HX.SECTORS = [
     });
   }
   for (const L of levels) if (HX.CALIBRATED && HX.CALIBRATED[L.id]) L.diff = HX.CALIBRATED[L.id];
+  { let prev = 0; for (const L of levels) { if (L.tutorial) continue; if (prev) L.diff = Math.min(L.diff, prev * 1.35); prev = L.diff; } }
   for (const L of levels) {
     if (L.tutorial) continue;
     const n = +L.id.split('-')[1];
@@ -199,9 +200,10 @@ HX.LIMIT_TOWERS = 8;
 HX.LVL_STEP = .4;
 HX.ENERGY = { chance: .35, from: 3, hp: 2.5, rare: .17, epic: .03 };
 HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key: 'v', color: '#ffd23f' }];
-HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 6, mineralCr: 250 };
+HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '0.6.1', items: ['news.610a', 'news.610b', 'news.610c', 'news.610d'] },
   { v: '0.6.0', items: ['news.600a', 'news.600b', 'news.600c', 'news.600d', 'news.600e'] }
 ];
 HX.THREAT = { max: 50, cap: 500 };
@@ -253,7 +255,8 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     ability: ['abilCd', 'barrageDmg', 'haltDur', 'harvestDur', 'lives', 'abilCd', 'xpShare', 'barrageDmg', 'lives', 'upgCost', 'haltDur', 'abilCd', 'xpShare']
   };
   const val = { startLvl: 1, bossDmg: .08, upgCost: -.04, sellBack: .04, mine: .12, xpShare: .06, xp: .08, dmg: .05, rate: .04, range: .04, cost: -.04, splash: .05, slow: .025, slowDur: .12, crit: .025, critDmg: .2, startCoins: 30, killCoins: .04, credits: .06, vault: .15, drop: .06, abilCd: -.04, barrageDmg: .15, haltDur: .4, harvestDur: 2, lives: 2 };
-  const dustOf = { pulse: 'drone', burst: 'bulwark', stasis: 'dart', needle: 'brute', eco: 'mender', ability: 'glider' };
+  const dustOf = { pulse: 'drone', burst: 'bulwark', stasis: 'dart', needle: 'brute', eco: 'splitter', ability: 'glider' };
+  const extraOf = { pulse: 'dart', burst: 'glider', stasis: 'brute', needle: 'drone', eco: 'bulwark', ability: 'splitter' };
   const relicOf = { pulse: 'monolith', burst: 'aegis', stasis: 'swarmcore', needle: 'colossus', eco: 'fission', ability: 'phaser' };
   const special = {
     pulse: [['lvlMax', 'pulse'], ['infRate', 'pulse'], ['infDmg', 'pulse'], ['infBoss', null]],
@@ -265,11 +268,11 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
   };
   const infVal = { infBoss: ['bossDmg', .03], boostCredits: ['boostCredits', .15], boostLoot: ['boostLoot', .05], lvlMax: ['lvlMax', 1], infDmg: ['dmg', .02], infRate: ['rate', .015], infRange: ['range', .01], infSplash: ['splash', .015], infSlow: ['slow', .004], infCrit: ['crit', .004], infCredits: ['credits', .03], threatCap: ['threatCap', 5], modMult: ['modMult', .03], infDrop: ['drop', .02], infAbil: ['barrageDmg', .05], speedMax: ['speedMax', 1] };
   function cost(b, d, extra) {
-    const credits = Math.round(260 * Math.pow(1.48, d - 1) / 10) * 10;
+    const credits = Math.round(260 * Math.pow(1.56, d - 1) / 10) * 10;
     const dust = [[dustOf[b], 'c', Math.round(10 * d * (1 + d * .25))]];
     if (d >= 3) dust.push([dustOf[b], 'r', Math.max(1, Math.round((d - 2) * 1.2))]);
     if (d >= 9) dust.push([dustOf[b], 'v', d - 8]);
-    if (extra) dust.push(['splitter', 'c', 15 * d]);
+    if (extra) dust.push([extraOf[b], 'c', 12 * d]);
     const ingot = [];
     if (d >= 2) ingot.push(['iron', 2 * d]);
     if (d >= 5) ingot.push(['cobalt', d - 4]);
@@ -317,7 +320,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
   for (const n of lnodes) {
     if (n.root) continue;
     if (!n.inf) n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
-    if (HX.ATTACK_KINDS.includes(n.b) && n.dp >= 3) n.req = [n.b, Math.round(40 * Math.pow(1.55, n.dp - 3) / 10) * 10];
+    if (HX.ATTACK_KINDS.includes(n.b) && n.dp >= 3) n.req = [n.b, Math.round(40 * Math.pow(1.55, n.dp - 3) * { pulse: 1, burst: .6, stasis: 2.5, needle: .25 }[n.b] / 10) * 10];
   }
   HX.LAB_TREE = lnodes;
   HX.LAB_CAP = 10;

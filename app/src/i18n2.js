@@ -152,3 +152,13 @@ Object.assign(HX.L.fr, {
   'g.mods': 'Modificateurs', 'g.threat': 'Avec 3 étoiles, un niveau ouvre le mode Sans fin. Menace et modificateurs le rendent plus dur et augmentent crédits et butin.',
   'g.prog': 'Progression', 'g.p1': 'Les étoiles achètent des bonus généraux', 'g.p2': 'Crédits et matériaux achètent le Labo', 'g.p3': 'Utilisez une tour pour ouvrir ses recherches profondes', 'g.p4': 'Les tours gagnent des niveaux en partie'
 });
+Object.assign(HX.L.en, { 'music': 'Music', 'mineralany': 'Pick any other mineral', 'sound': 'Sound effects' });
+Object.assign(HX.L.fr, { 'music': 'Musique', 'mineralany': 'Choisissez un autre minéral', 'sound': 'Effets sonores' });
+Object.assign(HX.L.en, { 'tip.mine': 'Glowing crystal tiles are deposits. Only a Miner or an Extractor fits there: the Miner digs the sector mineral, the Extractor makes credits.' });
+Object.assign(HX.L.fr, { 'tip.mine': 'Les cases de cristaux sont des gisements. Seuls la Foreuse et l\u2019Extracteur y vont : la Foreuse extrait le minéral du secteur, l\u2019Extracteur produit des crédits.' });
+Object.assign(HX.L.en, { 'quitT': 'Level left' });
+Object.assign(HX.L.fr, { 'quitT': 'Niveau quitté' });
+Object.assign(HX.L.en, { 'news.610a': 'Music: calm in menus, with drums during a run and heavier on boss waves. It has its own switch in Settings.', 'news.610b': 'Any mineral can now be crafted into any other mineral.', 'news.610c': 'Smoother difficulty between levels, Lab dust spread over the six main enemies, and needle and burst unlock their deep Lab nodes faster.', 'news.610d': 'Lives sit on the right of the core, toasts no longer overlap, the tower panel no longer hides the speed button, and Research has jump buttons.' });
+Object.assign(HX.L.fr, { 'news.610a': 'Musique : calme dans les menus, avec batterie en partie et plus lourde pendant les boss. Elle a son propre bouton dans les Réglages.', 'news.610b': 'Tout minéral peut maintenant être transformé en n’importe quel autre minéral.', 'news.610c': 'Difficulté plus régulière entre les niveaux, poussières du Labo réparties sur les six ennemis principaux, et Aiguille et Salve débloquent leurs recherches profondes plus vite.', 'news.610d': 'Les vies sont à droite du noyau, les messages ne se chevauchent plus, le panneau de tour ne cache plus la vitesse, et la Recherche a des boutons de saut.' });
+Object.assign(HX.L.en, { 'nt.keys1': 'One key waiting in Chests', 'nt.gems1': 'One gem ready to double a run', 'nt.research1': 'One research node you can buy' });
+Object.assign(HX.L.fr, { 'nt.keys1': 'Une clé à utiliser dans Caisses', 'nt.gems1': 'Une gemme prête à doubler une partie', 'nt.research1': 'Une recherche disponible' });

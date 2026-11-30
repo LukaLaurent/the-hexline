@@ -50,5 +50,70 @@ var HX = globalThis.HX || (globalThis.HX = {});
     try { SFX[k](); } catch (e) { }
   };
   S.unlock = () => { if (S.on) ctx(); };
+  const MU = { mood: 'menu', next: 0, step: 0, timer: null, bus: null, dl: null };
+  const BPM = 92, STEP = 60 / BPM / 4;
+  const PROG = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]];
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  function bus() {
+    const a = ctx(); if (!a) return null;
+    if (!MU.bus) {
+      MU.bus = a.createGain(); MU.bus.gain.value = 0; MU.bus.connect(a.destination);
+      MU.dl = a.createDelay(1); MU.dl.delayTime.value = STEP * 3; const fb = a.createGain(); fb.gain.value = .32; const dlf = a.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2200;
+      MU.dl.connect(dlf); dlf.connect(fb); fb.connect(MU.dl); dlf.connect(MU.bus);
+    }
+    return a;
+  }
+  function voice(a, m, t, dur, type, vol, att, cut, echo) {
+    const o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = type; o.frequency.value = mf(m);
+    f.type = 'lowpass'; f.frequency.value = cut;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setValueAtTime(vol, t + Math.max(att, dur - att)); g.gain.linearRampToValueAtTime(0, t + dur + att);
+    o.connect(f); f.connect(g); g.connect(MU.bus); if (echo) g.connect(MU.dl);
+    o.start(t); o.stop(t + dur + att + .05);
+  }
+  function kick(a, t, vol) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .18);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .28);
+    o.connect(g); g.connect(MU.bus); o.start(t); o.stop(t + .3);
+  }
+  let hatBuf = null;
+  function hat(a, t, vol) {
+    if (!hatBuf) { hatBuf = a.createBuffer(1, Math.floor(a.sampleRate * .05), a.sampleRate); const d = hatBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = hatBuf; f.type = 'highpass'; f.frequency.value = 7000; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(MU.bus); s.start(t);
+  }
+  function stepAt(a, i, t) {
+    const s = i % 16, ch = PROG[Math.floor(i / 32) % PROG.length], game = MU.mood !== 'menu', boss = MU.mood === 'boss';
+    if (i % 32 === 0) for (const m of ch) { voice(a, m, t, STEP * 31, 'sawtooth', .022, .9, boss ? 1400 : 900, false); voice(a, m + 12.07, t, STEP * 31, 'triangle', .018, .9, 1800, false); }
+    if (game ? true : s % 2 === 0) {
+      const pat = game ? [0, 1, 2, 1, 2, 0, 1, 2] : [0, 2, 1, 2];
+      const k = Math.floor(game ? i : i / 2) % pat.length, up = Math.floor(i / 64) % 2 ? 24 : 12;
+      if (!(game && s % 4 === 3)) voice(a, ch[pat[k]] + up, t, STEP * .9, 'triangle', game ? .035 : .03, .005, 2600, true);
+    }
+    if (game) {
+      if ([0, 3, 6, 8, 11, 14].includes(s) || (boss && s % 2 === 0)) voice(a, ch[0] - 24, t, STEP * 1.6, 'triangle', .11, .01, 600, false);
+      if (s === 0 || s === 8 || (boss && (s === 4 || s === 12))) kick(a, t, boss ? .5 : .38);
+      if (s % 4 === 2) hat(a, t, boss ? .09 : .06);
+    }
+  }
+  function tick() {
+    const a = ac; if (!a || !MU.bus) return;
+    if (MU.next < a.currentTime) MU.next = a.currentTime + .05;
+    while (MU.next < a.currentTime + .3) { stepAt(a, MU.step, MU.next); MU.next += STEP; MU.step++; }
+  }
+  S.musicOn = true;
+  S.vol = .5;
+  S.music = function (on) {
+    S.musicOn = on;
+    const a = bus(); if (!a) return;
+    MU.bus.gain.cancelScheduledValues(a.currentTime);
+    MU.bus.gain.linearRampToValueAtTime(on && !document.hidden ? S.vol : 0, a.currentTime + .8);
+    if (on && !MU.timer) { MU.next = a.currentTime + .1; MU.timer = setInterval(tick, 90); }
+    if (!on && MU.timer) setTimeout(() => { if (!S.musicOn) { clearInterval(MU.timer); MU.timer = null; } }, 900);
+  };
+  S.mood = function (m) { MU.mood = m; };
+  S.hide = function (h) { if (MU.bus && ac) { MU.bus.gain.cancelScheduledValues(ac.currentTime); MU.bus.gain.linearRampToValueAtTime(!h && S.musicOn ? S.vol : 0, ac.currentTime + .4); } };
   HX.Sound = S;
 })();

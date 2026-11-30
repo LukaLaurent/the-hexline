@@ -11,7 +11,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const RK = ['c', 'r', 'v'];
 
   M.OPT = { glow: true, pops: true, effects: 'full', res: 1, fps: 60, hp: 'hurt', motion: true, autoCall: false, keepSpeed: true, bg: true };
-  M.fresh = () => ({ v: 5, lang: null, sound: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '' });
+  M.fresh = () => ({ v: 5, lang: null, sound: true, music: true, opt: Object.assign({}, M.OPT), levels: {}, credits: 0, dust: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, relics: {}, star: {}, lab: {}, stats: { kills: 0, runs: 0, wins: 0 }, seen: {}, mods: {}, speed: 1, usage: {}, keys: [0, 0, 0], gems: { credits: 0, loot: 0 }, news: '' });
   M.load = function () {
     let s = null;
     try { s = JSON.parse(store.get(KEY)); } catch (e) { s = null; }
@@ -212,9 +212,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     M.save(s);
     return out;
   };
-  M.craftCost = function (type, tier) {
+  M.craftCost = function (type, tier, target) {
     if (type === 'dust' || type === 'ingot') { const c = HX.CRAFT[type][tier]; return c ? { q: c[0], cr: c[1] } : null; }
-    if (type === 'mineral') return tier < 4 ? { q: HX.CRAFT.mineral, cr: HX.CRAFT.mineralCr * (tier + 1) } : null;
+    if (type === 'mineral') { const to = target === undefined ? (tier + 1) % 5 : target; return to === tier ? null : { q: HX.CRAFT.mineral, cr: HX.CRAFT.mineralCr * (to + 1), to }; }
     return null;
   };
   M.have = function (s, type, key, tier) {
@@ -232,11 +232,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (type === 'relic') s.relics[key] = (s.relics[key] || 0) + q;
     else if (type === 'void') s.void += q;
   };
-  M.craft = function (s, type, key, tier, times = 1) {
-    const c = M.craftCost(type, tier);
+  M.craft = function (s, type, key, tier, times = 1, target) {
+    const c = M.craftCost(type, tier, target);
     if (!c) return 0;
+    const to = c.to === undefined ? tier + 1 : c.to;
     let n = 0;
-    while (n < times && M.have(s, type, key, tier) >= c.q && s.credits >= c.cr) { addTo(s, type, key, tier, -c.q); addTo(s, type, key, tier + 1, 1); s.credits -= c.cr; n++; }
+    while (n < times && M.have(s, type, key, tier) >= c.q && s.credits >= c.cr) { addTo(s, type, key, tier, -c.q); addTo(s, type, key, to, 1); s.credits -= c.cr; n++; }
     if (n) M.save(s);
     return n;
   };

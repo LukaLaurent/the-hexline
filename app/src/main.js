@@ -13,6 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     HX.save = HX.Meta.load();
     HX.lang = HX.save.lang || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en');
     HX.Sound.on = HX.save.sound;
+    HX.Sound.musicOn = HX.save.music !== false;
     HX.fxOff = !HX.save.opt.glow;
     HX.UI.mount();
     HX.Play.mount();
@@ -20,8 +21,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       HX.UI.show('sectors');
       if (!HX.save.seen.onboard) HX.Play.start(0, { onboard: true });
     });
-    document.addEventListener('pointerdown', () => HX.Sound.unlock(), { once: true });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && HX.save.opt.bg === false && HX.Play.G && !HX.Play.G.over && !HX.Play.paused) HX.Play.pause(); if (!document.hidden) HX.Play.last = performance.now(); });
+    document.addEventListener('pointerdown', () => { HX.Sound.unlock(); HX.Sound.music(HX.save.music !== false); }, { once: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && HX.save.opt.bg === false && HX.Play.G && !HX.Play.G.over && !HX.Play.paused) HX.Play.pause(); if (!document.hidden) HX.Play.last = performance.now(); HX.Sound.hide(document.hidden); });
     HX.log('info', `boot ${HX.VERSION} ${navigator.userAgent}`);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

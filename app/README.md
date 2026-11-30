@@ -18,7 +18,10 @@ Keys on PC: Space pause, F speed, N next wave, 1 2 3 abilities, Esc cancel. Mous
 - Stasis slows 22% to 40% by tier, bosses half as much, and total slow is capped at 60%.
 - Tower roles: Pulse is the cheap all-rounder, Burst hits ground groups, Needle hits hard from far, Stasis supports. `tools/towers.js` runs the bot with one or two tower types to check that no single tower wins alone.
 - Energized enemies (35% of waves from wave 3) glow gold, have 2.5x health and drop a Silver, Azure or Golden key. Keys open chests in the Chests tab: materials, credits, relics, and x2 credit or loot gems used on the results screen.
-- Inventory: tap a material to craft it into the next tier with credits, or sell it.
+- Inventory: tap a material to craft it into the next tier with credits, or sell it. Any mineral can be turned into any other mineral (5 for 1 plus credits).
+- Music is generated live with Web Audio (calm in menus, with drums in a run, heavier during boss waves). Settings has separate Music and Sound effects switches.
+- Research has two jump buttons to zoom straight onto the Star tree or the Lab.
+- Difficulty never jumps more than x1.35 from one level to the next. Sector credit rewards: x1, x1.5, x2.1, x2.8, x3.6.
 - Lives show next to the core. The bell in the header lists reminders (keys, gems, boosts, research you can buy) and what is new.
 - Settings has a Guide tab with towers, matchups, tiles, enemies, loot, modifiers and progression.
 - Enemies drop credits on every kill, added to the end of run reward.
@@ -54,4 +57,5 @@ Bosses roll ingots, minerals and Void shards four times. Everything is kept even
 | `src/i18n.js`, `src/i18n2.js` | English and French texts |
 | `tools/sim.js` | Balance sim: `node app/tools/sim.js seeds=2 stars=18 lab=5 level=1-1,1-6` (lab=depth or depth+infiniteLevel) |
 | `tools/towers.js` | Tower balance check: `node app/tools/towers.js seeds=2 mix=pulse,burst,all` |
+| `tools/progress.js` | Career sim: plays the campaign like a player (retries, chests, crafting, buys research) and logs hours per milestone and what blocks the Lab: `node app/tools/progress.js hours=200` |
 | `tools/calibrate.js` | Finds the difficulty of each level from sector 2 on so the bot just clears it at a target upgrade stage |
