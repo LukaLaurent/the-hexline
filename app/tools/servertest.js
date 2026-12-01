@@ -174,6 +174,9 @@ async function play(start) {
   ok('admin gift reaches the player', !r.error && gs.credits === cb + 5000 && gs.keys[3] === kb + 2 && gs.grants.includes('dev') && io.db.messages.some(m => m.user_id === uid && m.gift && m.text === 'Thanks for testing' && !m.read), r.error || '');
   r = await acall('admin', { op: 'msg', target: 'all', text: 'Server maintenance tonight' });
   ok('admin message to everyone', !r.error && r.n >= 2 && io.db.messages.filter(m => m.text === 'Server maintenance tonight').length === r.n, JSON.stringify(r));
+  const before = Object.fromEntries(Object.keys(io.db.saves).map(id => [id, io.db.saves[id].data.credits]));
+  r = await acall('admin', { op: 'give', target: 'all', credits: 777, text: 'Gift for everyone' });
+  ok('admin gives to every player', !r.error && r.n === Object.keys(before).length && Object.keys(before).every(id => io.db.saves[id].data.credits === before[id] + 777) && io.db.messages.filter(m => m.text === 'Gift for everyone').length === r.n, JSON.stringify(r));
   r = await call('load');
   ok('messages come with load', r.inbox.length >= 2 && r.inbox.some(m => !m.read));
   r = await call('read');

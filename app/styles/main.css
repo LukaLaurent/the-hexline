@@ -956,3 +956,9 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .admgrid label span { flex: 1; font-size: 13px; }
 .admgrid label .si, .admgrid label .ic { width: 22px; height: 22px; flex: none; }
 .admgrid input, .admgrid select { width: 90px; padding: 6px 8px; border-radius: 8px; background: #0b1226; border: 1px solid var(--line2); color: var(--ink); font: inherit; }
+
+.tt { font-weight: 700; }
+.tt.r0 { color: #3dff9a; } .tt.r1 { color: #4da3ff; } .tt.r2 { color: #b46bff; } .tt.r3 { color: #ffd23f; text-shadow: 0 0 8px #ffd23f66; }
+.ptitle.t0 { border-color: #3dff9a66; color: #86ffc0; } .ptitle.t1 { border-color: #4da3ff77; color: #8fc3ff; } .ptitle.t2 { border-color: #b46bff88; color: #d1adff; } .ptitle.t3 { border-color: #ffd23f99; color: #ffe27a; box-shadow: 0 0 10px #ffd23f33; }
+.ptitle.on.t0 { background: #3dff9a; color: #0a0f1d; } .ptitle.on.t1 { background: #4da3ff; color: #0a0f1d; } .ptitle.on.t2 { background: #b46bff; color: #0a0f1d; } .ptitle.on.t3 { background: #ffd23f; color: #0a0f1d; }
+#admGiveAll { width: 100%; }

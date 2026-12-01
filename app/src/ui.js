@@ -446,10 +446,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const labN = HX.LAB_TREE.filter(n => !n.root && (s.lab[n.id] || 0) > 0).length;
     const stats = [[I().star, t('stars'), M().totalStars(s) + ' / 90'], [I().wave, t('pl.runs'), HX.fmt(s.stats.runs || 0)], [I().check, t('pl.wins'), HX.fmt(s.stats.wins || 0)], [I().barrage, t('killsT'), HX.fmt(s.stats.kills || 0)], [I().lab, t('labtree'), labN], [I().flame, t('mode.h'), t('wave') + ' ' + (s.stats.hell || 0)], [I().chest, t('chests'), HX.fmt(s.stats.chests || 0)]];
     return `<div class="profile">
-      <div class="phead">${U.avatar(P.name, frame, 76)}<div class="pname"><b id="plName"></b><small>${t('ttl.' + title)}</small></div><div class="pact"><button class="btn ghost sm" id="plRename">${t('on.rename')}</button><button class="btn ghost sm" id="plOut">${t('on.out')}</button></div></div>
+      <div class="phead">${U.avatar(P.name, frame, 76)}<div class="pname"><b id="plName"></b><small>${U.ttl(title)}</small></div><div class="pact"><button class="btn ghost sm" id="plRename">${t('on.rename')}</button><button class="btn ghost sm" id="plOut">${t('on.out')}</button></div></div>
       <div class="pstats">${stats.map(([ic, l, v]) => `<div>${ic}<small>${l}</small><b>${v}</b></div>`).join('')}</div>
       <h3 class="ttl">${t('pl.titles')}</h3>
-      <div class="ptitles">${HX.TITLES.filter(id => !HX.GRANT_TITLES.includes(id) || HX.Player.titleOk(s, id)).map(id => { const ok = HX.Player.titleOk(s, id); return `<button class="ptitle ${ok ? '' : 'lock'} ${id === title ? 'on' : ''}" data-title="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : I().lock}${t('ttl.' + id)}</button>`; }).join('')}</div>
+      <div class="ptitles">${HX.TITLES.filter(id => !HX.GRANT_TITLES.includes(id) || HX.Player.titleOk(s, id)).map(id => { const ok = HX.Player.titleOk(s, id); return `<button class="ptitle t${HX.TITLE_RAR[id] || 0} ${ok ? '' : 'lock'} ${id === title ? 'on' : ''}" data-title="${id}" title="${t('trar.' + (HX.TITLE_RAR[id] || 0))}" ${ok ? '' : 'disabled'}>${ok ? '' : I().lock}${t('ttl.' + id)}</button>`; }).join('')}</div>
       <h3 class="ttl">${t('pl.frames')}</h3>
       <div class="pframes">${HX.FRAMES.map(id => { const ok = HX.Player.frameOk(s, id); return `<button class="pframe ${ok ? '' : 'lock'} ${id === frame ? 'on' : ''}" data-frame="${id}" ${ok ? '' : 'disabled'}>${U.avatar(P.name, id, 46)}<small>${t('fr.' + id)}</small></button>`; }).join('')}</div>
       <h3 class="ttl">${t('pl.ach')}</h3>
@@ -496,12 +496,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('stReset').onclick = () => U.confirm(t('resetsaveq'), async () => { const r = await HX.Online.call('resetSave'); if (!r.error) { U.view = null; U.show('sectors'); } });
   };
 
-  U.confirm = function (msg, yes) {
+  U.confirm = function (msg, yes, no) {
     const d = document.createElement('div');
     d.className = 'confirm';
     d.innerHTML = `<div class="card"><p>${msg}</p><div class="row2"><button class="btn ghost" data-a="0">${t('no')}</button><button class="btn primary" data-a="1">${t('yes')}</button></div></div>`;
     document.body.appendChild(d);
-    d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); if (b.dataset.a === '1') yes(); });
+    d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); if (b.dataset.a === '1') yes(); else if (no) no(); });
   };
   U.busy = function (on) { let b = $('busy'); if (!b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy hidden'; b.innerHTML = '<div class="spin"></div>'; document.body.appendChild(b); } b.classList.toggle('hidden', !on); };
   U.flash = function (msg) {
@@ -582,6 +582,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   const left = ms => { const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60; return h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h} h ${m} min`; };
   const modeChip = m => `<span class="mchip ${m}">${m === 'h' ? I().flame : I().star} ${t('mode.' + m)}</span>`;
+  U.ttl = id => `<span class="tt r${HX.TITLE_RAR[id] || 0}">${t('ttl.' + id)}</span>`;
+  U.ttlEl = (el, id) => { el.textContent = t('ttl.' + (id || 'rookie')); el.className = 'tt r' + (HX.TITLE_RAR[id || 'rookie'] || 0); };
   U.avatar = (name, frame, size = 44) => `<span class="avatar fr-${frame || 'basic'}" style="--s:${size}px"><b>${String(name || '?').trim().charAt(0).toUpperCase()}</b></span>`;
   U.events = function (sc) {
     const s = S(), O = HX.Online, R = HX.Ranked, cur = R.current();
@@ -624,7 +626,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const list = rows.map((r, i) => Object.assign({ rank: i + 1 }, r));
       if (mine && mine.rank > rows.length) list.push(Object.assign({ rank: mine.rank, user_id: me, name: O.profile && O.profile.name, title: O.profile && O.profile.title, frame: O.profile && O.profile.frame }, mine));
       $('boardList').innerHTML = list.length ? list.map(r => `<div class="brow ${r.user_id === me ? 'me' : ''} ${r.rank <= 3 ? 'p' + r.rank : ''}"><em>#${r.rank}</em>${U.avatar(r.name, r.frame, 34)}<span class="bn"><b></b><small></small></span><span>${t('wave')} ${r.wave}</span></div>`).join('') : `<p class="muted">${t('ev.empty')}</p>`;
-      $('boardList').querySelectorAll('.brow').forEach((el, i) => { el.querySelector('.bn b').textContent = list[i].name || ''; el.querySelector('.bn small').textContent = t('ttl.' + (list[i].title || 'rookie')); });
+      $('boardList').querySelectorAll('.brow').forEach((el, i) => { el.querySelector('.bn b').textContent = list[i].name || ''; U.ttlEl(el.querySelector('.bn small'), list[i].title); });
     } catch (e) { $('boardList').innerHTML = `<p class="muted">${t('rk.fail')}</p>`; }
   };
   U.globalSheet = async function () {
@@ -637,7 +639,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const list = rows.map((r, i) => Object.assign({ rank: i + 1 }, r));
       if (mine && mine.rank > rows.length) list.push(Object.assign({ rank: mine.rank, user_id: me, name: O.profile && O.profile.name, title: O.profile && O.profile.title, frame: O.profile && O.profile.frame }, mine));
       $('boardList').innerHTML = list.length ? list.map(r => `<div class="brow ${r.user_id === me ? 'me' : ''} ${r.rank <= 3 ? 'p' + r.rank : ''}"><em>#${r.rank}</em>${U.avatar(r.name, r.frame, 34)}<span class="bn"><b></b><small></small></span><span>${HX.fmt(r.wave)} ${t('ev.waves')}</span></div>`).join('') : `<p class="muted">${t('ev.empty')}</p>`;
-      $('boardList').querySelectorAll('.brow').forEach((el, i) => { el.querySelector('.bn b').textContent = list[i].name || ''; el.querySelector('.bn small').textContent = t('ttl.' + (list[i].title || 'rookie')); });
+      $('boardList').querySelectorAll('.brow').forEach((el, i) => { el.querySelector('.bn b').textContent = list[i].name || ''; U.ttlEl(el.querySelector('.bn small'), list[i].title); });
     } catch (e) { $('boardList').innerHTML = `<p class="muted">${t('rk.fail')}</p>`; }
   };
   U.tileSheet = function (k, r) {
@@ -712,15 +714,17 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (r.error) { box.innerHTML = `<p class="muted">${t('rk.fail')}</p>`; return; }
     const list = r.players || [];
     box.innerHTML = `<div class="admall"><h3 class="ttl">${t('adm.all')}</h3><textarea class="rptext" id="admAll" maxlength="500" placeholder="${t('adm.msgph')}"></textarea><button class="btn primary" id="admAllGo">${t('adm.sendall', { n: list.length })}</button></div>
+      <button class="btn ghost big" id="admGiveAll">${I().chest} ${t('adm.giveall', { n: list.length })}</button>
       <h3 class="ttl">${t('adm.players', { n: list.length })}</h3><input class="namein" id="admQ" placeholder="${t('adm.search')}">
       <div class="admlist" id="admList">${list.map((p, i) => `<button class="admp" data-p="${i}"><b></b><small>${I().star} ${p.stars}  ·  ${I().credit} ${HX.fmt(p.credits)}  ·  ${t('pl.runs')} ${p.runs}${p.updated ? '  ·  ' + new Date(p.updated).toLocaleDateString(HX.lang) : ''}</small></button>`).join('')}</div>`;
     box.querySelectorAll('.admp').forEach(b => { b.querySelector('b').textContent = list[+b.dataset.p].name; b.onclick = () => U.adminSheet(list[+b.dataset.p]); });
+    $('admGiveAll').onclick = () => U.adminSheet({ id: 'all', name: t('adm.everyone'), n: list.length });
     $('admQ').oninput = () => { const q = $('admQ').value.toLowerCase(); box.querySelectorAll('.admp').forEach(b => b.classList.toggle('hidden', !list[+b.dataset.p].name.toLowerCase().includes(q))); };
     $('admAllGo').onclick = () => { const text = $('admAll').value.trim(); if (text.length < 2) return; U.confirm(t('adm.sendallq', { n: list.length }), async () => { const x = await HX.Online.call('admin', { op: 'msg', target: 'all', text }); if (x.error) { U.flash(t('rk.fail')); return; } $('admAll').value = ''; U.flash(t('adm.sent', { n: x.n })); }); };
   };
   U.adminSheet = function (p) {
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('adm.tab')}</small><h2 id="admName"></h2></div><button class="x" id="shClose">${I().close}</button></div>
-      <p class="muted">${I().star} ${p.stars}  ·  ${I().credit} ${HX.fmt(p.credits)}  ·  ${t('ttl.' + p.title)}</p>
+      ${p.id === 'all' ? `<p class="muted">${t('adm.allp')}</p>` : `<p class="muted">${I().star} ${p.stars}  ·  ${I().credit} ${HX.fmt(p.credits)}  ·  ${U.ttl(p.title)}</p>`}
       <h4>${t('adm.give')}</h4>
       <div class="admgrid">
         <label>${I().credit}<span>${t('credits')}</span><input type="number" min="0" id="gCr" value="0"></label>
@@ -738,10 +742,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const v = id => Math.max(0, Math.floor(+$(id).value || 0));
       const body = { op: 'give', target: p.id, credits: v('gCr'), void: v('gVo'), keys: HX.KEYS.map((_, i) => v('gK' + i)), gems: { credits: v('gGc'), loot: v('gGl') }, title: $('gTi').value || null, text: $('gTx').value.trim() };
       if (!body.credits && !body.void && !body.keys.some(Boolean) && !body.gems.credits && !body.gems.loot && !body.title && !body.text) { U.flash(t('adm.empty')); return; }
+      if (p.id === 'all' && !(await new Promise(res => U.confirm(t('adm.giveallq', { n: p.n }), () => res(true), () => res(false))))) return;
       $('gGo').disabled = true;
       const x = await HX.Online.call('admin', body);
       if (x.error) { U.flash(t('rk.fail')); $('gGo').disabled = false; return; }
-      HX.Sound.play('relic'); U.flash(t('adm.done', { n: p.name })); U.closeSheet(); await HX.Online.call('load'); U.wallet(); if (U.sub === 'admin') U.adminPanel();
+      HX.Sound.play('relic'); U.flash(p.id === 'all' ? t('adm.sent', { n: x.n }) : t('adm.done', { n: p.name })); U.closeSheet(); await HX.Online.call('load'); U.wallet(); if (U.sub === 'admin') U.adminPanel();
     };
     U.openSheet();
   };

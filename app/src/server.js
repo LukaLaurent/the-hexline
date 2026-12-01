@@ -139,10 +139,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (op === 'give') {
         const g = { credits: Math.max(0, Math.floor(+body.credits || 0)), void: Math.max(0, Math.floor(+body.void || 0)), keys: [0, 1, 2, 3].map(i => Math.max(0, Math.floor(+((body.keys || [])[i]) || 0))), gems: { credits: Math.max(0, Math.floor(+((body.gems || {}).credits) || 0)), loot: Math.max(0, Math.floor(+((body.gems || {}).loot) || 0)) }, title: HX.GRANT_TITLES.includes(body.title) ? body.title : null };
         const text = String(body.text || '').trim().slice(0, 500);
-        const okk = await edit(String(body.target), d => { d.credits += g.credits; d.void += g.void; g.keys.forEach((q, i) => d.keys[i] = (d.keys[i] || 0) + q); d.gems.credits += g.gems.credits; d.gems.loot += g.gems.loot; if (g.title) { d.grants = d.grants || []; if (!d.grants.includes(g.title)) d.grants.push(g.title); } });
-        if (!okk) return fail('target');
-        await io.addMessages([{ uid: String(body.target), text, gift: g }]);
-        return { ok: true };
+        const ids = body.target === 'all' ? (await io.listPlayers()).map(r => r.id) : [String(body.target)], done = [];
+        for (const id of ids) if (await edit(id, d => { d.credits += g.credits; d.void += g.void; g.keys.forEach((q, i) => d.keys[i] = (d.keys[i] || 0) + q); d.gems.credits += g.gems.credits; d.gems.loot += g.gems.loot; if (g.title) { d.grants = d.grants || []; if (!d.grants.includes(g.title)) d.grants.push(g.title); } })) done.push(id);
+        if (!done.length) return fail('target');
+        await io.addMessages(done.map(id => ({ uid: id, text, gift: g })));
+        return { ok: true, n: done.length };
       }
       if (op === 'msg') {
         const text = String(body.text || '').trim().slice(0, 500);
