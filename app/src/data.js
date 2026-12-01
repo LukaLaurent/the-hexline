@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121f';
+HX.VERSION = '1.26121g';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -234,6 +234,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121g', items: ['news.126121ad'] },
   { v: '1.26121f', items: ['news.126121aa', 'news.126121ab', 'news.126121ac'] },
   { v: '1.26121e', items: ['news.126121x', 'news.126121y', 'news.126121z'] },
   { v: '1.26121d', items: ['news.126121t', 'news.126121u', 'news.126121v', 'news.126121w'] },
@@ -271,7 +272,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
   const cat = t => ['dmg', 'rate', 'range', 'cost', 'splash', 'slow', 'crit', 'critDmg'].includes(t) ? 'combat' : ['startCoins', 'killCoins', 'credits', 'drop', 'vault', 'callBonus'].includes(t) ? 'eco' : ['xp', 'lvlMax', 'threatCap'].includes(t) ? 'prog' : 'ability';
   const allK = ['dmg', 'rate', 'range', 'cost', 'lvlMax'];
   const R1 = [['dmg', .03], ['startCoins', 25], ['rate', .02], ['lives', 1], ['range', .02], ['killCoins', .03], ['xp', .1], ['credits', .03]];
-  const R2 = [['dmg', .04], ['drop', .04], ['splash', .05], ['abilCd', -.03], ['crit', .02], ['callBonus', .25], ['slow', .02], ['harvestDur', 2], ['critDmg', .1], ['vault', .1], ['cost', -.03], ['haltDur', .3], ['rate', .03], ['startCoins', 40], ['barrageDmg', .1], ['lives', 2]];
+  const R2 = [['dmg', .04], ['drop', .04], ['splash', .05], ['abilCd', -.03], ['crit', .02], ['startCoins', 25], ['slow', .02], ['harvestDur', 2], ['critDmg', .1], ['vault', .1], ['cost', -.03], ['haltDur', .3], ['rate', .03], ['startCoins', 40], ['barrageDmg', .1], ['lives', 2]];
   const R3 = [['dmg', .05], ['xp', .15], ['rate', .04], ['drop', .05], ['range', .03], ['credits', .05], ['dmg', .05], ['killCoins', .05], ['cost', -.04], ['startCoins', 60], ['dmg', .05], ['xp', .15], ['rate', .04], ['lives', 3], ['critDmg', .15], ['drop', .05], ['abilCd', -.04], ['range', .03], ['dmg', .05], ['credits', .05]];
   const CORNER = [['lvlMax', 1], ['xp', .3], ['lvlMax', 1], ['credits', .1]];
   const SP = 1.45, nodes = [{ id: 's-root', b: null, x: STAR_X, y: 0, gx: 0, gy: 0, parent: null, cost: 0, eff: [], root: true }];

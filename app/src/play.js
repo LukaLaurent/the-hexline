@@ -26,7 +26,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('bSpeed').onclick = () => P.cycleSpeed();
     $('bPause').onclick = () => P.pause();
     $('bTiles').onclick = () => P.tileTray();
-    $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; const b = P.G.coins; P.act('n'); const gain = P.G.coins - b; if (gain > 0) P.toast(`+${gain}`); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
+    $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; P.act('n'); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
     document.querySelectorAll('.ab').forEach(b => {
       b.onclick = () => P.ability(b.dataset.ab);
       b.onpointerenter = e => { if (e.pointerType === 'mouse') P.abHint(b.dataset.ab); };
@@ -247,7 +247,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const done = G.w >= G.maxW;
       nb.disabled = done;
       nb.querySelector('b').textContent = done ? t('wave') + ' ' + G.w : `${Math.ceil(G.timer)}s`;
-      nb.querySelector('small').textContent = done ? '' : `${t('next')}  +${Math.floor(G.timer * 1.5 * G.B.callBonus)}`;
+      nb.querySelector('small').textContent = done ? '' : t('next');
     }
     for (const b of document.querySelectorAll('.ab')) {
       const k = b.dataset.ab, cd = G.abil[k], max = HX.ABILITIES[k].cd * G.B.abilCd;

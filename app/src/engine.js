@@ -212,10 +212,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.w >= G.maxW) return 0;
     if (G.time - G.lastCall < HX.CALL_GAP) return 0;
     G.lastCall = G.time;
-    const bonus = Math.floor(G.timer * 1.5 * G.B.callBonus);
-    G.coins += bonus;
     startWave(G);
-    return bonus;
+    return 0;
   };
 
   function spawn(G, k, boss, w, d = 0, child = false, hpOverride = null) {
