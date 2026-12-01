@@ -21,6 +21,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       HX.Online.watch();
       HX.Online.gate(() => {
         HX.UI.show('sectors');
+        HX.Online.checkReports();
+        if ((HX.save.inbox || []).some(m => !m.read)) HX.UI.flash(HX.t('msg.new'));
         if (!HX.save.seen.onboard && !HX.Meta.rec(HX.save, 'T-1').done) HX.Play.start(0, { onboard: true });
       });
     });

@@ -1,6 +1,9 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121g';
+HX.VERSION = '1.26121h';
+HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
+HX.BETA = true;
+HX.GRANT_TITLES = ['beta', 'dev'];
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -219,7 +222,7 @@ HX.DAILY = ['kill', 'waves', 'win', 'energized', 'boss', 'mine', 'endless'];
 HX.DAILY_N = 5;
 HX.DAILY_KEYS = [0, 0, 1, 1, 2];
 HX.QUICK = { every: 15 * 60 * 1000, n: 3, types: ['kills', 'waves', 'energized', 'boss', 'mine'] };
-HX.CALL_GAP = 2;
+HX.CALL_GAP = 4;
 HX.LVL_STEP = .4;
 HX.ENERGY = { chance: .35, credits: [25, 150], key: .12, from: 3, hp: 2.5, rare: .17, epic: .03 };
 HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key: 'v', color: '#ffd23f' }, { key: 'p', color: '#ff4fd8' }];
@@ -234,6 +237,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121h', items: ['news.126121ae', 'news.126121af', 'news.126121ag', 'news.126121ah'] },
   { v: '1.26121g', items: ['news.126121ad'] },
   { v: '1.26121f', items: ['news.126121aa', 'news.126121ab', 'news.126121ac'] },
   { v: '1.26121e', items: ['news.126121x', 'news.126121y', 'news.126121z'] },

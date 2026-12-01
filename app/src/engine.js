@@ -206,11 +206,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.ev.push({ type: 'wave', w: G.w });
   }
 
+  E.canCall = G => !G.running || (G.time - G.lastCall >= HX.CALL_GAP && !G.queue.some(q => !q.boss));
   E.callNext = function (G) {
     if (G.over) return 0;
     if (!G.running) { G.running = true; G.lastCall = G.time; startWave(G); return 0; }
     if (G.w >= G.maxW) return 0;
-    if (G.time - G.lastCall < HX.CALL_GAP) return 0;
+    if (!E.canCall(G)) return 0;
     G.lastCall = G.time;
     startWave(G);
     return 0;

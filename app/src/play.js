@@ -241,6 +241,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('bSpeed').classList.toggle('on', P.speed > 1);
     P.objectives();
     const nb = $('bNext');
+    nb.classList.toggle('wait', G.running && !E().canCall(G));
     if (!G.running) { nb.querySelector('b').textContent = t('start'); nb.querySelector('small').textContent = G.endless ? t('endless') : t('waves', { n: G.maxW }); nb.disabled = false; nb.classList.add('pulse'); }
     else {
       nb.classList.remove('pulse');
@@ -502,6 +503,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   P.exit = function () {
     P.G = null;
     if (HX.Online.update) { HX.Online.applyUpdate(); return; }
+    if (HX.Online.reloadAfter) { location.reload(); return; }
     $('ov').classList.add('hidden');
     $('game').classList.add('hidden');
     document.body.classList.remove('ingame');

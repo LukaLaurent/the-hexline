@@ -73,13 +73,32 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (r && r.save) HX.save = HX.Meta.merge(r.save);
       if (r && r.profile) O.profile = r.profile;
       if (r && r.error === 'version') O.updateReady('?');
-      else if (r && r.error === 'offline') HX.UI.flash(t('on.lost'));
+      else if (r && (r.error === 'offline' || r.error === 'server' || r.error === 'engine')) O.lost();
       if (r && r.ach && r.ach.length) r.ach.forEach(id => HX.UI.flash(t('ach.got', { t: t('ttl.' + (HX.ACH.find(a => a.id === id) || {}).title) || id })));
       return r;
     });
   };
 
   O.update = null;
+  O.lost = function () {
+    if (HX.Play.G) { O.reloadAfter = true; HX.UI.flash(t('on.lostrun')); return; }
+    let last = 0;
+    try { last = +sessionStorage.getItem('hexline.rl') || 0; } catch (e) { }
+    if (Date.now() - last < 20000) { HX.UI.flash(t('on.lost')); return; }
+    try { sessionStorage.setItem('hexline.rl', Date.now()); } catch (e) { }
+    banner(t('on.reload'), true);
+    setTimeout(() => location.reload(), 1200);
+  };
+  O.latestReport = async function () {
+    if (O.mock) { const r = mockDb().db.reports[0]; return r ? r.id : 0; }
+    const r = await rest('reports?select=id&order=id.desc&limit=1');
+    const rows = r.ok ? await r.json() : [];
+    return rows[0] ? rows[0].id : 0;
+  };
+  O.checkReports = async function () {
+    if (!O.isAdmin()) return;
+    try { const id = await O.latestReport(); O.rpLatest = id; HX.UI.wallet(); } catch (e) { }
+  };
   O.checkUpdate = async function () {
     try {
       const tx = await (await fetch('src/data.js?u=' + Date.now(), { cache: 'no-store' })).text();
@@ -89,7 +108,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   O.watch = function () {
     if (O.mock) return;
-    setInterval(O.checkUpdate, 180000);
+    setInterval(() => { O.checkUpdate(); O.checkReports(); }, 180000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) O.checkUpdate(); });
   };
   const banner = (msg, spin) => {
@@ -154,7 +173,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const r = await O.call('load');
       if (r.error === 'auth') { put(AK, null); draw('in'); return; }
       if (r.error === 'version') return;
-      if (r.error) { draw('error'); return; }
+      if (r.error) { draw('error'); O.lost(); return; }
       if (!r.profile || !r.profile.name) { draw('name'); return; }
       finish();
     };

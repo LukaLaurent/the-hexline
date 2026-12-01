@@ -31,8 +31,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('pageTitle').textContent = t('tab.' + U.tab);
     document.documentElement.lang = HX.lang;
     document.body.classList.toggle('nomotion', !S().opt.motion);
-    const N = U.notes();
-    $('bellN').textContent = 1; $('bellN').classList.toggle('hidden', !N.fresh);
+    const N = U.notes(), unread = (S().inbox || []).filter(m => !m.read).length, bn = unread + (N.fresh ? 1 : 0);
+    $('bellN').textContent = bn; $('bellN').classList.toggle('hidden', !bn);
+    $('nav').querySelector('[data-tab="player"]').classList.toggle('pin', U.rpNew());
     $('nav').querySelector('[data-tab="research"]').classList.toggle('pin', N.research > 0);
     $('nav').querySelector('[data-tab="events"]').classList.toggle('pin', N.daily > 0);
   };
@@ -118,13 +119,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.sectorsExp = function (sc) {
     const s = S(), COL = ['#3dff9a', '#35e0ff', '#a78bff', '#ff9a3c', '#ff4fa3', '#ffd23f'];
     const CEN = [[0, 0], [620, -260], [1120, 330], [620, 900], [-60, 1020], [-560, 520]];
-    const ARC = [[-200, 160], [-150, 150], [-60, 210], [-140, 140], [150, 290], [-120, 200]];
     const pos = [], secs = [];
     HX.SECTORS.forEach((_, si) => {
-      const lv = HX.LEVELS.filter(L => L.sector === si), [cx, cy] = CEN[si], [a0, a1] = ARC[si];
+      const lv = HX.LEVELS.filter(L => L.sector === si), [cx, cy] = CEN[si];
       const open = M().unlocked(s, HX.LEVELS.indexOf(lv[0]));
       secs.push({ si, cx, cy, open, n: lv.length });
-      lv.forEach((L, k) => { const f = lv.length > 1 ? k / (lv.length - 1) : .5, a = (a0 + (a1 - a0) * f) * Math.PI / 180, r = 190 + (k % 2 ? 46 : -10); pos.push({ L, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, si }); });
+      const prev = CEN[si - 1], next = CEN[si + 1], into = prev ? Math.atan2(prev[1] - cy, prev[0] - cx) : Math.PI * .8, out = next ? Math.atan2(next[1] - cy, next[0] - cx) : into + Math.PI;
+      let span = ((out - into) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); if (span < Math.PI) span -= Math.PI * 2; if (Math.abs(span) < .5) span = Math.PI * 1.6;
+      const n = lv.length, a0r = into + span / (n + 1) * .6, step = (span - span / (n + 1) * 1.2) / Math.max(1, n - 1);
+      lv.forEach((L, k) => { const a = a0r + step * k, r = 205; pos.push({ L, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, si }); });
     });
     const xs = pos.map(p => p.x), ys = pos.map(p => p.y), pad = 260;
     const X0 = Math.min(...xs) - pad, Y0 = Math.min(...ys) - pad, WW = Math.max(...xs) - X0 + pad, HH = Math.max(...ys) - Y0 + pad;
@@ -430,8 +433,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   U.player = function (sc) {
     const sub = U.sub || 'profile';
-    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].concat(HX.Online.isAdmin() ? [['reports', 'chat', 'rp.list']] : []).map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
+    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].concat(HX.Online.isAdmin() ? [['reports', 'chat', 'rp.list'], ['admin', 'gear', 'adm.tab']] : []).map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
     if (sub === 'guide') sc.innerHTML = head + U.guideHtml();
+    else if (sub === 'admin') { sc.innerHTML = head + '<div class="adm" id="admBox"><div class="spinwrap"><div class="spin"></div></div></div>'; U.adminPanel(); }
     else if (sub === 'reports') { sc.innerHTML = head + '<div class="rplist" id="rpList"><div class="spinwrap"><div class="spin"></div></div></div>'; U.reportList(); }
     else if (sub === 'set') { sc.innerHTML = head + '<div id="setBox"></div>'; U.settings($('setBox')); }
     else { sc.innerHTML = head + U.profileHtml(); U.bindProfile(sc); }
@@ -445,7 +449,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="phead">${U.avatar(P.name, frame, 76)}<div class="pname"><b id="plName"></b><small>${t('ttl.' + title)}</small></div><div class="pact"><button class="btn ghost sm" id="plRename">${t('on.rename')}</button><button class="btn ghost sm" id="plOut">${t('on.out')}</button></div></div>
       <div class="pstats">${stats.map(([ic, l, v]) => `<div>${ic}<small>${l}</small><b>${v}</b></div>`).join('')}</div>
       <h3 class="ttl">${t('pl.titles')}</h3>
-      <div class="ptitles">${HX.TITLES.map(id => { const ok = HX.Player.titleOk(s, id); return `<button class="ptitle ${ok ? '' : 'lock'} ${id === title ? 'on' : ''}" data-title="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : I().lock}${t('ttl.' + id)}</button>`; }).join('')}</div>
+      <div class="ptitles">${HX.TITLES.filter(id => !HX.GRANT_TITLES.includes(id) || HX.Player.titleOk(s, id)).map(id => { const ok = HX.Player.titleOk(s, id); return `<button class="ptitle ${ok ? '' : 'lock'} ${id === title ? 'on' : ''}" data-title="${id}" ${ok ? '' : 'disabled'}>${ok ? '' : I().lock}${t('ttl.' + id)}</button>`; }).join('')}</div>
       <h3 class="ttl">${t('pl.frames')}</h3>
       <div class="pframes">${HX.FRAMES.map(id => { const ok = HX.Player.frameOk(s, id); return `<button class="pframe ${ok ? '' : 'lock'} ${id === frame ? 'on' : ''}" data-frame="${id}" ${ok ? '' : 'disabled'}>${U.avatar(P.name, id, 46)}<small>${t('fr.' + id)}</small></button>`; }).join('')}</div>
       <h3 class="ttl">${t('pl.ach')}</h3>
@@ -701,11 +705,52 @@ var HX = globalThis.HX || (globalThis.HX = {});
     draw();
     U.openSheet();
   };
+  U.adminPanel = async function () {
+    const box = $('admBox');
+    const r = await HX.Online.call('admin', { op: 'list' });
+    if (!$('admBox')) return;
+    if (r.error) { box.innerHTML = `<p class="muted">${t('rk.fail')}</p>`; return; }
+    const list = r.players || [];
+    box.innerHTML = `<div class="admall"><h3 class="ttl">${t('adm.all')}</h3><textarea class="rptext" id="admAll" maxlength="500" placeholder="${t('adm.msgph')}"></textarea><button class="btn primary" id="admAllGo">${t('adm.sendall', { n: list.length })}</button></div>
+      <h3 class="ttl">${t('adm.players', { n: list.length })}</h3><input class="namein" id="admQ" placeholder="${t('adm.search')}">
+      <div class="admlist" id="admList">${list.map((p, i) => `<button class="admp" data-p="${i}"><b></b><small>${I().star} ${p.stars}  ·  ${I().credit} ${HX.fmt(p.credits)}  ·  ${t('pl.runs')} ${p.runs}${p.updated ? '  ·  ' + new Date(p.updated).toLocaleDateString(HX.lang) : ''}</small></button>`).join('')}</div>`;
+    box.querySelectorAll('.admp').forEach(b => { b.querySelector('b').textContent = list[+b.dataset.p].name; b.onclick = () => U.adminSheet(list[+b.dataset.p]); });
+    $('admQ').oninput = () => { const q = $('admQ').value.toLowerCase(); box.querySelectorAll('.admp').forEach(b => b.classList.toggle('hidden', !list[+b.dataset.p].name.toLowerCase().includes(q))); };
+    $('admAllGo').onclick = () => { const text = $('admAll').value.trim(); if (text.length < 2) return; U.confirm(t('adm.sendallq', { n: list.length }), async () => { const x = await HX.Online.call('admin', { op: 'msg', target: 'all', text }); if (x.error) { U.flash(t('rk.fail')); return; } $('admAll').value = ''; U.flash(t('adm.sent', { n: x.n })); }); };
+  };
+  U.adminSheet = function (p) {
+    $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('adm.tab')}</small><h2 id="admName"></h2></div><button class="x" id="shClose">${I().close}</button></div>
+      <p class="muted">${I().star} ${p.stars}  ·  ${I().credit} ${HX.fmt(p.credits)}  ·  ${t('ttl.' + p.title)}</p>
+      <h4>${t('adm.give')}</h4>
+      <div class="admgrid">
+        <label>${I().credit}<span>${t('credits')}</span><input type="number" min="0" id="gCr" value="0"></label>
+        <label>${Art().voidImg(22)}<span>${t('void')}</span><input type="number" min="0" id="gVo" value="0"></label>
+        ${HX.KEYS.map((_, i) => `<label>${Art().keyImg(i, 22)}<span>${t('key.' + i)}</span><input type="number" min="0" id="gK${i}" value="0"></label>`).join('')}
+        <label>${Art().gemImg('credits', 22)}<span>${t('gem.credits')}</span><input type="number" min="0" id="gGc" value="0"></label>
+        <label>${Art().gemImg('loot', 22)}<span>${t('gem.loot')}</span><input type="number" min="0" id="gGl" value="0"></label>
+        <label>${I().trophy}<span>${t('adm.title')}</span><select id="gTi"><option value="">-</option>${HX.GRANT_TITLES.map(x => `<option value="${x}">${t('ttl.' + x)}</option>`).join('')}</select></label>
+      </div>
+      <h4>${t('adm.msg')}</h4><textarea class="rptext" id="gTx" maxlength="500" placeholder="${t('adm.msgph')}"></textarea>
+      <div class="sh-actions"><button class="btn primary big" id="gGo">${t('adm.send')}</button></div>`;
+    $('admName').textContent = p.name;
+    $('shClose').onclick = U.closeSheet;
+    $('gGo').onclick = async () => {
+      const v = id => Math.max(0, Math.floor(+$(id).value || 0));
+      const body = { op: 'give', target: p.id, credits: v('gCr'), void: v('gVo'), keys: HX.KEYS.map((_, i) => v('gK' + i)), gems: { credits: v('gGc'), loot: v('gGl') }, title: $('gTi').value || null, text: $('gTx').value.trim() };
+      if (!body.credits && !body.void && !body.keys.some(Boolean) && !body.gems.credits && !body.gems.loot && !body.title && !body.text) { U.flash(t('adm.empty')); return; }
+      $('gGo').disabled = true;
+      const x = await HX.Online.call('admin', body);
+      if (x.error) { U.flash(t('rk.fail')); $('gGo').disabled = false; return; }
+      HX.Sound.play('relic'); U.flash(t('adm.done', { n: p.name })); U.closeSheet(); await HX.Online.call('daily'); U.wallet(); if (U.sub === 'admin') U.adminPanel();
+    };
+    U.openSheet();
+  };
   U.reportList = async function () {
     const el = $('rpList');
     let rows = [];
     try { rows = await HX.Online.reports(); } catch (e) { }
     if (!$('rpList')) return;
+    if (rows.length) { const s = S(); s.seen.rp = Math.max(s.seen.rp || 0, ...rows.map(r => +r.id || 0)); HX.Online.rpLatest = Math.max(HX.Online.rpLatest || 0, s.seen.rp); M().save(s); U.wallet(); }
     el.innerHTML = rows.length ? rows.map(r => `<div class="rpc ${r.kind}" data-id="${r.id}"><div class="rph"><span class="rpk">${t('rp.' + r.kind)}</span><b></b><small>${new Date(r.created_at).toLocaleString(HX.lang)}  ·  ${r.version || ''}</small><button class="x" data-del="${r.id}">${I().close}</button></div><p></p><small class="rpi"></small></div>`).join('') : `<p class="muted">${t('rp.none')}</p>`;
     el.querySelectorAll('.rpc').forEach((c, i) => { c.querySelector('.rph b').textContent = rows[i].name || '?'; c.querySelector('p').textContent = rows[i].text; c.querySelector('.rpi').textContent = rows[i].info || ''; });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => U.confirm(t('rp.delq'), async () => { await HX.Online.delReport(isNaN(+b.dataset.del) ? b.dataset.del : +b.dataset.del); U.reportList(); }));
@@ -740,11 +785,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const starN = HX.STAR_TREE.filter(n => !n.root && M().nodeState(s, 'star', n) === 'open' && M().freeStars(s) >= n.cost).length;
     return { daily, research: cUp + labN + starN, fresh: s.news !== HX.NEWS[0].v };
   };
+  U.rpNew = () => HX.Online.isAdmin() && (HX.Online.rpLatest || 0) > (S().seen.rp || 0);
+  const giftTxt = g => [g.credits ? HX.fmt(g.credits) + ' ' + t('credits') : '', g.void ? g.void + ' ' + t('void') : '', ...(g.keys || []).map((q, i) => q ? q + ' x ' + t('key.' + i) : ''), g.gems && g.gems.credits ? g.gems.credits + ' x ' + t('gem.credits') : '', g.gems && g.gems.loot ? g.gems.loot + ' x ' + t('gem.loot') : '', g.title ? t('pl.gives', { x: t('ttl.' + g.title) }) : ''].filter(Boolean).join(', ');
   U.notesSheet = function () {
-    const s = S(), N = U.notes();
+    const s = S(), N = U.notes(), inbox = (s.inbox || []).slice().reverse(), unread = inbox.some(m => !m.read);
     $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('notes')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+      ${inbox.length ? `<h4>${t('msg.title')}</h4><div class="inbox">${inbox.map(m => `<div class="msg ${m.read ? '' : 'new'}"><div class="mh">${HX.appIcon}<b>${t('msg.from')}</b><small>${new Date(m.at).toLocaleString(HX.lang)}</small></div>${m.text ? '<p></p>' : ''}${m.gift ? `<div class="mg">${I().chest}<span>${giftTxt(m.gift)}</span></div>` : ''}</div>`).join('')}</div>` : ''}
       <h4>${t('whatsnew')}</h4>${HX.NEWS.map(n => `<div class="news ${N.fresh && n === HX.NEWS[0] ? 'new' : ''}"><b>${t('version', { v: n.v })}</b><ul>${n.items.map(k => `<li>${t(k)}</li>`).join('')}</ul></div>`).join('')}`;
     $('shClose').onclick = U.closeSheet;
+    $('sheet').querySelectorAll('.msg').forEach((el, i) => { const p = el.querySelector('p'); if (p) p.textContent = inbox[i].text; });
+    if (unread) HX.Online.call('read').then(() => U.wallet());
     s.news = HX.NEWS[0].v; M().save(s);
     U.openSheet();
     U.wallet();

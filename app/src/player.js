@@ -27,7 +27,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     { id: 'top10', title: 'contender', frame: 'silver', event: true },
     { id: 'top3w', title: 'champion', frame: 'crown', event: true }
   ];
-  HX.TITLES = ['rookie', ...HX.ACH.filter(a => a.title).map(a => a.title)];
+  HX.TITLES = ['rookie', ...HX.GRANT_TITLES, ...HX.ACH.filter(a => a.title).map(a => a.title)];
   HX.FRAMES = ['basic', ...HX.ACH.filter(a => a.frame).map(a => a.frame)];
   HX.Player = {
     check(s) {
@@ -36,7 +36,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       for (const a of HX.ACH) if (!a.event && !s.ach[a.id] && a.test(s)) { s.ach[a.id] = true; got.push(a.id); }
       return got;
     },
-    titleOk: (s, t) => t === 'rookie' || HX.ACH.some(a => a.title === t && s.ach[a.id]),
+    titleOk: (s, t) => t === 'rookie' || (s.grants || []).includes(t) || HX.ACH.some(a => a.title === t && s.ach[a.id]),
     frameOk: (s, f) => f === 'basic' || HX.ACH.some(a => a.frame === f && s.ach[a.id])
   };
 })();
