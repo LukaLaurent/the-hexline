@@ -71,7 +71,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (x.t === 'dres') return `<div class="csys">${I().trophy}<span>${esc(t('du.chatres', { w: x.w, l: x.l, v: lvl(x.lvl) }))}</span>${del}</div>`;
     const head = `<div class="cmh"><b class="cname" data-pl="${esc(m.user_id)}">${esc(m.name)}</b>${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
     const body = x.t === 'duel' ? `<div class="dmini"><div class="dct">${I().duel}<span>${t('du.open1')}</span></div>${C.kv(x)}${x.st && x.st !== 'open' ? `<small class="muted">${x.by ? esc(t('du.takenby', { n: x.by })) : t('du.s.' + x.st)}</small>` : mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${I().play} ${t('du.take')}</button>`}</div>` : `<p>${esc(m.text)}</p>`;
-    return `<div class="cmsg ${mine ? 'me' : ''}"><button class="cav" data-pl="${esc(m.user_id)}">${U().avatar(m.name, m.frame, 34)}</button><div class="cbd">${head}${body}</div></div>`;
+    return `<div class="cmsg ${mine ? 'me' : ''}"><span class="cav" role="button" tabindex="0" data-pl="${esc(m.user_id)}">${U().avatar(m.name, m.frame, 36)}</span><div class="cbd">${head}${body}</div></div>`;
   };
   C.render = function () {
     const list = $('cList');

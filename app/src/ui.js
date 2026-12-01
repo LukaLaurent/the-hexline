@@ -15,6 +15,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
       <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
+    const rot = document.createElement('div');
+    rot.id = 'rotate';
+    rot.innerHTML = `<svg viewBox="-30 -30 60 60" class="rot-ic" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="-11" y="-19" width="22" height="38" rx="4"/><path d="M-3 14 H3"/></svg><b></b><small></small>`;
+    document.body.appendChild(rot);
     $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
@@ -30,6 +34,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('wCredits').textContent = short ? +(cr / u[0]).toPrecision(3) + u[1] : HX.fmt(cr);
     $('nav').querySelectorAll('[data-t]').forEach(s => s.textContent = t(s.dataset.t));
     $('pageTitle').textContent = t('tab.' + U.tab);
+    if ($('rotate')) { $('rotate').querySelector('b').textContent = t('rot.t'); $('rotate').querySelector('small').textContent = t('rot.d'); }
     document.documentElement.lang = HX.lang;
     document.body.classList.toggle('nomotion', !S().opt.motion);
     const N = U.notes(), unread = HX.Online.inbox.filter(m => !m.read).length, bn = unread + (N.fresh ? 1 : 0);

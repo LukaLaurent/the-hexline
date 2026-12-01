@@ -1182,7 +1182,7 @@ body.nomotion svg.arena .ln { animation: none; }
 .tg.srow > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tg.srow > span small { color: var(--mute); font-weight: 400; line-height: 1.4; }
 #d_upg, #d_tiles { margin-bottom: 8px; }
-.cav { padding: 0; border-radius: 50%; flex: none; }
+.cav { display: block; flex: none; width: max-content; line-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cmh .cname { cursor: pointer; }
 .cmh .cname:hover { text-decoration: underline; }
 .pcard { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
@@ -1220,3 +1220,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .tilebar:not(.hidden) { display: flex; flex-direction: column; max-height: calc(100% - 110px - var(--sab) - var(--sat)); }
 .tilebar .tb-l { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 @media (orientation: landscape) and (max-height: 560px) { .tilebar:not(.hidden) { bottom: calc(12px + var(--sab)); max-height: calc(100% - 24px - var(--sab) - var(--sat)); width: min(460px, calc(100% - 300px)); } }
+
+#rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+  #rotate { display: flex; position: fixed; inset: 0; z-index: 1000; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center; background: radial-gradient(circle at 50% 40%, #121d3d, #070b16 70%); color: var(--ink); }
+  #rotate b { font-size: 22px; }
+  #rotate small { color: var(--mute); font-size: 15px; max-width: 280px; line-height: 1.5; }
+  .rot-ic { width: 96px; height: 96px; color: var(--cyan); filter: drop-shadow(0 0 12px #35e0ff66); animation: rotph 2.4s ease-in-out infinite; }
+}
+@keyframes rotph { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
