@@ -27,7 +27,7 @@ function engine(force = false) {
 }
 const old = new Map<string, Promise<any>>();
 function oldEngine(v: string) {
-  if (!/^[0-9.]{1,20}$/.test(v)) return Promise.reject(new Error('ver'));
+  if (!/^[0-9a-z.]{1,20}$/.test(v)) return Promise.reject(new Error('ver'));
   if (!old.has(v)) {
     if (old.size >= 3) old.delete(old.keys().next().value!);
     const p = build(TAGS + v + '/app/src/', false);
