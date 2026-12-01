@@ -44,7 +44,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const id in s.star) if (!sids.has(id)) delete s.star[id];
     if (s.v < 4) s.opt.keepSpeed = true;
     if (s.v < 5) for (const k of HX.ATTACK_KINDS) s.usage[k] = Math.max(s.usage[k] || 0, Math.round((s.stats.kills || 0) * .2));
-    while (s.keys.length < 3) s.keys.push(0);
+    while (s.keys.length < HX.KEYS.length) s.keys.push(0);
     s.gems = Object.assign({ credits: 0, loot: 0 }, s.gems);
     s.v = 5;
     return s;
@@ -226,6 +226,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return true;
   };
   M.topSector = s => Math.max(1, ...HX.LEVELS.map((L, i) => !L.tutorial && M.unlocked(s, i) ? L.sector : 1));
+  M.openChests = function (s, rar, n) {
+    const all = [], seen = {};
+    for (let i = 0; i < n; i++) { const r = M.openChest(s, rar); if (!r) break; for (const x of r) { const k = x.type + '|' + x.key + '|' + x.tier; if (seen[k]) seen[k].q += x.q; else all.push(seen[k] = Object.assign({}, x)); } }
+    return all.length ? all : null;
+  };
   M.openChest = function (s, rar) {
     if (!s.keys[rar]) return null;
     s.keys[rar]--;
@@ -252,6 +257,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (R() < .25) add('gem', R() < .5 ? 'credits' : 'loot', 1);
       if (R() < .08) add('core', pick(HX.ATTACK_KINDS), 1);
       if (R() < .3) add('tile', pick(HX.TILE_KINDS), 1, R() < .4 ? 1 : 0);
+    } else if (rar === 3) {
+      for (let i = 0; i < 2; i++) add('core', pick(HX.ATTACK_KINDS), 1);
+      for (let i = 0; i < 2; i++) add('tile', pick(HX.TILE_KINDS), 1, R() < .35 ? 3 : 2);
+      for (let i = 0; i < 2; i++) add('dust', pick(kinds), 2 + R() * 2, 2);
+      add('ingot', 2, 3 + R() * 3, 2);
+      add('relic', boss(), 3 + (R() < .5 ? 1 : 0));
+      add('mineral', mi(), 20 + R() * 15);
+      add('credits', null, 8000 * rw * (1 + R()));
+      add('gem', 'credits', 1); add('gem', 'loot', 1);
+      add('void', null, 15 + R() * 15);
     } else {
       if (R() < .35) add('core', pick(HX.ATTACK_KINDS), 1);
       if (R() < .7) add('tile', pick(HX.TILE_KINDS), 1, R() < .07 ? 3 : R() < .4 ? 2 : 1);
@@ -280,7 +295,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (type === 'kill') { c.k = HX.ATTACK_KINDS[Math.floor(R() * 4)]; c.need = { pulse: 400, burst: 300, stasis: 1500, needle: 80 }[c.k] * (1 + sec * .3); }
       else if (type === 'waves') c.need = 60 + sec * 10;
       else if (type === 'win') c.need = 2;
-      else if (type === 'energized') c.need = 3;
+      else if (type === 'energized') c.need = 1;
       else if (type === 'boss') c.need = 4 + sec;
       else if (type === 'mine') c.need = 8 + sec * 2;
       else c.need = 20;

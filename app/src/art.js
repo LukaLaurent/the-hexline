@@ -172,7 +172,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   A.key = function (c, rar) {
     const col = HX.KEYS[rar].color;
-    if (rar) A.glow(c, 0, 0, 30, col, rar === 2 ? .6 : .35);
+    if (rar) A.glow(c, 0, 0, 30, col, rar >= 2 ? .6 : .35);
     rr(c, -20, -20, 40, 40, 10); fs(c, DARK, col, rar ? 2.5 : 1.5);
     c.save(); c.rotate(-Math.PI / 4);
     circle(c, 0, -8, 6.5); fs(c, null, col, 3.4);
@@ -189,6 +189,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     c.beginPath(); c.moveTo(-26, -2); c.lineTo(-26, -12); c.quadraticCurveTo(0, -26, 26, -12); c.lineTo(26, -2); c.closePath(); fs(c, '#1b2546', col, 3);
     c.restore();
     rr(c, -6, -6, 12, 14, 3); fs(c, col); circle(c, 0, 0, 2.2); fs(c, DARK);
+    if (rar === 3) {
+      rr(c, -26, -2, 52, 28, 5); const g = c.createLinearGradient(-26, 0, 26, 0); ['#ff4fd8', '#8f6bff', '#35e0ff', '#3dff9a', '#ffd23f'].forEach((x, i) => g.addColorStop(i / 4, x)); c.lineWidth = 3; c.strokeStyle = g; c.stroke();
+      for (const [x, y, s] of [[-24, -24, 6], [24, -22, 5], [0, -34, 7], [-30, 6, 4], [30, 8, 4]]) { c.save(); c.translate(x, y); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? s * .3 : s; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); fs(c, '#ffe6fb'); c.restore(); }
+      c.save(); c.translate(0, 13); poly(c, 6, 5, Math.PI / 6); fs(c, '#35e0ff', '#ffe6fb', 1.2); c.restore();
+    }
     if (rar === 2) for (const [x, y] of [[-20, -22], [22, -20], [0, -30]]) { c.save(); c.translate(x, y); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 1.8 : 5; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); fs(c, '#fff6c0'); c.restore(); }
   };
   A.gem = function (c, kind) {

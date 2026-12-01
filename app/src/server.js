@@ -62,7 +62,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (ev.kind !== 'level') {
         save.stats.events = save.stats.events || {};
         if (ev.kind === 'daily') save.stats.events[ev.key] = true;
-        if (!save.evDone[sp.base]) { save.evDone[sp.base] = true; key = ev.kind === 'daily' ? 0 : 1; save.keys[key]++; }
+        if (!save.evDone[sp.base]) { save.evDone[sp.base] = true; key = HX.EV_KEYS[ev.kind]; for (const [k, q] of key) save.keys[k] += q; }
       }
       if (ev.mode === 'h') save.stats.hell = Math.max(save.stats.hell || 0, res.wave);
       for (const id of G.tileUsed || []) { const tl = (save.tiles || []).find(x => x.id === id); if (tl && --tl.ch <= 0) save.tiles.splice(save.tiles.indexOf(tl), 1); }
@@ -90,7 +90,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (action === 'resetStars') M().resetStars(save);
     else if (action === 'craft') { const n = M().craft(save, b.type, b.key, b.tier | 0, Math.min(9999, b.times | 0 || 1), b.target === undefined || b.target === null ? undefined : b.target | 0); if (!n) return fail('craft'); out.n = n; }
     else if (action === 'sell') { const cr = M().sell(save, b.type, b.key, b.tier | 0, Math.max(1, b.q | 0)); if (!cr) return fail('sell'); out.cr = cr; }
-    else if (action === 'chest') { const r = M().openChest(save, b.rar | 0); if (!r) return fail('chest'); save.stats.chests = (save.stats.chests || 0) + 1; out.items = r; }
+    else if (action === 'chest') { const rar = b.rar | 0, n = b.all ? Math.min(HX.OPEN_ALL, save.keys[rar] || 0) : 1; const r = n > 0 && M().openChests(save, rar, n); if (!r) return fail('chest'); save.stats.chests = (save.stats.chests || 0) + n; out.items = r; out.n = n; }
     else if (action === 'claim') { const r = M().claimDaily(save, b.i | 0); if (!r) return fail('claim'); out.reward = r; }
     else if (action === 'core') { if (!M().coreUp(save, b.k)) return fail('core'); }
     else if (action === 'gem') { if (!save.lastRun || !M().useGem(save, b.kind, save.lastRun)) return fail('gem'); }
