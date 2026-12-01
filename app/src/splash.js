@@ -22,10 +22,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const p = (n + (fonts ? 1 : 0)) / total, tp = Math.min(1, (performance.now() - t0) / 1400);
       bar.style.width = Math.round(Math.min(p, tp) * 100) + '%';
       if (jobs.length || !fonts || tp < 1) { setTimeout(step, 16); return; }
-      el.classList.add('out');
-      setTimeout(() => { el.remove(); done(); }, 420);
+      el.classList.add('ready');
+      done();
     };
     setTimeout(step, 16);
+  };
+  S.close = function () {
+    const el = document.getElementById('splash');
+    if (!el) return;
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 420);
   };
   HX.Splash = S;
 })();

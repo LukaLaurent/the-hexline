@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121n';
+HX.VERSION = '1.26121o';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -239,6 +239,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121o', items: ['news.126121aw'] },
   { v: '1.26121n', items: ['news.126121as', 'news.126121at', 'news.126121au', 'news.126121av'] },
   { v: '1.26121m', items: ['news.126121ao', 'news.126121ap', 'news.126121aq', 'news.126121ar'] },
   { v: '1.26121l', items: ['news.126121an'] },
