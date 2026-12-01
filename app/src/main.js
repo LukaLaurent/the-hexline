@@ -12,8 +12,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   function boot() {
     HX.save = HX.Meta.merge(HX.Server.fresh());
     HX.lang = HX.save.lang || ((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr' : 'en');
-    HX.Sound.on = HX.save.sound;
-    HX.Sound.musicOn = HX.save.music !== false;
+    HX.Sound.on = false;
+    HX.Sound.musicOn = false;
     HX.fxOff = !HX.save.opt.glow;
     HX.UI.mount();
     HX.Play.mount();
@@ -22,6 +22,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       HX.Online.watch();
       HX.Online.gate(() => {
         HX.Online.uiSync();
+        HX.lang = HX.save.lang || HX.lang;
+        HX.fxOff = !HX.save.opt.glow;
+        HX.Sound.on = HX.save.sound !== false;
+        HX.ready = true;
+        HX.Sound.music(HX.save.music !== false);
         HX.UI.show('sectors');
         HX.Online.checkReports();
         if (HX.Online.inbox.some(m => !m.read)) HX.UI.flash(HX.t('msg.new'));
@@ -29,7 +34,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (!HX.save.seen.onboard && !HX.Meta.rec(HX.save, 'T-1').done) HX.Play.start(0, { onboard: true });
       });
     }));
-    document.addEventListener('pointerdown', () => { HX.Sound.unlock(); HX.Sound.music(HX.save.music !== false); }, { once: true });
+    const unlock = () => { if (!HX.ready) return; document.removeEventListener('pointerdown', unlock); HX.Sound.unlock(); HX.Sound.music(HX.save.music !== false); };
+    document.addEventListener('pointerdown', unlock);
     document.addEventListener('visibilitychange', () => { if (document.hidden && HX.save.opt.bg === false && HX.Play.G && !HX.Play.G.over && !HX.Play.paused) HX.Play.pause(); if (!document.hidden) HX.Play.last = performance.now(); HX.Sound.hide(document.hidden); });
     HX.log('info', `boot ${HX.VERSION} ${navigator.userAgent}`);
   }

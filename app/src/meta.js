@@ -36,6 +36,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const ui = s.ui || {};
     s.seen = Object.assign({}, ui.seen || {}, s.seen);
     if (ui.news && HX.NEWS && ui.news === HX.NEWS[0].v) s.news = ui.news;
+    if (M.useUi) {
+      if (typeof ui.sound === 'boolean') s.sound = ui.sound;
+      if (typeof ui.music === 'boolean') s.music = ui.music;
+      if (ui.lang === 'en' || ui.lang === 'fr') s.lang = ui.lang;
+      if (ui.opt && typeof ui.opt === 'object') s.opt = Object.assign({}, M.OPT, s.opt, ui.opt);
+    }
     return M.fix(s);
   };
   M.load = function () {

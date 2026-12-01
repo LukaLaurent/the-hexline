@@ -183,7 +183,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (!seen || typeof seen !== 'object' || Array.isArray(seen)) return false;
       const keys = Object.keys(seen);
       if (keys.length > 150 || keys.some(k => !/^[A-Za-z0-9_-]{1,40}$/.test(k) || ['__proto__', 'constructor', 'prototype'].includes(k) || !(typeof seen[k] === 'boolean' || (typeof seen[k] === 'number' && Number.isFinite(seen[k]))))) return false;
-      return b.news === undefined || b.news === null || (typeof b.news === 'string' && b.news.length <= 20);
+      if (!(b.news === undefined || b.news === null || (typeof b.news === 'string' && b.news.length <= 20))) return false;
+      if ((b.sound !== undefined && typeof b.sound !== 'boolean') || (b.music !== undefined && typeof b.music !== 'boolean')) return false;
+      if (b.lang !== undefined && b.lang !== null && b.lang !== 'en' && b.lang !== 'fr') return false;
+      if (b.opt !== undefined) {
+        if (!b.opt || typeof b.opt !== 'object' || Array.isArray(b.opt)) return false;
+        const ok = Object.keys(b.opt);
+        if (ok.length > 30 || ok.some(k => !/^[A-Za-z]{1,20}$/.test(k) || ['constructor', 'prototype'].includes(k) || !(typeof b.opt[k] === 'boolean' || (typeof b.opt[k] === 'number' && Number.isFinite(b.opt[k])) || (typeof b.opt[k] === 'string' && b.opt[k].length <= 12)))) return false;
+      }
+      return true;
     }
     return true;
   };
@@ -209,7 +217,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (action === 'enchant') { if (!M().enchant(save, String(b.level), b.c | 0, b.r | 0)) return fail('enchant'); }
     else if (action === 'tilesell') { if (!M().sellTiles(save, String(b.k), b.r | 0, b.n | 0)) return fail('tilesell'); }
     else if (action === 'tilemerge') { if (!M().mergeTiles(save, String(b.k), b.r | 0)) return fail('tilemerge'); }
-    else if (action === 'ui') { const ui = save.ui && typeof save.ui === 'object' ? save.ui : {}; const seen = Object.assign({}, ui.seen || {}); for (const k of Object.keys(b.seen)) seen[k] = b.seen[k]; save.ui = { seen, news: typeof b.news === 'string' ? b.news : ui.news || null }; return { ok: true }; }
+    else if (action === 'ui') { const ui = save.ui && typeof save.ui === 'object' ? save.ui : {}; const seen = Object.assign({}, ui.seen || {}); for (const k of Object.keys(b.seen)) seen[k] = b.seen[k]; const next = { seen, news: typeof b.news === 'string' ? b.news : ui.news || null }; for (const k of ['sound', 'music']) next[k] = typeof b[k] === 'boolean' ? b[k] : ui[k]; next.lang = b.lang === 'en' || b.lang === 'fr' ? b.lang : ui.lang || null; next.opt = b.opt ? Object.assign({}, b.opt) : ui.opt || null; save.ui = next; return { ok: true }; }
     else return fail('action');
     out.ach = P().check(save);
     return out;

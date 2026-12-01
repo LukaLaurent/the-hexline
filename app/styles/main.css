@@ -459,7 +459,7 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .next small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (max-width: 400px) { .ab { width: 52px; height: 52px; } .hud.bl { gap: 8px; } .next { min-width: 100px; padding: 0 12px; } }
 
-#splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #12204a, #070b16 65%); transition: opacity .4s; }
+#splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: calc(16px + var(--sat)) 16px calc(14px + var(--sab)); background: radial-gradient(circle at 50% 40%, #12204a, #070b16 65%); transition: opacity .4s; }
 #splash.out { opacity: 0; pointer-events: none; }
 .sp-c { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .sp-logo { width: 110px; height: 110px; filter: drop-shadow(0 0 24px #35e0ff66); animation: spin 6s linear infinite; }
@@ -468,7 +468,7 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .sp-bar { width: min(280px, 70vw); height: 6px; border-radius: 3px; background: #1a2442; overflow: hidden; }
 .sp-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: width .15s; }
 .sp-lab { letter-spacing: 3px; text-transform: uppercase; font-size: 12px; }
-.sp-nova { position: absolute; bottom: calc(22px + var(--sab)); display: flex; align-items: center; gap: 8px; color: var(--mute); font-size: 13px; font-weight: 600; }
+.sp-nova { position: static; flex: none; margin-top: 16px; display: flex; align-items: center; gap: 8px; color: var(--mute); font-size: 13px; font-weight: 600; }
 .sp-nova img { width: 22px; height: 22px; border-radius: 6px; }
 .ob { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
 .ob .ob-b { position: absolute; background: rgba(3,5,12,.74); pointer-events: auto; }
@@ -1291,3 +1291,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #getapp .ga-open { width: 100%; text-decoration: none; justify-content: center; color: var(--ink); }
 #getapp .ga-web { color: var(--mute); text-decoration: underline; padding: 8px; font-size: 14px; }
 @media (orientation: landscape) and (max-height: 560px) { #getapp .ga-c { width: min(560px, 100%); gap: 8px; } #getapp .ga-logo { width: 56px; height: 56px; } #getapp h1 { font-size: 20px; } }
+
+#splash .sp-c { margin: auto 0; }
+@media (max-height: 560px) {
+  #splash .sp-logo { width: 72px; height: 72px; }
+  #splash h1 { font-size: 26px; letter-spacing: 6px; margin: 2px 0; }
+  #splash .sp-c { gap: 8px; }
+  .sp-gate { gap: 8px; }
+  .sp-gate p { font-size: 14px; }
+}

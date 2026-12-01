@@ -272,6 +272,11 @@ async function play(start, who = uid, stopW = 25) {
   const r2u = await call('ui', { seen: { in_mats: true } });
   ok('tutorial flags are kept on the account', r.ok && r2u.save.ui.seen.in_guide && r2u.save.ui.seen.in_mats && r2u.save.ui.news === HX.NEWS[0].v && M.merge(r2u.save).seen.in_guide === true);
   const bads = await Promise.all([call('ui', { seen: JSON.parse('{"__proto__": true}') }), call('ui', { seen: { a: 'x' } }), call('ui', { seen: [1] }), call('ui', { seen: { ok: true }, news: 'x'.repeat(50) })]);
+  r = await call('ui', { seen: { in_guide: true }, sound: false, music: false, lang: 'fr', opt: { autoCall: true, res: 1, effects: 'low' } });
+  M.useUi = true; const mu = M.merge(r.save); M.useUi = false;
+  ok('sound, music, language and options follow the account', r.save.ui.sound === false && r.save.ui.lang === 'fr' && mu.sound === false && mu.music === false && mu.lang === 'fr' && mu.opt.autoCall === true && mu.opt.effects === 'low');
+  const bo = await Promise.all([call('ui', { seen: {}, sound: 'yes' }), call('ui', { seen: {}, lang: 'de' }), call('ui', { seen: {}, opt: { constructor: true } }), call('ui', { seen: {}, opt: { a: 'x'.repeat(40) } })]);
+  ok('odd settings are refused', bo.every(x => x.error === 'ui'), bo.map(x => x.error).join(','));
   ok('odd tutorial flags are refused', bads.every(x => x.error === 'ui'), bads.map(x => x.error).join(','));
   r = await S.route(HX.ADMIN, 'online', { version: V }, io);
   ok('admin sees who is online', r.list && r.list.some(p => p.name === 'Rival'));

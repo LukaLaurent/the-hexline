@@ -18,7 +18,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (HX.Online && HX.Online.mock && !/[?&]getapp\b/.test(location.search)) return false;
     const android = /Android/i.test(navigator.userAgent || '');
     const phone = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    return android && phone && !G.inApp() && ss.get('hexline.web') !== '1';
+    return android && phone && !G.inApp();
   };
   G.show = function (done) {
     const open = 'intent://hexline.novafox.fr/?app=1#Intent;scheme=https;package=' + G.PKG + ';S.browser_fallback_url=' + encodeURIComponent(G.APK) + ';end';
@@ -28,15 +28,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <p class="ga-d"></p>
       <a class="btn primary big ga-dl" id="gaDl" href="${G.APK}" rel="noopener"></a>
       <ol class="ga-steps"><li></li><li></li><li></li></ol>
-      <a class="btn ghost ga-open" id="gaOpen" href="${open}"></a>
-      <button class="ga-web" id="gaWeb"></button></div>`;
+      <a class="btn ghost ga-open" id="gaOpen" href="${open}"></a></div>`;
     d.querySelector('.ga-d').textContent = t('ga.d');
     d.querySelector('#gaDl').textContent = t('ga.dl');
     d.querySelectorAll('.ga-steps li').forEach((li, i) => { li.textContent = t('ga.s' + (i + 1)); });
     d.querySelector('#gaOpen').textContent = t('ga.open');
-    d.querySelector('#gaWeb').textContent = t('ga.web');
     document.body.appendChild(d);
-    d.querySelector('#gaWeb').onclick = () => { ss.set('hexline.web', '1'); d.remove(); done(); };
   };
   HX.GetApp = G;
 })();
