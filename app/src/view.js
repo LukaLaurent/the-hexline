@@ -60,7 +60,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   V.bindInput = function () {
     const pts = new Map();
     let mode = null, start = null, lastTap = 0, lastTapPos = null, pinch = null;
+    cv.addEventListener('contextmenu', e => { e.preventDefault(); if (HX.Play.cancelPick) HX.Play.cancelPick(); });
     cv.addEventListener('pointerdown', e => {
+      if (e.button === 2) return;
       cv.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 1) { start = { x: e.clientX, y: e.clientY, t: performance.now() }; mode = 'tap'; }

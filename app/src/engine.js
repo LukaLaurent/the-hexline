@@ -58,7 +58,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {}, tiles: [] },
       tiles: {}, tileInv: (opt.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })), tileUsed: [], tileCap: opt.tileCap | 0,
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
-      abil: { barrage: HX.ABILITIES.barrage.start, halt: HX.ABILITIES.halt.start, harvest: 0 }, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0,
+      abil: { barrage: HX.ABILITIES.barrage.start, halt: HX.ABILITIES.halt.start, harvest: 0 }, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0, exCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
@@ -445,7 +445,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (t.kind === 'extractor') {
         if (!G.running) continue;
         const v = dt * s.cps * HX.SECTORS[G.def.sector].reward;
-        G.vaultCredits += v; t.earned += v; t.mt += v;
+        G.vaultCredits += v; G.exCredits += v; t.earned += v; t.mt += v;
         if (t.mt >= 5) { t.mt -= 5; gainXp(G, t, 6); G.ev.push({ type: 'credit', x: t.x, y: t.y - .3, n: 5 }); }
         continue;
       }

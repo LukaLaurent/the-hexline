@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     if (body.version !== HX.VERSION && Date.now() - loadedAt > 30000) HX = await engine(true);
   } catch { return json({ error: 'engine' }, 503); }
   if (body.version !== HX.VERSION) {
-    if (body.action !== 'step') return json({ error: 'version' }, 409);
+    if (!['step', 'gem'].includes(body.action)) return json({ error: 'version' }, 409);
     try { HX = await oldEngine(String(body.version)); } catch { return json({ error: 'version' }, 409); }
   }
   try {

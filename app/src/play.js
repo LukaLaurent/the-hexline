@@ -78,6 +78,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       el.classList.add('hidden');
     });
   };
+  P.cancelPick = function () {
+    if (P.tileSel) { P.tileSel = null; $('hint').classList.add('hidden'); return true; }
+    if (V().castMode) { V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); return true; }
+    if (!$('pop').classList.contains('hidden') || P.selTower) { P.closeAll(); return true; }
+    return false;
+  };
   P.maxSpeed = () => P.G ? Math.max(3, Math.round(P.G.B.speedMax)) : 3;
   P.cycleSpeed = function () { if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
 
@@ -475,11 +481,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ${objs}
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
-      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}</div></div>
+      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs">${Art().towerImg('extractor', 1, null, 22)}${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</small>` : ''}</div></div>
       <div class="cl-r"><h4>${t('loot')}</h4>${lootHtml(r.loot)}
       ${G.def.tutorial || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
-    $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
     $('rCont').onclick = () => P.exit();
   };
@@ -490,7 +496,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.rank')}</small><b>#${out.rank}</b></div></div>
       <div class="rkstat ok">${I().check} ${t('rk.ok', { s: HX.fmt(res.score) })}${out.best === res.score ? '  ·  ' + t('rk.best') : ''}${Array.isArray(out.key) ? out.key.map(([k, q]) => '  ·  ' + t('key.' + k) + ' +' + q).join('') : ''}</div>
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
-    $('rReplay').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     $('rCont').onclick = () => { P.exit(); HX.UI.show('events'); };
   };
   P.exit = function () {
@@ -505,7 +511,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   P.key = function (e) {
     if (!P.G || !document.body.classList.contains('ingame')) return;
     if (e.key === ' ') { e.preventDefault(); if (P.tipOpen) return; P.paused ? P.resume() : P.pause(); }
-    else if (e.key === 'Escape') { if (V().castMode) { V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); } else P.closeAll(); }
+    else if (e.key === 'Escape') { if (!P.cancelPick()) P.closeAll(); }
     else if (e.key === 'f' || e.key === 'F') P.cycleSpeed();
     else if (e.key === 'n' || e.key === 'N') $('bNext').click();
     else if (e.key === '1') P.ability('barrage');
