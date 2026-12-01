@@ -17,7 +17,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     HX.fxOff = !HX.save.opt.glow;
     HX.UI.mount();
     HX.Play.mount();
-    HX.Splash.run(() => {
+    const start = fn => { if (HX.GetApp.should()) HX.GetApp.show(fn); else fn(); };
+    start(() => HX.Splash.run(() => {
       HX.Online.watch();
       HX.Online.gate(() => {
         HX.Online.uiSync();
@@ -27,7 +28,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         HX.Online.live();
         if (!HX.save.seen.onboard && !HX.Meta.rec(HX.save, 'T-1').done) HX.Play.start(0, { onboard: true });
       });
-    });
+    }));
     document.addEventListener('pointerdown', () => { HX.Sound.unlock(); HX.Sound.music(HX.save.music !== false); }, { once: true });
     document.addEventListener('visibilitychange', () => { if (document.hidden && HX.save.opt.bg === false && HX.Play.G && !HX.Play.G.over && !HX.Play.paused) HX.Play.pause(); if (!document.hidden) HX.Play.last = performance.now(); HX.Sound.hide(document.hidden); });
     HX.log('info', `boot ${HX.VERSION} ${navigator.userAgent}`);

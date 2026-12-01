@@ -1280,3 +1280,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .overlay { padding: 6px; }
   .overlay .card.split { gap: 14px; padding: 12px 14px; }
 }
+
+#getapp { position: fixed; inset: 0; z-index: 1100; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: calc(20px + var(--sat)) 20px calc(20px + var(--sab)); background: radial-gradient(circle at 50% 30%, #121d3d, #070b16 70%); color: var(--ink); }
+#getapp .ga-c { width: min(420px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; margin: auto; }
+#getapp .ga-logo { width: 84px; height: 84px; filter: drop-shadow(0 0 18px #35e0ff55); }
+#getapp h1 { margin: 0; font-size: 26px; letter-spacing: 4px; color: var(--cyan); text-shadow: 0 0 18px #35e0ff66; }
+#getapp .ga-d { margin: 0; color: var(--mute); line-height: 1.5; }
+#getapp .ga-dl { width: 100%; text-decoration: none; justify-content: center; color: #0a0f1d; }
+#getapp .ga-steps { margin: 0; padding: 12px 14px 12px 32px; width: 100%; text-align: left; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--ink); line-height: 1.5; font-size: 14px; }
+#getapp .ga-open { width: 100%; text-decoration: none; justify-content: center; color: var(--ink); }
+#getapp .ga-web { color: var(--mute); text-decoration: underline; padding: 8px; font-size: 14px; }
+@media (orientation: landscape) and (max-height: 560px) { #getapp .ga-c { width: min(560px, 100%); gap: 8px; } #getapp .ga-logo { width: 56px; height: 56px; } #getapp h1 { font-size: 20px; } }
