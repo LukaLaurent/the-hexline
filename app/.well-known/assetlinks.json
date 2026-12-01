@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.novafox.hexline",
+      "sha256_cert_fingerprints": [
+        "0E:EE:F4:4A:E3:EE:F6:95:32:C5:D3:0C:6B:E3:50:2B:FC:5B:FB:90:63:4F:FB:2E:AF:EE:6A:FF:AC:9A:D5:C0"
+      ]
+    }
+  }
+]

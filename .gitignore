@@ -1,3 +1,9 @@
 logs/
 node_modules/
 app/tools/progress.log
+data/
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/local.properties
+*.keystore
