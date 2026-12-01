@@ -359,7 +359,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   }
 
   E.apply = function (G, a) {
-    const [, type, p1, p2, p3, p4] = a, t = typeof p1 === 'string' ? G.towers[p1] : null;
+    const [, type, p1, p2, p3, p4] = a, t = typeof p1 === 'string' && Object.prototype.hasOwnProperty.call(G.towers, p1) ? G.towers[p1] : null;
     if (type === 'b') return E.build(G, p1, p2, p3);
     if (type === 'u') return t ? E.upgrade(G, t, p2 || null) : false;
     if (type === 's') { if (!t) return false; E.sell(G, t); return true; }

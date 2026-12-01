@@ -102,3 +102,12 @@ create table public.duels (
 create index duels_from_idx on public.duels (from_id, created_at desc);
 create index duels_to_idx on public.duels (to_id, created_at desc);
 alter table public.duels enable row level security;
+
+alter table public.profiles add column if not exists muted_until timestamptz;
+revoke all on all tables in schema public from anon, authenticated;
+grant select on public.scores to anon, authenticated;
+grant select on public.leaderboard to anon, authenticated;
+grant select (id, name, title, frame) on public.profiles to anon, authenticated;
+grant select on public.chat to authenticated;
+grant select on public.messages to authenticated;
+grant select, delete on public.reports to authenticated;

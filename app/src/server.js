@@ -119,6 +119,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
     const G = run.state ? E().restore(run.state) : S.createGame(run);
     const log = Array.isArray(body.log) ? body.log : [];
+    if (log.length > 5000) return fail('log');
     const upTo = Math.floor(+body.upTo || 0);
     if (upTo < G.step || upTo > G.step + S.CHUNK_MAX) return fail('chunk');
     let prev = G.step;
@@ -165,8 +166,23 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return got;
   };
   const findNode = (tree, id) => (tree === 'star' ? HX.STAR_TREE : HX.LAB_TREE).find(n => n.id === id);
+  const int = (v, lo, hi) => { v = Number(v); return Number.isInteger(v) && v >= lo && v <= hi; };
+  S.validAct = function (action, b) {
+    const tiers = { dust: 2, ingot: 2, mineral: 4, relic: 0, void: 0 };
+    const keyOk = (type, key) => type === 'dust' ? HX.ENEMY_KINDS.includes(key) : type === 'relic' ? HX.BOSS_KINDS.includes(key) : true;
+    if (action === 'craft') return ['dust', 'ingot', 'mineral'].includes(b.type) && keyOk(b.type, b.key) && int(b.tier, 0, tiers[b.type]) && (b.target === undefined || b.target === null || int(b.target, 0, 4));
+    if (action === 'sell') return b.type in tiers && keyOk(b.type, b.key) && int(b.tier | 0, 0, tiers[b.type]);
+    if (action === 'core') return HX.ATTACK_KINDS.includes(b.k);
+    if (action === 'gem') return ['credits', 'loot'].includes(b.kind);
+    if (action === 'tilesell' || action === 'tilemerge') return Object.prototype.hasOwnProperty.call(HX.TILES, b.k) && int(b.r, 0, HX.TILE_RAR.length - 1);
+    if (action === 'slot' || action === 'enchant') return HX.LEVELS.some(L => L.id === b.level && !L.tutorial);
+    if (action === 'chest') return int(b.rar | 0, 0, HX.KEYS.length - 1);
+    if (action === 'buy') return b.tree === 'star' || b.tree === 'lab';
+    return true;
+  };
   S.act = function (save, action, b) {
     let out = {};
+    if (!S.validAct(action, b)) return fail(action);
     if (action === 'buy') { const n = findNode(b.tree, b.id); if (!n || !M().buy(save, b.tree, n)) return fail('buy'); }
     else if (action === 'resetStars') M().resetStars(save);
     else if (action === 'craft') { const n = M().craft(save, b.type, b.key, b.tier | 0, Math.min(9999, b.times | 0 || 1), b.target === undefined || b.target === null ? undefined : b.target | 0); if (!n) return fail('craft'); out.n = n; }
@@ -206,7 +222,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       let best = null;
       HX.LEVELS.forEach(L => { if (!L.tutorial && M().cleared(d, L)) best = L.id; });
       const sc = io.getScore ? await io.getScore(id, 'g:all') : null;
-      return { player: { id, name: prof.name, title: prof.title || 'rookie', frame: prof.frame || 'basic', stars: M().totalStars(d), best, hell: st.hell || 0, runs: st.runs || 0, duelW: st.duelW || 0, rank: sc ? await io.rank('g:all', sc) : null } };
+      return { player: { id, name: prof.name, title: prof.title || 'rookie', frame: prof.frame || 'basic', stars: M().totalStars(d), best, hell: st.hell || 0, runs: st.runs || 0, duelW: st.duelW || 0, rank: sc ? await io.rank('g:all', sc) : null, muted: admin && prof.muted_until && new Date(prof.muted_until) > now ? prof.muted_until : null } };
     }
     if (action === 'chat') {
       const op = String(body.op || 'list');
@@ -219,6 +235,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (op !== 'send') return fail('op');
       const prof = await io.getProfile(uid);
       if (!prof || !prof.name) return fail('name');
+      if (prof.muted_until && new Date(prof.muted_until) > now) return Object.assign(fail('muted', 403), { until: prof.muted_until });
       const text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, HX.DUEL.chatLen);
       if (!text) return fail('chat');
       const last = await io.lastChat(uid), wait = last ? HX.DUEL.chatCd * 1000 - (now - new Date(last)) : 0;
@@ -314,7 +331,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (op === 'give') {
         const g = { credits: Math.max(0, Math.floor(+body.credits || 0)), void: Math.max(0, Math.floor(+body.void || 0)), keys: [0, 1, 2, 3].map(i => Math.max(0, Math.floor(+((body.keys || [])[i]) || 0))), gems: { credits: Math.max(0, Math.floor(+((body.gems || {}).credits) || 0)), loot: Math.max(0, Math.floor(+((body.gems || {}).loot) || 0)) }, title: HX.GRANT_TITLES.includes(body.title) ? body.title : null };
         const text = String(body.text || '').trim().slice(0, 500);
-        const ids = body.target === 'all' ? (await io.listPlayers()).map(r => r.id) : [String(body.target)], done = [];
+        if (body.target !== 'all' && !/^[0-9A-Za-z-]{1,40}$/.test(String(body.target))) return fail('target');
+      const ids = body.target === 'all' ? (await io.listPlayers()).map(r => r.id) : [String(body.target)], done = [];
         for (const id of ids) if (await edit(id, d => { d.credits += g.credits; d.void += g.void; g.keys.forEach((q, i) => d.keys[i] = (d.keys[i] || 0) + q); d.gems.credits += g.gems.credits; d.gems.loot += g.gems.loot; if (g.title) { d.grants = d.grants || []; if (!d.grants.includes(g.title)) d.grants.push(g.title); } })) done.push(id);
         if (!done.length) return fail('target');
         await io.addMessages(done.map(id => ({ uid: id, text, gift: g })));
@@ -323,9 +341,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (op === 'msg') {
         const text = String(body.text || '').trim().slice(0, 500);
         if (text.length < 2) return fail('msg');
+        if (body.target !== 'all' && !/^[0-9A-Za-z-]{1,40}$/.test(String(body.target))) return fail('target');
         const ids = body.target === 'all' ? (await io.listPlayers()).map(r => r.id) : [String(body.target)];
         await io.addMessages(ids.map(id => ({ uid: id, text })));
         return { ok: true, n: ids.length };
+      }
+      if (op === 'mute') {
+        const id = String(body.target || '');
+        if (!/^[0-9A-Za-z-]{1,40}$/.test(id) || id === uid) return fail('target');
+        const min = Math.max(0, Math.min(43200, Math.floor(+body.minutes || 0))), until = min ? new Date(now.getTime() + min * 60000).toISOString() : null;
+        if (!(await io.getProfile(id))) return fail('target');
+        await io.setMute(id, until);
+        if (until) await io.addMessages([{ uid: id, text: '', meta: { t: 'mute', until } }]);
+        return { ok: true, until };
       }
       return fail('op');
     }
@@ -411,6 +439,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       async getDuel(id) { const d = (db.duels || {})[id]; return d ? JSON.parse(JSON.stringify(d)) : null; },
       async duelsFor(uid) { return Object.values(db.duels || {}).filter(d => d.from_id === uid || d.to_id === uid).sort((a, b) => b.seq - a.seq).slice(0, 30).map(d => JSON.parse(JSON.stringify(d))); },
       async patchDuel(id, p, cond) { const d = (db.duels || {})[id]; if (!d || (cond && d.status !== cond)) return false; Object.assign(d, JSON.parse(JSON.stringify(p))); return true; },
+      async setMute(uid, until) { if (db.profiles[uid]) db.profiles[uid].muted_until = until; },
       async getScore(uid, board) { const p = db.scores[uid + '|' + board]; return p ? p.score : null; },
       async findProfile(name) { const e = Object.entries(db.profiles).find(([, v]) => v.name && v.name.toLowerCase() === name.toLowerCase()); return e ? { id: e[0], name: e[1].name } : null; },
       async getMessages(uid) { return (db.messages || []).filter(m => m.user_id === uid).slice(-30).reverse().map(m => Object.assign({}, m)); },

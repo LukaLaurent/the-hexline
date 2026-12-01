@@ -45,7 +45,7 @@ const io = {
     const r = await db(`saves?user_id=eq.${uid}&rev=eq.${rev}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ data, rev: rev + 1, updated_at: new Date().toISOString() }) });
     return r.ok && (await r.json()).length === 1;
   },
-  async getProfile(uid: string) { const r = await db(`profiles?id=eq.${uid}&select=name,title,frame`); const rows = r.ok ? await r.json() : []; return rows[0] || null; },
+  async getProfile(uid: string) { const r = await db(`profiles?id=eq.${uid}&select=name,title,frame,muted_until`); const rows = r.ok ? await r.json() : []; return rows[0] || null; },
   async setProfile(uid: string, p: any) {
     const r = await db('profiles?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ id: uid, name: p.name, title: p.title || 'rookie', frame: p.frame || 'basic' }) });
     if (r.ok) return 'ok';
@@ -80,6 +80,7 @@ const io = {
   async getDuel(id: string) { if (!/^[0-9a-f-]{36}$/.test(String(id))) return null; const r = await db(`duels?id=eq.${id}&select=*`); const rows = r.ok ? await r.json() : []; return rows[0] || null; },
   async duelsFor(uid: string) { const r = await db(`duels?or=(from_id.eq.${uid},to_id.eq.${uid})&select=*&order=created_at.desc&limit=30`); return r.ok ? await r.json() : []; },
   async patchDuel(id: string, p: any, cond: string | null) { const r = await db(`duels?id=eq.${id}${cond ? '&status=eq.' + cond : ''}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(p) }); return r.ok && (await r.json()).length === 1; },
+  async setMute(uid: string, until: string | null) { await db(`profiles?id=eq.${uid}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ muted_until: until }) }); },
   async getScore(uid: string, board: string) { const r = await db(`scores?user_id=eq.${uid}&board=eq.${encodeURIComponent(board)}&select=score`); const rows = r.ok ? await r.json() : []; return rows[0] ? rows[0].score : null; },
   async findProfile(name: string) { if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return null; const r = await db(`profiles?name=ilike.${encodeURIComponent(name.replace(/_/g, '\\_'))}&select=id,name&limit=5`); const rows = r.ok ? await r.json() : []; return rows.find((x: any) => x.name.toLowerCase() === name.toLowerCase()) || null; },
   async markRead(uid: string) { await db(`messages?user_id=eq.${uid}&read=eq.false`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ read: true }) }); },

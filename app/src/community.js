@@ -44,7 +44,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('cSend').disabled = true;
       const r = await O().call('chat', { op: 'send', text: v });
       if ($('cSend')) $('cSend').disabled = false;
-      if (r.error) { U().flash(t(r.error === 'slow' ? 'cm.slow' : r.error === 'name' ? 'cm.noname' : 'rk.fail')); return; }
+      if (r.error) { U().flash(r.error === 'muted' ? t('cm.muted', { t: new Date(r.until).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) }) : t(r.error === 'slow' ? 'cm.slow' : r.error === 'name' ? 'cm.noname' : 'rk.fail')); return; }
       if ($('cTxt')) $('cTxt').value = '';
       if (O().mock || !O().ws) C.load();
     };
@@ -214,8 +214,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('pl.profile')}</small><h2>${esc(p.name)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="pcard">${U().avatar(p.name, p.frame, 64)}<div><small class="muted">${t('trar.' + (HX.TITLE_RAR[p.title] || 0))}</small>${U().ttl(p.title)}</div></div>
       <div class="pstats">${stat(I().trophy, t('pp.rank'), p.rank ? '#' + HX.fmt(p.rank) : '-')}${stat(I().map, t('pp.best'), p.best ? esc(p.best) + '  ' + esc(t('lv.' + p.best)) : '-')}${stat(I().star, t('stars'), p.stars)}${stat(I().flame, t('pp.hell'), p.hell ? t('wave') + ' ' + p.hell : '-')}${stat(I().duel, t('pp.duels'), p.duelW)}${stat(I().wave, t('pl.runs'), HX.fmt(p.runs))}</div>
+      ${!self && O().isAdmin() ? `<h4>${t('mu.title')}</h4><p class="muted" id="muSt">${p.muted ? esc(t('mu.until', { t: new Date(p.muted).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) })) : t('mu.none')}</p><div class="mutes">${[[10, 'mu.10m'], [60, 'mu.1h'], [1440, 'mu.1d'], [10080, 'mu.7d'], [0, 'mu.off']].map(([m, k]) => `<button class="btn ${m ? 'ghost' : 'ghost'} sm" data-mu="${m}">${t(k)}</button>`).join('')}</div>` : ''}
       ${self ? '' : `<div class="sh-actions"><button class="btn primary big" id="ppDuel">${I().duel} ${t('pp.duel')}</button></div>`}`;
     $('shClose').onclick = U().closeSheet;
+    $('sheet').querySelectorAll('[data-mu]').forEach(b => b.onclick = async () => {
+      const x = await O().call('admin', { op: 'mute', target: id, minutes: +b.dataset.mu });
+      if (x.error) { U().flash(t('rk.fail')); return; }
+      if ($('muSt')) $('muSt').textContent = x.until ? t('mu.until', { t: new Date(x.until).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) }) : t('mu.none');
+      U().flash(t(x.until ? 'mu.done' : 'mu.lifted'));
+    });
     if ($('ppDuel')) $('ppDuel').onclick = () => { HX.Sound.play('ui'); C.newDuel(p.name); };
   };
 
@@ -229,6 +236,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!x) return m.text;
     if (x.t === 'inv') return t('du.m.inv', { n: x.from, l: lvl(x.lvl), p: x.pct });
     if (x.t === 'acc') return t('du.m.acc', { n: x.from, l: lvl(x.lvl) });
+    if (x.t === 'mute') return t('cm.m.mute', { t: new Date(x.until).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) });
     if (x.t === 'dres') return x.r === 'draw' ? t('du.m.draw', { n: x.vs }) : t(x.r === 'win' ? 'du.m.win' : 'du.m.lose', { n: x.vs, c: HX.fmt(x.c || 0), p: x.pct });
     return m.text || '';
   };

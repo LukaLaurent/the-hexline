@@ -1207,3 +1207,6 @@ body.nomotion svg.arena .ln { animation: none; }
 .dkv dd.g { color: var(--gold); }
 .dmini .btn { align-self: stretch; }
 .dmul { color: var(--gold); font-weight: 600; }
+
+.mutes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.mutes .btn { flex: 1 1 auto; }
