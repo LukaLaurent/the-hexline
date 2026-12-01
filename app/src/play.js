@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="hud tl"><div class="chips"><div class="chip" id="hLives">${I().core}<b></b></div><div class="chip" id="hCoins">${I().coin}<b></b></div><div class="chip" id="hWave">${I().wave}<b></b></div><div class="chip gold hidden" id="hHarvest">${I().harvest}<b></b></div><div class="chip cr hidden" id="hVault">${I().credit}<b></b></div></div><div class="objs hidden" id="hObj"></div></div>
       <div class="hud tr"><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
       <div class="hud bl">${ABS.map(k => `<button class="ab ${k}" data-ab="${k}">${I()[k]}<i></i><span></span></button>`).join('')}<div class="abhint hidden" id="abHint"></div></div>
-      <div class="hud br"><button class="next" id="bNext"><b></b><small></small></button></div>
+      <div class="hud br"><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button><button class="next" id="bNext"><b></b><small></small></button></div>
       <div class="pop hidden" id="pop"></div>
       <div class="tpanel hidden" id="tpanel"></div>
       <div class="banner hidden" id="banner"></div>
@@ -25,6 +25,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     V().onDouble = () => P.closeAll();
     $('bSpeed').onclick = () => P.cycleSpeed();
     $('bPause').onclick = () => P.pause();
+    $('bTiles').onclick = () => P.tileTray();
     $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; const b = P.G.coins; P.act('n'); const gain = P.G.coins - b; if (gain > 0) P.toast(`+${gain}`); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
     document.querySelectorAll('.ab').forEach(b => {
       b.onclick = () => P.ability(b.dataset.ab);
@@ -56,6 +57,26 @@ var HX = globalThis.HX || (globalThis.HX = {});
       await new Promise(z => setTimeout(z, 3000));
     }
     G.pumping = false;
+  };
+  P.tileTray = function (show) {
+    let el = $('tilebar');
+    if (!el) { el = document.createElement('div'); el.id = 'tilebar'; el.className = 'tilebar hidden'; $('game').appendChild(el); }
+    const G = P.G, open = show === undefined ? el.classList.contains('hidden') : show;
+    if (!open || !G) { el.classList.add('hidden'); if (P.tileSel) { P.tileSel = null; $('hint').classList.add('hidden'); } return; }
+    P.closeAll();
+    const left = G.tileCap - Object.keys(G.tiles).length, groups = {};
+    for (const x of G.tileInv) { const q = x.k + '|' + x.r; (groups[q] = groups[q] || []).push(x); }
+    const list = Object.values(groups).sort((a, b) => b[0].r - a[0].r);
+    el.innerHTML = `<div class="tb-h"><b>${t('tiles')}</b><small>${t('tileleft', { n: left })}</small><button class="x" id="tbX">${I().close}</button></div><div class="tb-l">${list.map(g => `<button data-tile="${g[0].id}" ${left > 0 ? '' : 'disabled'}>${HX.tileIcon(g[0].k, g[0].r, 40)}<small>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</small><em>x${g.length}</em></button>`).join('') || `<p class="muted">${t('notiles')}</p>`}</div>`;
+    el.classList.remove('hidden');
+    $('tbX').onclick = () => P.tileTray(false);
+    el.querySelectorAll('[data-tile]').forEach(b => b.onclick = () => {
+      const tl = G.tileInv.find(x => x.id === +b.dataset.tile), n = HX.TILE_RAR[tl.r].runs;
+      P.tileSel = tl.id;
+      $('hint').textContent = t(n === 1 ? 'tilehint1' : 'tilehint', { k: t('tile.' + tl.k), n }) + '  ·  ' + t('tileplace');
+      $('hint').classList.remove('hidden');
+      el.classList.add('hidden');
+    });
   };
   P.maxSpeed = () => P.G ? Math.max(3, Math.round(P.G.B.speedMax)) : 3;
   P.cycleSpeed = function () { if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
@@ -208,6 +229,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('hVault').classList.toggle('hidden', rc < 1);
     if (rc >= 1) $('hVault').querySelector('b').textContent = '+' + HX.fmt(rc);
     $('bSpeed').querySelector('b').textContent = 'x' + P.speed;
+    const tleft = G.tileInv.length ? G.tileCap - Object.keys(G.tiles).length : 0;
+    $('bTiles').classList.toggle('hidden', tleft <= 0);
+    if (tleft > 0) $('bTiles').querySelector('i').textContent = tleft;
     $('bSpeed').classList.toggle('on', P.speed > 1);
     P.objectives();
     const nb = $('bNext');
@@ -242,6 +266,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const G = P.G;
     if (!G || G.over || P.tipOpen) return;
     if (HX.Onboard.active && HX.Onboard.step === 0) return;
+    if (P.tileSel) {
+      const id = P.tileSel, tl = G.tileInv.find(x => x.id === id);
+      P.tileSel = null; $('hint').classList.add('hidden');
+      if (tl && P.act('T', id, Math.floor(x), Math.floor(y))) { const n = HX.TILE_RAR[tl.r].runs; HX.Sound.play('build'); P.toast(t(n === 1 ? 'tileset1' : 'tileset', { n })); }
+      else P.toast(t('tilebad'));
+      P.refresh(true); return;
+    }
     if (V().castMode) { const k = V().castMode; V().castMode = null; $('hint').classList.add('hidden'); P.abHint(null); P.act('c', k, x, y); P.refresh(true); HX.Onboard.on('cast'); return; }
     const c = Math.floor(x), r = Math.floor(y), key = `${c},${r}`;
     if (!HX.Onboard.allowTap(c, r)) return;
@@ -264,26 +295,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.popKind = null;
     if (E().atLimit(P.G)) { P.toast(t('limitmsg', { n: HX.LIMIT_TOWERS })); return; }
     const pop = $('pop'), kinds = HX.TOWER_KINDS.filter(k => E().allowed(P.G, k) && !(k === 'vault' && P.G.def.tutorial) && E().canPlace(P.G, k, c, r));
-    const G = P.G, used = Object.keys(G.tiles).length, groups = {};
-    if (G.tileInv.length && used < G.tileCap) for (const x of G.tileInv) { const q = x.k + '|' + x.r; (groups[q] = groups[q] || []).push(x); }
-    const tg = Object.values(groups).sort((a, b) => b[0].r - a[0].r);
+    const G = P.G;
     pop.innerHTML = kinds.map(k => `<button data-k="${k}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('')
-      + (G.tiles[c + ',' + r] ? (tl0 => `<div class="popinfo">${HX.tileIcon(tl0.k, tl0.r, 36)}<span><b>${t('tile.' + tl0.k)}  +${Math.round(E().tileVal(tl0) * 100)}%</b><small>${t('tiled.' + tl0.k)}  ·  ${tl0.fixed && tl0.ch === undefined ? t('tileen') : (n => t(n === 1 ? 'tileruns1' : 'tileruns', { n }))(tl0.fixed ? tl0.ch : HX.TILE_RAR[tl0.r].runs)}</small></span></div>`)(G.tiles[c + ',' + r]) : '')
-      + (tg.length && !G.tiles[c + ',' + r] ? `<div class="popsep">${t('tiles')} <small>${used} / ${G.tileCap}</small></div>` + tg.map(g => `<button data-tile="${g[0].id}" class="ptile">${HX.tileIcon(g[0].k, g[0].r, 40)}<em>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</em><span class="tcount">x${g.length}</span><i class="ok">${I().check}</i></button>`).join('') : '')
-      + `<div class="pophint" id="popHint"></div>`;
-    pop.querySelectorAll('[data-tile]').forEach(b => {
-      const id = +b.dataset.tile, tl = G.tileInv.find(x => x.id === id);
-      b.onclick = () => {
-        if (P.popKind !== 'tile' + id) {
-          P.popKind = 'tile' + id; V().preview = null;
-          pop.querySelectorAll('button').forEach(o => o.classList.toggle('sel', o === b));
-          $('popHint').textContent = t(HX.TILE_RAR[tl.r].runs === 1 ? 'tilehint1' : 'tilehint', { k: t('tile.' + tl.k), n: HX.TILE_RAR[tl.r].runs }) + '  ·  ' + t('tapagain');
-          P.placePop(); return;
-        }
-        if (!P.act('T', id, c, r)) { P.toast(t('tilebad')); return; }
-        HX.Sound.play('build'); P.toast(t(HX.TILE_RAR[tl.r].runs === 1 ? 'tileset1' : 'tileset', { n: HX.TILE_RAR[tl.r].runs })); P.closeAll(); P.refresh(true);
-      };
-    });
+      + `<div class="pophint" id="popHint"></div>`
+      + (G.tiles[c + ',' + r] ? (tl0 => `<div class="popinfo">${HX.tileIcon(tl0.k, tl0.r, 36)}<span><b>${t('tile.' + tl0.k)}  +${Math.round(E().tileVal(tl0) * 100)}%</b><small>${t('tiled.' + tl0.k)}  ·  ${tl0.fixed && tl0.ch === undefined ? t('tileen') : (n => t(n === 1 ? 'tileruns1' : 'tileruns', { n }))(tl0.fixed ? tl0.ch : HX.TILE_RAR[tl0.r].runs)}</small></span></div>`)(G.tiles[c + ',' + r]) : '');
     pop.querySelectorAll('[data-k]').forEach(b => {
       const k = b.dataset.k;
       b.onpointerenter = e => { if (e.pointerType === 'mouse') P.previewKind(k, true); };

@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121c';
+HX.VERSION = '1.26121d';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -216,6 +216,10 @@ HX.TILE_ENCHANT = [{ cr: 50000, v: 5 }, { cr: 250000, v: 15 }, { cr: 1500000, v:
 HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
 HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
 HX.DAILY = ['kill', 'waves', 'win', 'energized', 'boss', 'mine', 'endless'];
+HX.DAILY_N = 5;
+HX.DAILY_KEYS = [0, 0, 1, 1, 2];
+HX.QUICK = { every: 15 * 60 * 1000, n: 3, types: ['kills', 'waves', 'energized', 'boss', 'mine'] };
+HX.CALL_GAP = 2;
 HX.LVL_STEP = .4;
 HX.ENERGY = { chance: .35, credits: [25, 150], key: .12, from: 3, hp: 2.5, rare: .17, epic: .03 };
 HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key: 'v', color: '#ffd23f' }, { key: 'p', color: '#ff4fd8' }];
@@ -230,6 +234,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121d', items: ['news.126121t', 'news.126121u', 'news.126121v', 'news.126121w'] },
   { v: '1.26121c', items: ['news.126121o', 'news.126121p', 'news.126121q', 'news.126121r', 'news.126121s'] },
   { v: '1.26121b', items: ['news.126121j', 'news.126121k', 'news.126121l', 'news.126121m', 'news.126121n'] },
   { v: '1.26121a', items: ['news.126121e', 'news.126121f', 'news.126121g', 'news.126121h', 'news.126121i'] },
@@ -250,8 +255,8 @@ HX.BOOST = { credits: 1.5, loot: 1.5, maxCredits: 3, maxLoot: 2, hours: 4 };
 HX.LOOT = { relic: .3, bossRolls: 4, killCredits: .1 };
 
 HX.ABILITIES = {
-  barrage: { cd: 40, radius: 1.3 },
-  halt: { cd: 35, radius: 1.6, dur: 3 },
+  barrage: { cd: 55, radius: 1.1, dmg: 30, start: 25 },
+  halt: { cd: 50, radius: 1.3, dur: 1.8, start: 25 },
   harvest: { cd: 50, dur: 10 }
 };
 
@@ -289,7 +294,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     eco: ['startCoins', 'enCredits', 'credits', 'vault', 'drop', 'mine', 'upgCost', 'credits', 'sellBack', 'mine', 'killCoins', 'credits', 'drop'],
     ability: ['abilCd', 'barrageDmg', 'haltDur', 'harvestDur', 'lives', 'abilCd', 'xpShare', 'barrageDmg', 'lives', 'upgCost', 'haltDur', 'abilCd', 'xpShare']
   };
-  const val = { startLvl: 1, bossDmg: .08, upgCost: -.04, sellBack: .04, mine: .12, xpShare: .06, xp: .08, dmg: .05, rate: .04, range: .04, cost: -.04, splash: .05, slow: .025, slowDur: .12, crit: .025, critDmg: .2, startCoins: 30, killCoins: .04, enCredits: .25, credits: .06, vault: .15, drop: .06, abilCd: -.04, barrageDmg: .15, haltDur: .4, harvestDur: 2, lives: 2 };
+  const val = { startLvl: 1, bossDmg: .08, upgCost: -.04, sellBack: .04, mine: .12, xpShare: .06, xp: .08, dmg: .05, rate: .04, range: .04, cost: -.04, splash: .05, slow: .025, slowDur: .12, crit: .025, critDmg: .2, startCoins: 30, killCoins: .04, enCredits: .25, credits: .06, vault: .15, drop: .06, abilCd: -.05, barrageDmg: .3, haltDur: .5, harvestDur: 2, lives: 2 };
   const dustOf = { pulse: 'drone', burst: 'bulwark', stasis: 'dart', needle: 'brute', eco: 'splitter', ability: 'glider' };
   const extraOf = { pulse: 'dart', burst: 'glider', stasis: 'brute', needle: 'drone', eco: 'bulwark', ability: 'splitter' };
   const relicOf = { pulse: 'monolith', burst: 'aegis', stasis: 'swarmcore', needle: 'colossus', eco: 'fission', ability: 'phaser' };
@@ -301,7 +306,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     eco: [['infCredits', null], ['threatCap', null], ['modMult', null], ['boostCredits', null]],
     ability: [['speedMax', null], ['infDrop', null], ['infAbil', null], ['boostLoot', null]]
   };
-  const infVal = { infBoss: ['bossDmg', .03], boostCredits: ['boostCredits', .15], boostLoot: ['boostLoot', .05], lvlMax: ['lvlMax', 1], infDmg: ['dmg', .02], infRate: ['rate', .015], infRange: ['range', .01], infSplash: ['splash', .015], infSlow: ['slow', .004], infCrit: ['crit', .004], infCredits: ['credits', .03], threatCap: ['threatCap', 5], modMult: ['modMult', .03], infDrop: ['drop', .02], infAbil: ['barrageDmg', .05], speedMax: ['speedMax', 1] };
+  const infVal = { infBoss: ['bossDmg', .03], boostCredits: ['boostCredits', .15], boostLoot: ['boostLoot', .05], lvlMax: ['lvlMax', 1], infDmg: ['dmg', .02], infRate: ['rate', .015], infRange: ['range', .01], infSplash: ['splash', .015], infSlow: ['slow', .004], infCrit: ['crit', .004], infCredits: ['credits', .03], threatCap: ['threatCap', 5], modMult: ['modMult', .03], infDrop: ['drop', .02], infAbil: ['barrageDmg', .08], speedMax: ['speedMax', 1] };
   function cost(b, d, extra) {
     const credits = Math.round(260 * Math.pow(1.56, d - 1) / 10) * 10;
     const dust = [[dustOf[b], 'c', Math.round(10 * d * (1 + d * .25))]];

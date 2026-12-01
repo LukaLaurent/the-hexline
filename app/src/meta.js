@@ -297,21 +297,23 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const dayKey = () => { const d = new Date(); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
   M.daily = function (s) {
     const day = dayKey();
-    if (s.daily && s.daily.day === day) return s.daily;
+    if (s.daily && s.daily.day === day && s.daily.list.length >= HX.DAILY_N) return s.daily;
+    const keep = s.daily && s.daily.day === day ? s.daily.list : [];
     let h = 0; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) % 2147483647;
     const R = () => (h = h * 16807 % 2147483647) / 2147483647;
     const sec = M.topSector(s), types = HX.DAILY.filter(x => x !== 'endless' || HX.LEVELS.some(L => M.modsOpen(s, L.id)));
-    const pick = [];
-    while (pick.length < 3) { const x = types[Math.floor(R() * types.length)]; if (!pick.includes(x)) pick.push(x); }
+    const pick = keep.map(c => c.type);
+    for (let g = 0; pick.length < Math.min(HX.DAILY_N, types.length) && g < 500; g++) { const x = types[Math.floor(R() * types.length)]; if (!pick.includes(x)) pick.push(x); }
     const list = pick.map((type, i) => {
+      if (keep[i]) return Object.assign(keep[i], { slot: i });
       const c = { type, have: 0, done: false, claimed: false, slot: i };
-      if (type === 'kill') { c.k = HX.ATTACK_KINDS[Math.floor(R() * 4)]; c.need = { pulse: 400, burst: 300, stasis: 1500, needle: 80 }[c.k] * (1 + sec * .3); }
-      else if (type === 'waves') c.need = 60 + sec * 10;
-      else if (type === 'win') c.need = 2;
-      else if (type === 'energized') c.need = 3;
-      else if (type === 'boss') c.need = 4 + sec;
-      else if (type === 'mine') c.need = 8 + sec * 2;
-      else c.need = 20;
+      if (type === 'kill') { c.k = HX.ATTACK_KINDS[Math.floor(R() * 4)]; c.need = { pulse: 500, burst: 380, stasis: 1900, needle: 100 }[c.k] * (1 + sec * .3); }
+      else if (type === 'waves') c.need = 75 + sec * 12;
+      else if (type === 'win') c.need = 3;
+      else if (type === 'energized') c.need = 5;
+      else if (type === 'boss') c.need = 5 + sec;
+      else if (type === 'mine') c.need = 10 + sec * 3;
+      else c.need = 25;
       c.need = Math.round(c.need);
       return c;
     });
@@ -319,6 +321,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     M.save(s);
     return s.daily;
   };
+  const statOf = (G, type, win, waves) => type === 'kills' ? G.kills : type === 'waves' ? waves : type === 'energized' ? G.enKills : type === 'boss' ? G.bossKills : type === 'mine' ? G.mined : 0;
   M.dailyProgress = function (s, G, win, waves) {
     const D = M.daily(s);
     for (const c of D.list) {
@@ -327,13 +330,44 @@ var HX = globalThis.HX || (globalThis.HX = {});
       c.have = Math.min(c.need, c.have + add);
       if (c.have >= c.need) c.done = true;
     }
+    const Q = M.quick(s);
+    for (const c of Q.list) {
+      if (c.done) continue;
+      c.have = Math.min(c.need, c.have + statOf(G, c.type, win, waves));
+      if (c.have >= c.need) c.done = true;
+    }
   };
-  M.dailyReward = (s, c) => ({ key: c.slot, credits: Math.round(300 * HX.SECTORS[M.topSector(s)].reward * (c.slot + 1) / 10) * 10 });
+  M.dailyReward = (s, c) => ({ key: HX.DAILY_KEYS[c.slot] || 0, credits: Math.round(260 * HX.SECTORS[M.topSector(s)].reward * (c.slot + 1) / 10) * 10 });
   M.claimDaily = function (s, i) {
     const c = M.daily(s).list[i];
     if (!c || !c.done || c.claimed) return null;
     const r = M.dailyReward(s, c);
     c.claimed = true; s.keys[r.key]++; s.credits += r.credits;
+    M.save(s);
+    return r;
+  };
+  M.quick = function (s, now = Date.now()) {
+    const win = Math.floor(now / HX.QUICK.every);
+    if (s.quick && s.quick.win === win) return s.quick;
+    let h = (win * 2654435761) % 2147483647 || 7;
+    const R = () => (h = h * 16807 % 2147483647) / 2147483647;
+    const sec = M.topSector(s), types = HX.QUICK.types.filter(x => x !== 'mine' || sec >= 1), pick = [];
+    while (pick.length < HX.QUICK.n) { const x = types[Math.floor(R() * types.length)]; if (!pick.includes(x)) pick.push(x); }
+    const need = { kills: 120 + 30 * sec, waves: 12 + 2 * sec, energized: 1, boss: 1, mine: 3 + sec };
+    s.quick = { win, ends: (win + 1) * HX.QUICK.every, list: pick.map((type, i) => ({ type, need: need[type], have: 0, done: false, claimed: false, slot: i })) };
+    return s.quick;
+  };
+  M.quickReward = function (s, c) {
+    const sec = M.topSector(s), rw = HX.SECTORS[sec].reward;
+    const kind = (HX.LEVELS.filter((L, i) => !L.tutorial && M.unlocked(s, i)).pop() || HX.LEVELS.find(L => !L.tutorial)).main;
+    return [{ type: 'credits', q: Math.round(120 * rw / 10) * 10 }, { type: 'dust', k: kind, q: Math.round(12 * (1 + .3 * sec)) }, { type: 'key', q: 1 }][c.slot];
+  };
+  M.claimQuick = function (s, i) {
+    const c = M.quick(s).list[i];
+    if (!c || !c.done || c.claimed) return null;
+    const r = M.quickReward(s, c);
+    c.claimed = true;
+    if (r.type === 'credits') s.credits += r.q; else if (r.type === 'key') s.keys[0] += r.q; else { const bag = s.dust[r.k] || (s.dust[r.k] = [0, 0, 0]); bag[0] += r.q; }
     M.save(s);
     return r;
   };

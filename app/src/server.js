@@ -90,6 +90,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (action === 'craft') { const n = M().craft(save, b.type, b.key, b.tier | 0, Math.min(9999, b.times | 0 || 1), b.target === undefined || b.target === null ? undefined : b.target | 0); if (!n) return fail('craft'); out.n = n; }
     else if (action === 'sell') { const cr = M().sell(save, b.type, b.key, b.tier | 0, Math.max(1, b.q | 0)); if (!cr) return fail('sell'); out.cr = cr; }
     else if (action === 'chest') { const rar = b.rar | 0, n = b.all ? Math.min(HX.OPEN_ALL, save.keys[rar] || 0) : 1; const r = n > 0 && M().openChests(save, rar, n); if (!r) return fail('chest'); save.stats.chests = (save.stats.chests || 0) + n; out.items = r; out.n = n; }
+    else if (action === 'qclaim') { const r = M().claimQuick(save, b.i | 0); if (!r) return fail('qclaim'); out.reward = r; }
     else if (action === 'claim') { const r = M().claimDaily(save, b.i | 0); if (!r) return fail('claim'); out.reward = r; }
     else if (action === 'core') { if (!M().coreUp(save, b.k)) return fail('core'); }
     else if (action === 'gem') { if (!save.lastRun || !M().useGem(save, b.kind, save.lastRun)) return fail('gem'); }
@@ -121,7 +122,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     let row = await io.loadSave(uid);
     if (!row) { row = { data: S.fresh(), rev: null }; if (!(await io.saveSave(uid, row.data, null))) return fail('busy', 409); row = await io.loadSave(uid); }
     const save = M().fix(row.data);
-    M().daily(save);
+    M().daily(save); M().quick(save, now.getTime ? now.getTime() : Date.now());
     const commit = async extra => { if (!(await io.saveSave(uid, save, row.rev))) return fail('busy', 409); return Object.assign({ save }, extra); };
     if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null }); }
     if (action === 'name') {

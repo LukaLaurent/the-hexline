@@ -510,13 +510,17 @@ var HX = globalThis.HX || (globalThis.HX = {});
         ${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${base}" data-mode="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${base}:${m}">${I().play}</button></div>`).join('')}</div>`;
     };
     const lv = HX.LEVELS.filter((L, i) => !L.tutorial && M().unlocked(s, i));
-    const D = M().daily(s);
+    const D = M().daily(s), Q = M().quick(s);
     sc.innerHTML = `<div class="events">
+      <div class="dsec"><h3 class="ttl qttl">${t('quick')}<small id="qLeft"></small></h3><div class="dailies quick">${Q.list.map((c, i) => { const r = M().quickReward(s, c); return `<div class="daily ${c.claimed ? 'claimed' : c.done ? 'ready' : ''}"><span class="dt-ic"><i>${({ kills: I().barrage, waves: I().wave, energized: Art().keyImg(0, 26), boss: Art().enemyImg('monolith', 30), mine: Art().mineralImg(0, 30) })[c.type]}</i></span><span class="dt-tx"><b>${t('ql.' + c.type, { n: HX.fmt(c.need) })}</b><span class="xpb"><i style="width:${c.have / c.need * 100}%"></i></span><small>${HX.fmt(c.have)} / ${HX.fmt(c.need)}</small></span><span class="dt-rw">${r.type === 'key' ? Art().keyImg(0, 26) : r.type === 'dust' ? Art().dustImg(r.k, 0, 26) : I().credit}<small>${r.type === 'credits' ? HX.fmt(r.q) : 'x' + r.q}</small></span>${c.claimed ? `<em>${I().check}</em>` : `<button class="btn ${c.done ? 'primary' : 'ghost'} sm" data-qclaim="${i}" ${c.done ? '' : 'disabled'}>${t('claim')}</button>`}</div>`; }).join('')}</div></div>
       <div class="dsec"><h3 class="ttl">${t('daily')}</h3>
       <div class="dailies">${D.list.map((c, i) => { const r = M().dailyReward(s, c); return `<div class="daily ${c.claimed ? 'claimed' : c.done ? 'ready' : ''}"><span class="dt-ic">${c.type === 'kill' ? Art().towerImg(c.k, 1, null, 34) : c.type === 'mine' ? Art().mineralImg(0, 34) : c.type === 'energized' ? Art().keyImg(0, 34) : c.type === 'boss' ? Art().enemyImg('monolith', 34) : `<i>${c.type === 'endless' ? I().inf : c.type === 'win' ? I().star : I().wave}</i>`}</span><span class="dt-tx"><b>${t('dl.' + c.type, { n: HX.fmt(c.need), k: c.k ? t('t.' + c.k) : '' })}</b><span class="xpb"><i style="width:${c.have / c.need * 100}%"></i></span><small>${HX.fmt(c.have)} / ${HX.fmt(c.need)}</small></span><span class="dt-rw">${Art().keyImg(r.key, 26)}<small>${I().credit}${HX.fmt(r.credits)}</small></span>${c.claimed ? `<em>${I().check}</em>` : `<button class="btn ${c.done ? 'primary' : 'ghost'} sm" data-claim="${i}" ${c.done ? '' : 'disabled'}>${t('claim')}</button>`}</div>`; }).join('')}</div></div>
       <div class="evgrid">${evCard(cur.daily)}${evCard(cur.weekly)}</div>
       <div id="globalBox"><div class="evc global"><div class="evh"><small>${t('ev.global')}</small></div><div class="evmode">${I().trophy}<small id="gMine">${t('ev.loading')}</small><button class="btn ghost sm" id="gBoard">${I().trophy}</button></div></div></div></div>`;
     $('gBoard').onclick = () => { HX.Sound.play('ui'); U.globalSheet(); };
+    const tick = () => { const el = $('qLeft'); if (!el) { clearInterval(U.qTimer); return; } const ms = Q.ends - Date.now(); if (ms <= 0) { clearInterval(U.qTimer); HX.Online.call('daily').then(() => { if (U.tab === 'events') U.events(sc); }); return; } el.textContent = t('qleft', { m: Math.floor(ms / 60000), s: String(Math.floor(ms / 1000) % 60).padStart(2, '0') }); };
+    clearInterval(U.qTimer); U.qTimer = setInterval(tick, 1000); tick();
+    sc.querySelectorAll('[data-qclaim]').forEach(b => b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('qclaim', { i: +b.dataset.qclaim }), r = x.reward; if (r) { HX.Sound.play('relic'); U.flash(r.type === 'credits' ? '+' + HX.fmt(r.q) + ' ' + t('credits') : r.type === 'key' ? t('key.0') + ' +1' : HX.dustName(r.k, 0) + ' +' + r.q); U.wallet(); U.events(sc); } else b.disabled = false; });
     sc.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('claim', { i: +b.dataset.claim }), r = x.reward; if (r) { HX.Sound.play('relic'); U.flash(t('key.' + r.key) + '  +' + HX.fmt(r.credits)); U.wallet(); U.events(sc); } });
     O.mine('g:all').then(m => { const el = $('gMine'); if (el) el.textContent = m ? t('ev.gmine', { w: m.wave, r: m.rank }) : t('ev.gnone'); }).catch(() => { });
     sc.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); const ev = R.board(b.dataset.play); HX.Play.start(HX.LEVELS.findIndex(L => L.id === ev.level), { ranked: ev }); });
@@ -652,7 +656,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   U.notes = function () {
     const s = S();
-    const daily = M().daily(s).list.filter(c => c.done && !c.claimed).length;
+    const daily = M().daily(s).list.filter(c => c.done && !c.claimed).length + M().quick(s).list.filter(c => c.done && !c.claimed).length;
     const cUp = HX.ATTACK_KINDS.filter(k => { const L = s.coreLvl[k] || 0, c = HX.CORES.cost(L); return L < HX.CORES.max && (s.cores[k] || 0) >= c.cores && s.credits >= c.credits; }).length;
     const labN = HX.LAB_TREE.filter(n => !n.root && M().nodeState(s, 'lab', n).includes('open') && !M().missing(s, 'lab', n).length).length;
     const starN = HX.STAR_TREE.filter(n => !n.root && M().nodeState(s, 'star', n) === 'open' && M().freeStars(s) >= n.cost).length;
