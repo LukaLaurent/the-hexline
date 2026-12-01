@@ -479,6 +479,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   P.exit = function () {
     P.G = null;
+    if (HX.Online.update) { HX.Online.applyUpdate(); return; }
     $('ov').classList.add('hidden');
     $('game').classList.add('hidden');
     document.body.classList.remove('ingame');

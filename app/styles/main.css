@@ -91,6 +91,8 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .s-research { padding: 0 calc(12px + var(--sar)) 12px calc(12px + var(--sal)) !important; overflow: hidden !important; display: flex; }
 .tree-wrap { position: relative; flex: 1; min-height: 260px; overflow: hidden; border-radius: 12px; background: radial-gradient(circle at 30% 40%, #121d3d, #080d1a 70%); border: 1px solid var(--line); touch-action: none; cursor: grab; }
 .tree-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tree-plane.moving { will-change: transform; }
+.tree-plane.moving .node { transition: none; }
 .tree-lines { position: absolute; left: -3000px; top: -3000px; pointer-events: none; }
 .tree-title { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 30px; font-weight: 800; display: flex; align-items: center; gap: 10px; pointer-events: none; }
 .tree-title .si { width: 30px; height: 30px; }
@@ -671,10 +673,10 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .evgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 640px) { .evgrid { grid-template-columns: 1fr; } }
 .evc { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--cyan); }
-.evc.weekly { border-color: var(--violet); }
+.evc.ev-weekly { border-color: var(--violet); }
 .evh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .evh small { font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: .06em; }
-.evc.weekly .evh small { color: var(--violet); }
+.evc.ev-weekly .evh small { color: var(--violet); }
 .evt { display: inline-flex; align-items: center; gap: 4px; color: var(--mute); font-size: 13px; }
 .evt .si { width: 14px; height: 14px; }
 .evl { display: flex; align-items: center; gap: 12px; }
@@ -712,8 +714,8 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .login .gerr { color: var(--red); min-height: 18px; }
 .gpriv { color: var(--mute); font-size: 13px; text-decoration: underline; }
 .busy { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(3,5,12,.45); }
-.spin { width: 42px; height: 42px; border-radius: 50%; border: 4px solid #1f2b4a; border-top-color: var(--cyan); animation: spin .8s linear infinite; margin: 12px auto; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.spin { width: 42px; height: 42px; border-radius: 50%; border: 4px solid #1f2b4a; border-top-color: var(--cyan); animation: spinr .8s linear infinite; margin: 12px auto; }
+@keyframes spinr { to { transform: rotate(360deg); } }
 .avatar { --s: 44px; position: relative; width: var(--s); height: var(--s); flex: none; display: grid; place-items: center; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); background: var(--fr, #2a375f); }
 .avatar b { width: calc(var(--s) - 8px); height: calc(var(--s) - 8px); display: grid; place-items: center; clip-path: inherit; background: #0f1730; color: var(--ink); font-weight: 800; font-size: calc(var(--s) * .42); }
 .fr-basic { --fr: #2a375f; } .fr-cyan { --fr: var(--cyan); } .fr-steel { --fr: linear-gradient(135deg, #e3e9f5, #7f8bb0); } .fr-gold { --fr: linear-gradient(135deg, #fff1a8, #ffb02e); }
@@ -774,6 +776,9 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .node.forge .ic { width: 38px; height: 38px; opacity: 1; }
 .node.forge.max { background: color-mix(in srgb, var(--c) 35%, #0d1427); }
 .spinwrap { display: grid; place-items: center; }
+.updbar { position: fixed; z-index: 60; top: calc(10px + var(--sat, 0px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 10px 16px; border-radius: 12px; background: rgba(12,19,40,.97); border: 1px solid var(--gold); color: var(--ink); font-weight: 700; font-size: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.5); pointer-events: none; }
+.updbar .si { width: 20px; height: 20px; color: var(--gold); flex: none; }
+.updbar .spin { width: 18px; height: 18px; border-width: 3px; flex: none; margin: 0; }
 .spinwrap .spin { width: 56px; height: 56px; border-width: 5px; }
 
 .tile-ic { --s: 40px; --c: #fff; position: relative; width: var(--s); height: var(--s); flex: none; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--c) 18%, #0b1226); border: 2px solid var(--rc, #b9c3dc); color: var(--c); }

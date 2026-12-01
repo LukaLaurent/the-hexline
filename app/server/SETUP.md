@@ -6,6 +6,14 @@ Project: Supabase `Hexline` (ref `xjkisshnqdxwutppncgr`, region eu-west-1).
 
 - Tables `profiles` and `scores` and the `leaderboard` view (`schema.sql`), with row level security: anyone can read, nobody can write scores directly.
 - Function `submit-run` (`supabase/functions/submit-run/index.ts`). It downloads `data.js`, `engine.js` and `ranked.js` from the live site, replays the run and stores the server's score. It reloads them when a new game version shows up, so game updates need no redeploy.
+- Function `game` (`supabase/functions/game/index.ts`) runs all player progress. It loads the shared game files from the live site and reloads them when a new version shows up. A run started on an older version keeps going on that version's code, loaded from the git tag `v<version>` on GitHub.
+
+## Releasing an update
+
+1. Bump `HX.VERSION` in `src/data.js` and add a `HX.NEWS` entry.
+2. Commit, push, and push a tag named `v<version>` (for example `v1.26121`). Without the tag, runs in progress during the update cannot finish.
+3. Players get a notice and the game reloads after their current run.
+
 - `src/online-config.js` holds the project URL and the public anon key (safe to publish).
 
 ## Google sign-in (to do in your own Google account)

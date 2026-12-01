@@ -16,7 +16,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const idx = HX.LEVELS.findIndex(L => L.id === ev.level);
       if (ev.kind === 'level' && !M().unlocked(save, idx)) return fail('locked');
       const full = ev.mode === 'f';
-      return { run: { kind: 'ranked', board: ev.id, level: ev.level, seed: ev.seed, opts: { auto: !!body.auto, B: M().buffs(save), tileInv: full ? S.tileInv(save) : [], fixed: full ? (save.fixedTiles || {})[ev.level] || [] : [] } } };
+      return { run: { kind: 'ranked', board: ev.id, level: ev.level, seed: ev.seed, opts: { ver: HX.VERSION, auto: !!body.auto, B: M().buffs(save), tileInv: full ? S.tileInv(save) : [], fixed: full ? (save.fixedTiles || {})[ev.level] || [] : [] } } };
     }
     const idx = HX.LEVELS.findIndex(L => L.id === body.level);
     if (idx < 0 || !M().unlocked(save, idx)) return fail('locked');
@@ -29,7 +29,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       mods.threat = Math.max(0, Math.min(cap, Math.floor(+body.mods.threat || 0)));
     }
     const seed = 1 + Math.floor(Math.random() * 2147483000);
-    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { endless, mods, auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), fixed: (save.fixedTiles || {})[L.id] || [] } } };
+    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), fixed: (save.fixedTiles || {})[L.id] || [] } } };
   };
   S.tileInv = save => (save.tiles || []).filter(x => x.ch > 0).map(x => ({ id: x.id, k: x.k, r: x.r }));
   S.createGame = function (run) {
@@ -38,6 +38,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return E().create(idx, { buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed });
   };
   S.stepRun = function (save, run, body) {
+    if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
     const G = run.state ? E().restore(run.state) : S.createGame(run);
     const log = Array.isArray(body.log) ? body.log : [];
     const upTo = Math.floor(+body.upTo || 0);
@@ -99,6 +100,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       out.profile = { title: save.title || 'rookie', frame: save.frame || 'basic' };
     }
     else if (action === 'daily') M().daily(save);
+    else if (action === 'slot') { if (!M().buySlot(save, String(b.level))) return fail('slot'); }
     else if (action === 'enchant') { if (!M().enchant(save, b.id | 0, String(b.level), b.c | 0, b.r | 0)) return fail('enchant'); }
     else return fail('action');
     out.ach = P().check(save);
@@ -135,10 +137,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const r = S.stepRun(save, run, body);
       if (r.error) return r;
       if (r.done && run.kind === 'ranked') {
-        const best = await io.putScore(uid, run.board, r.ranked);
+        const best = await io.putScore(uid, run.board, Object.assign({ ver: HX.VERSION }, r.ranked));
         const rank = await io.rank(run.board, best);
         const got = S.rankAch(save, r.ev, rank);
-        if (r.ev.kind === 'level' && io.sumLevels) { const total = await io.sumLevels(uid); await io.putScore(uid, 'g:all', { score: total, wave: total, lives: 0, kills: 0 }); r.global = await io.rank('g:all', total); }
+        if (r.ev.kind === 'level' && io.sumLevels) { const total = await io.sumLevels(uid); await io.putScore(uid, 'g:all', { ver: HX.VERSION, score: total, wave: total, lives: 0, kills: 0 }); r.global = await io.rank('g:all', total); }
         r.ach = (r.ach || []).concat(got); r.best = best; r.rank = rank;
         run.result = Object.assign(run.result || {}, { best, rank, ach: r.ach });
         delete r.ev;

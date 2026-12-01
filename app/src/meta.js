@@ -183,12 +183,26 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const [a, b] = HX.TILE_RAR[r].ch;
     s.tiles.push({ id: s.tileSeq, k, r, ch: a + Math.floor(Math.random() * (b - a + 1)) });
   };
+  M.tileCap = (s, levelId) => HX.TILE_FIXED_MAX + ((s.tileSlots || {})[levelId] || 0);
+  M.buySlot = function (s, levelId) {
+    const idx = HX.LEVELS.findIndex(L => L.id === levelId);
+    if (idx < 0 || HX.LEVELS[idx].tutorial || !M.unlocked(s, idx)) return false;
+    const L = HX.Engine.layout(HX.LEVELS[idx]), free = HX.COLS * HX.ROWS - L.road.size;
+    if (M.tileCap(s, levelId) >= free) return false;
+    s.tileSlots = s.tileSlots || {};
+    const k = s.tileSlots[levelId] || 0, cost = HX.TILE_SLOT(k);
+    if (s.credits < cost.cr || s.void < cost.v) return false;
+    s.credits -= cost.cr; s.void -= cost.v;
+    s.tileSlots[levelId] = k + 1;
+    M.save(s);
+    return true;
+  };
   M.enchant = function (s, id, levelId, c, r) {
     const i = (s.tiles || []).findIndex(x => x.id === id), idx = HX.LEVELS.findIndex(L => L.id === levelId);
     if (i < 0 || idx < 0 || HX.LEVELS[idx].tutorial || !M.unlocked(s, idx)) return false;
     const tl = s.tiles[i], cost = HX.TILE_ENCHANT[tl.r], list = (s.fixedTiles[levelId] = s.fixedTiles[levelId] || []);
     const L = HX.Engine.layout(HX.LEVELS[idx]);
-    if (c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || L.road.has(`${c},${r}`) || list.length >= HX.TILE_FIXED_MAX || list.some(x => x.c === c && x.r === r)) return false;
+    if (c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || L.road.has(`${c},${r}`) || list.length >= M.tileCap(s, levelId) || list.some(x => x.c === c && x.r === r)) return false;
     if (s.credits < cost.cr || s.void < cost.v) return false;
     s.credits -= cost.cr; s.void -= cost.v;
     s.tiles.splice(i, 1);

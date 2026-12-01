@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '0.10.1';
+HX.VERSION = '1.26121';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -210,6 +210,7 @@ HX.TILE_KINDS = Object.keys(HX.TILES);
 HX.TILE_RAR = [{ key: 'c', color: '#b9c3dc', ch: [1, 3], w: .8 }, { key: 'r', color: '#4da3ff', ch: [3, 5], w: .17 }, { key: 'e', color: '#b46bff', ch: [5, 8], w: .028 }, { key: 'l', color: '#ffd23f', ch: [8, 10], w: .002 }];
 HX.TILE_RUN_MAX = 3;
 HX.TILE_FIXED_MAX = 3;
+HX.TILE_SLOT = k => ({ cr: Math.round(2e6 * Math.pow(1.3, k) / 1e4) * 1e4, v: 10 + 4 * k });
 HX.TILE_DROP = .0006;
 HX.TILE_ENCHANT = [{ cr: 50000, v: 5 }, { cr: 250000, v: 15 }, { cr: 1500000, v: 40 }, { cr: 8000000, v: 100 }];
 HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
@@ -221,6 +222,7 @@ HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121', items: ['news.126121a', 'news.126121b', 'news.126121c', 'news.126121d'] },
   { v: '0.10.0', items: ['news.1000a', 'news.1000b', 'news.1000c', 'news.1000d'] },
   { v: '0.9.0', items: ['news.900a', 'news.900b', 'news.900c', 'news.900d'] },
   { v: '0.8.0', items: ['news.800a', 'news.800b', 'news.800c'] },

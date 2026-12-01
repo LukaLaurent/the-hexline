@@ -72,11 +72,49 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return p.then(r => {
       if (r && r.save) HX.save = HX.Meta.merge(r.save);
       if (r && r.profile) O.profile = r.profile;
-      if (r && r.error === 'version') HX.UI.flash(t('rk.update'));
+      if (r && r.error === 'version') O.updateReady('?');
       else if (r && r.error === 'offline') HX.UI.flash(t('on.lost'));
       if (r && r.ach && r.ach.length) r.ach.forEach(id => HX.UI.flash(t('ach.got', { t: t('ttl.' + (HX.ACH.find(a => a.id === id) || {}).title) || id })));
       return r;
     });
+  };
+
+  O.update = null;
+  O.checkUpdate = async function () {
+    try {
+      const tx = await (await fetch('src/data.js?u=' + Date.now(), { cache: 'no-store' })).text();
+      const m = tx.match(/HX\.VERSION = '([^']+)'/);
+      if (m && m[1] !== HX.VERSION) O.updateReady(m[1]);
+    } catch (e) { }
+  };
+  O.watch = function () {
+    if (O.mock) return;
+    setInterval(O.checkUpdate, 180000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) O.checkUpdate(); });
+  };
+  const banner = (msg, spin) => {
+    let b = $('updbar');
+    if (!b) { b = document.createElement('div'); b.id = 'updbar'; b.className = 'updbar'; document.body.appendChild(b); }
+    b.innerHTML = `${spin ? '<i class="spin"></i>' : I().bell}<span></span>`;
+    b.querySelector('span').textContent = msg;
+    b.classList.remove('hidden');
+    return b;
+  };
+  O.updateReady = function (v) {
+    if (O.update) return;
+    O.update = v;
+    if (HX.Play.G) { const b = banner(t('upd.run')); setTimeout(() => b.classList.add('hidden'), 8000); return; }
+    O.applyUpdate();
+  };
+  O.applyUpdate = async function () {
+    let last = 0;
+    try { last = +sessionStorage.getItem('hexline.upd') || 0; } catch (e) { }
+    if (Date.now() - last < 60000) { const b = banner(t('upd.wait')); setTimeout(() => b.classList.add('hidden'), 6000); O.update = null; return; }
+    try { sessionStorage.setItem('hexline.upd', Date.now()); } catch (e) { }
+    banner(t('upd.now'), true);
+    const urls = [...document.scripts].map(s => s.src).concat([...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href), [location.href.split('#')[0]]).filter(Boolean);
+    await Promise.all(urls.map(u => fetch(u, { cache: 'reload' }).catch(() => { })));
+    location.reload();
   };
 
   O.gate = function (done) {
@@ -115,6 +153,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       draw('loading');
       const r = await O.call('load');
       if (r.error === 'auth') { put(AK, null); draw('in'); return; }
+      if (r.error === 'version') return;
       if (r.error) { draw('error'); return; }
       if (!r.profile || !r.profile.name) { draw('name'); return; }
       finish();

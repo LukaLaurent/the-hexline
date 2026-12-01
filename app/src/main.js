@@ -18,6 +18,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     HX.UI.mount();
     HX.Play.mount();
     HX.Splash.run(() => {
+      HX.Online.watch();
       HX.Online.gate(() => {
         HX.UI.show('sectors');
         if (!HX.save.seen.onboard && !HX.Meta.rec(HX.save, 'T-1').done) HX.Play.start(0, { onboard: true });

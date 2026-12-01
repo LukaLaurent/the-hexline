@@ -6,24 +6,35 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const db = (path: string, init: RequestInit = {}) => fetch(`${URL_}/rest/v1/${path}`, { ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
 
+const TAGS = 'https://raw.githubusercontent.com/LukaLaurent/the-hexline/v';
+async function build(base: string, bust: boolean) {
+  const scope: any = { HX: {} };
+  for (const f of FILES) {
+    const r = await fetch(base + f + (bust ? '?t=' + Date.now() : ''), { cache: 'no-store' });
+    if (!r.ok) throw new Error('load ' + f);
+    new Function('globalThis', await r.text())(scope);
+  }
+  scope.HX.Meta.save = () => {};
+  return scope.HX;
+}
 let loaded: Promise<any> | null = null, loadedAt = 0;
 function engine(force = false) {
   if (!loaded || force) {
-    loaded = (async () => {
-      const g = globalThis as any;
-      g.HX = {};
-      for (const f of FILES) {
-        const r = await fetch(SITE + f + '?t=' + Date.now(), { cache: 'no-store' });
-        if (!r.ok) throw new Error('load ' + f);
-        (0, eval)(await r.text());
-      }
-      g.HX.Meta.save = () => {};
-      loadedAt = Date.now();
-      return g.HX;
-    })();
+    loaded = build(SITE, true).then(h => { loadedAt = Date.now(); return h; });
     loaded.catch(() => { loaded = null; });
   }
   return loaded;
+}
+const old = new Map<string, Promise<any>>();
+function oldEngine(v: string) {
+  if (!/^[0-9.]{1,20}$/.test(v)) return Promise.reject(new Error('ver'));
+  if (!old.has(v)) {
+    if (old.size >= 3) old.delete(old.keys().next().value!);
+    const p = build(TAGS + v + '/app/src/', false);
+    p.catch(() => old.delete(v));
+    old.set(v, p);
+  }
+  return old.get(v)!;
 }
 
 const io = {
@@ -51,7 +62,7 @@ const io = {
   async putScore(uid: string, board: string, res: any) {
     const p = await db(`scores?user_id=eq.${uid}&board=eq.${encodeURIComponent(board)}&select=score`);
     const prev = p.ok ? (await p.json())[0] : null;
-    if (!prev || res.score > prev.score) await db('scores?on_conflict=user_id,board', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: uid, board, score: res.score, wave: res.wave, lives: res.lives, kills: res.kills, version: (globalThis as any).HX.VERSION, created_at: new Date().toISOString() }) });
+    if (!prev || res.score > prev.score) await db('scores?on_conflict=user_id,board', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: uid, board, score: res.score, wave: res.wave, lives: res.lives, kills: res.kills, version: res.ver || null, created_at: new Date().toISOString() }) });
     return Math.max(prev ? prev.score : 0, res.score);
   },
   async sumLevels(uid: string) {
@@ -78,6 +89,10 @@ Deno.serve(async (req) => {
     HX = await engine();
     if (body.version !== HX.VERSION && Date.now() - loadedAt > 30000) HX = await engine(true);
   } catch { return json({ error: 'engine' }, 503); }
+  if (body.version !== HX.VERSION) {
+    if (body.action !== 'step') return json({ error: 'version' }, 409);
+    try { HX = await oldEngine(String(body.version)); } catch { return json({ error: 'version' }, 409); }
+  }
   try {
     const out = await HX.Server.route(user.id, String(body.action || ''), body, io);
     return json(out, out && out.status ? out.status : 200);
