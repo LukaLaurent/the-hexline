@@ -268,6 +268,11 @@ async function play(start, who = uid, stopW = 25) {
   ok('engine ignores prototype tower keys', E.apply(Gp, [0, 'u', '__proto__']) === false && E.apply(Gp, [0, 's', 'constructor']) === false);
   r = await S.route(HX.ADMIN, 'admin', { version: V, op: 'give', target: 'x&or=(a.eq.1)', credits: 1 }, io);
   ok('admin targets are checked', r.error === 'target');
+  r = await call('ui', { seen: { in_guide: true, onboard: true, rp: 12 }, news: HX.NEWS[0].v });
+  const r2u = await call('ui', { seen: { in_mats: true } });
+  ok('tutorial flags are kept on the account', r.ok && r2u.save.ui.seen.in_guide && r2u.save.ui.seen.in_mats && r2u.save.ui.news === HX.NEWS[0].v && M.merge(r2u.save).seen.in_guide === true);
+  const bads = await Promise.all([call('ui', { seen: JSON.parse('{"__proto__": true}') }), call('ui', { seen: { a: 'x' } }), call('ui', { seen: [1] }), call('ui', { seen: { ok: true }, news: 'x'.repeat(50) })]);
+  ok('odd tutorial flags are refused', bads.every(x => x.error === 'ui'), bads.map(x => x.error).join(','));
   r = await S.route(HX.ADMIN, 'online', { version: V }, io);
   ok('admin sees who is online', r.list && r.list.some(p => p.name === 'Rival'));
 })();

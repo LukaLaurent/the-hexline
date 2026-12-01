@@ -178,6 +178,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (action === 'slot' || action === 'enchant') return HX.LEVELS.some(L => L.id === b.level && !L.tutorial);
     if (action === 'chest') return int(b.rar | 0, 0, HX.KEYS.length - 1);
     if (action === 'buy') return b.tree === 'star' || b.tree === 'lab';
+    if (action === 'ui') {
+      const seen = b.seen;
+      if (!seen || typeof seen !== 'object' || Array.isArray(seen)) return false;
+      const keys = Object.keys(seen);
+      if (keys.length > 150 || keys.some(k => !/^[A-Za-z0-9_-]{1,40}$/.test(k) || ['__proto__', 'constructor', 'prototype'].includes(k) || !(typeof seen[k] === 'boolean' || (typeof seen[k] === 'number' && Number.isFinite(seen[k]))))) return false;
+      return b.news === undefined || b.news === null || (typeof b.news === 'string' && b.news.length <= 20);
+    }
     return true;
   };
   S.act = function (save, action, b) {
@@ -202,6 +209,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (action === 'enchant') { if (!M().enchant(save, String(b.level), b.c | 0, b.r | 0)) return fail('enchant'); }
     else if (action === 'tilesell') { if (!M().sellTiles(save, String(b.k), b.r | 0, b.n | 0)) return fail('tilesell'); }
     else if (action === 'tilemerge') { if (!M().mergeTiles(save, String(b.k), b.r | 0)) return fail('tilemerge'); }
+    else if (action === 'ui') { const ui = save.ui && typeof save.ui === 'object' ? save.ui : {}; const seen = Object.assign({}, ui.seen || {}); for (const k of Object.keys(b.seen)) seen[k] = b.seen[k]; save.ui = { seen, news: typeof b.news === 'string' ? b.news : ui.news || null }; return { ok: true }; }
     else return fail('action');
     out.ach = P().check(save);
     return out;

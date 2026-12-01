@@ -20,6 +20,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     HX.Splash.run(() => {
       HX.Online.watch();
       HX.Online.gate(() => {
+        HX.Online.uiSync();
         HX.UI.show('sectors');
         HX.Online.checkReports();
         if (HX.Online.inbox.some(m => !m.read)) HX.UI.flash(HX.t('msg.new'));

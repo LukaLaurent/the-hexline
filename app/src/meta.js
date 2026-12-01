@@ -33,6 +33,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const k of M.PREFS) if (p[k] !== undefined) s[k] = p[k];
     s.opt = Object.assign({}, M.OPT, s.opt || {});
     s.seen = s.seen || {}; s.mods = s.mods || {};
+    const ui = s.ui || {};
+    s.seen = Object.assign({}, ui.seen || {}, s.seen);
+    if (ui.news && HX.NEWS && ui.news === HX.NEWS[0].v) s.news = ui.news;
     return M.fix(s);
   };
   M.load = function () {
@@ -58,7 +61,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     s.v = 5;
     return s;
   };
-  M.save = s => { const p = {}; for (const k of M.PREFS) p[k] = s[k]; store.set(KEY, JSON.stringify(p)); };
+  M.save = s => { const p = {}; for (const k of M.PREFS) p[k] = s[k]; store.set(KEY, JSON.stringify(p)); if (M.onSave) M.onSave(s); };
 
   M.rec = (s, id) => s.levels[id] || { obj: [false, false, false], stars: 0, best: 0, endless: 0 };
   M.totalStars = s => HX.LEVELS.filter(L => !L.tutorial).reduce((a, L) => a + M.rec(s, L.id).stars, 0);

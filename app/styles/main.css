@@ -755,8 +755,8 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .acct .who > .si { width: 28px; height: 28px; color: var(--gold); }
 .acct .who span { display: flex; flex-direction: column; }
 .acct .who small { color: var(--mute); }
-.evgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 640px) { .evgrid { grid-template-columns: 1fr; } }
+.evgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 640px) { .evgrid { grid-template-columns: minmax(0, 1fr); } }
 .evc { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--cyan); }
 .evc.ev-weekly { border-color: var(--violet); }
 .evh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -1077,7 +1077,7 @@ details.oldnews > .news { margin: 0 8px 8px; }
 .comm .subtabs button { position: relative; }
 .cdot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
 .cbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.chat { flex: 1; min-height: 320px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: #0b1226; overflow: hidden; }
+.chat { flex: 1; min-height: 220px; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: #0b1226; overflow: hidden; }
 .chead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .onl { display: inline-flex; align-items: center; gap: 6px; color: var(--mute); font-size: 14px; }
 .onl i { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: onlp 2s ease-in-out infinite; }
@@ -1210,3 +1210,13 @@ body.nomotion svg.arena .ln { animation: none; }
 
 .mutes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .mutes .btn { flex: 1 1 auto; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.evc { min-width: 0; }
+.evl { flex-wrap: wrap; row-gap: 8px; }
+.evl > div:not(.evrw) { min-width: 0; flex: 1 1 140px; }
+.evmode { flex-wrap: wrap; row-gap: 6px; }
+.evmode small { min-width: 120px; }
+.tilebar:not(.hidden) { display: flex; flex-direction: column; max-height: calc(100% - 110px - var(--sab) - var(--sat)); }
+.tilebar .tb-l { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (orientation: landscape) and (max-height: 560px) { .tilebar:not(.hidden) { bottom: calc(12px + var(--sab)); max-height: calc(100% - 24px - var(--sab) - var(--sat)); width: min(460px, calc(100% - 300px)); } }

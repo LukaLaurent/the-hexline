@@ -81,6 +81,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   O.inbox = [];
+  O.uiSync = function () {
+    const su = HX.save.ui || {};
+    O.uiSent = JSON.stringify({ seen: su.seen || {}, news: su.news || null });
+    HX.Meta.onSave = s => {
+      if (!s || !s.seen || s !== HX.save || !O.signedIn()) return;
+      const ui = { seen: s.seen, news: s.news || null }, j = JSON.stringify(ui);
+      if (j === O.uiSent) return;
+      clearTimeout(O.uiT);
+      O.uiT = setTimeout(() => { const now = JSON.stringify({ seen: HX.save.seen || {}, news: HX.save.news || null }); if (now === O.uiSent) return; O.uiSent = now; O.call('ui', JSON.parse(now)); }, 2500);
+    };
+    HX.Meta.onSave(HX.save);
+  };
   O.live = function () {
     if (O.mock || O.ws || !O.signedIn()) return;
     let ref = 0, beat = null, tries = 0;

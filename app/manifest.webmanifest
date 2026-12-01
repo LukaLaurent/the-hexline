@@ -3,7 +3,7 @@
   "short_name": "Hexline",
   "start_url": "/",
   "scope": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#070b16",
   "theme_color": "#070b16",
   "icons": [
