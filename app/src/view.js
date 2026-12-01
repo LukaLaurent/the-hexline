@@ -156,6 +156,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   V.addPop = function (ev) { if (HX.save && !HX.save.opt.pops && ev.key === undefined) return; if (V.pops.length > 40) V.pops.shift(); V.pops.push({ x: ev.x, y: ev.y, t: 0, k: ev.k, rar: ev.rar, relic: ev.relic, ingot: ev.ingot, mineral: ev.mineral, void: ev.void, key: ev.key, txt: ev.txt, col: ev.col }); };
 
+  const sprites = new Map();
+  function sprite(key, ext, ppu, draw) {
+    const q = Math.min(4, Math.max(.25, Math.round(ppu * 8) / 8)), id = key + '|' + q + '|' + (HX.fxOff ? 0 : 1);
+    let s = sprites.get(id);
+    if (!s) {
+      if (sprites.size > 500) sprites.clear();
+      const n = Math.max(2, Math.ceil(ext * 2 * q));
+      s = document.createElement('canvas'); s.width = s.height = n;
+      const c = s.getContext('2d'); c.scale(n / (ext * 2), n / (ext * 2)); c.translate(ext, ext); draw(c);
+      sprites.set(id, s);
+    }
+    return s;
+  }
   V.draw = function (G, dt) {
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -190,7 +203,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     for (const k in G.towers) {
       const t = G.towers[k];
-      ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1 / PX, 1 / PX); A().tower(ctx, t.kind, t.tier, t.br, t.ang, t.fireT); ctx.restore();
+      ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1 / PX, 1 / PX);
+      ctx.drawImage(sprite('t' + t.kind + t.tier + t.br, 50, dpr * V.cam.s / PX, c => A().towerBase(c, t.kind, t.tier, t.br)), -50, -50, 100, 100);
+      A().turret(ctx, t.kind, t.tier, t.br, t.ang, t.fireT); ctx.restore();
       if (t.lvl > 1) { ctx.save(); ctx.translate(t.x + .3, t.y - .3); ctx.rotate(-V.cam.a); ctx.beginPath(); ctx.arc(0, 0, .15, 0, Math.PI * 2); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = .03; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.font = '800 .17px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.lvl, 0, .01); ctx.restore(); }
     }
     for (const e of G.enemies) {
@@ -201,7 +216,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (e.en) { A().glow(ctx, 0, 0, A().enemySize(e.k) + 26, '#ffd23f', .55 + .25 * Math.sin(now * 8)); ctx.save(); ctx.rotate(now * 2); ctx.setLineDash([5, 5]); A().circle(ctx, 0, 0, A().enemySize(e.k) + 9); A().fs(ctx, null, '#ffd23f', 2.5); ctx.restore(); }
       if (e.slowT > 0) { ctx.save(); ctx.globalAlpha *= .7; A().circle(ctx, 0, 0, A().enemySize(e.k) + 6); A().fs(ctx, null, '#a78bff', 2.5); ctx.restore(); }
       if (e.haltT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 8); A().fs(ctx, 'rgba(160,220,255,.25)', '#bfe8ff', 2); }
-      A().enemy(ctx, e.k, { ang: e.ang, child: e.child, shield: e.shieldMax ? e.shield / e.shieldMax : undefined, hit: e.hitT });
+      if (e.shieldMax) A().enemy(ctx, e.k, { ang: e.ang, child: e.child, shield: e.shield / e.shieldMax, hit: e.hitT });
+      else {
+        const ext = e.boss ? 76 : 38, hit = e.hitT > 0 ? 1 : 0;
+        if (e.k === 'dart') ctx.rotate(e.ang);
+        ctx.drawImage(sprite('e' + e.k + (e.child ? 1 : 0) + hit, ext, dpr * V.cam.s * sc, c => A().enemy(c, e.k, { child: e.child, hit, sprite: true })), -ext, -ext, ext * 2, ext * 2);
+        if (e.k === 'dart') ctx.rotate(-e.ang);
+      }
       if (e.markT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 10); A().fs(ctx, null, '#ff4fa3', 2); }
       ctx.restore();
     }

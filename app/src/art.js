@@ -87,6 +87,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
       else { circle(c, 0, 0, 3.5); fs(c, col); }
     }
   };
+  A.towerBase = (c, kind, tier, br) => base(c, HX.TOWERS[kind].color, tier, br);
+  A.turret = function (c, kind, tier, br, ang = -Math.PI / 2, fire = 0) {
+    const col = HX.TOWERS[kind].color;
+    c.save();
+    c.rotate(ang + Math.PI / 2);
+    if (kind === 'vault' || kind === 'miner' || kind === 'extractor') { c.restore(); c.save(); }
+    if (fire > 0 && kind !== 'stasis') c.translate(0, 3);
+    TURRET[kind](c, col, tier, br);
+    c.restore();
+  };
   A.tower = function (c, kind, tier, br, ang = -Math.PI / 2, fire = 0) {
     const col = HX.TOWERS[kind].color;
     base(c, col, tier, br);
@@ -121,8 +131,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (k === 'aegis' && opt.shield !== undefined) {
       if (opt.shield > 0) { A.glow(c, 0, 0, 56, '#9fb2ff', .3 + .3 * opt.shield); c.globalAlpha = .4 + .6 * opt.shield; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 40, -Math.PI * .85, -Math.PI * .15); fs(c, null, '#9fb2ff', 4); c.beginPath(); c.arc(0, 0, 40, Math.PI * .15, Math.PI * .85); fs(c, null, '#9fb2ff', 4); c.globalAlpha = 1; }
     } else if (k === 'aegis') { c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 40, -Math.PI * .85, -Math.PI * .15); fs(c, null, '#9fb2ff', 4); c.beginPath(); c.arc(0, 0, 40, Math.PI * .15, Math.PI * .85); fs(c, null, '#9fb2ff', 4); }
-    if (opt.hit > 0) c.filter = 'brightness(1.8)';
     SH[k](c, col, opt.child);
+    if (opt.hit > 0 && opt.sprite) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(-90, -90, 180, 180); }
     c.restore();
   };
   A.enemySize = k => ({ drone: 14, dart: 12, bulwark: 16, splitter: 14, glider: 14, mender: 14, brute: 21, monolith: 34, swarmcore: 30, aegis: 30, phaser: 28, fission: 28, colossus: 34 })[k];

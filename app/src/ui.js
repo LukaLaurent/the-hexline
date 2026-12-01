@@ -13,17 +13,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
     $('report').onclick = () => { HX.Sound.play('ui'); U.reportSheet(); };
+    $('expT').onclick = () => { const s = S(); s.opt.exp = !s.opt.exp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.exp ? 'exp.on' : 'exp.off')); U.show(U.tab); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
 
   U.wallet = function () {
     const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
+    $('expT').classList.toggle('on', !!S().opt.exp); $('expT').title = t('exp.title');
     $('wCredits').textContent = short ? +(cr / u[0]).toPrecision(3) + u[1] : HX.fmt(cr);
     $('nav').querySelectorAll('[data-t]').forEach(s => s.textContent = t(s.dataset.t));
     $('pageTitle').textContent = t('tab.' + U.tab);
@@ -42,7 +44,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     U.wallet();
     const sc = $('screen');
     sc.className = 'screen s-' + tab;
-    if (tab === 'sectors') U.sectors(sc);
+    if (tab === 'sectors') { if (S().opt.exp) U.sectorsExp(sc); else U.sectors(sc); }
     else if (tab === 'research') U.research(sc);
     else if (tab === 'mats') U.inventory(sc);
     else if (tab === 'chests') U.chests(sc);
@@ -110,6 +112,71 @@ var HX = globalThis.HX || (globalThis.HX = {});
     box.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true; box.scrollLeft = drag[2] - dx; box.scrollTop = drag[3] - dy; };
     box.onpointerup = box.onpointerleave = () => { drag = null; };
     box.onwheel = e => { if (land && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); box.scrollLeft += e.deltaY; } };
+    box.querySelectorAll('.lvn').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); const i = +gn.dataset.i; if (!M().unlocked(S(), i)) { U.flash(t('locked')); return; } U.levelSheet(i); });
+  };
+
+  U.sectorsExp = function (sc) {
+    const s = S(), COL = ['#3dff9a', '#35e0ff', '#a78bff', '#ff9a3c', '#ff4fa3', '#ffd23f'];
+    const CEN = [[0, 0], [620, -260], [1120, 330], [620, 900], [-60, 1020], [-560, 520]];
+    const ARC = [[-200, 160], [-150, 150], [-60, 210], [-140, 140], [150, 290], [-120, 200]];
+    const pos = [], secs = [];
+    HX.SECTORS.forEach((_, si) => {
+      const lv = HX.LEVELS.filter(L => L.sector === si), [cx, cy] = CEN[si], [a0, a1] = ARC[si];
+      const open = M().unlocked(s, HX.LEVELS.indexOf(lv[0]));
+      secs.push({ si, cx, cy, open, n: lv.length });
+      lv.forEach((L, k) => { const f = lv.length > 1 ? k / (lv.length - 1) : .5, a = (a0 + (a1 - a0) * f) * Math.PI / 180, r = 190 + (k % 2 ? 46 : -10); pos.push({ L, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, si }); });
+    });
+    const xs = pos.map(p => p.x), ys = pos.map(p => p.y), pad = 260;
+    const X0 = Math.min(...xs) - pad, Y0 = Math.min(...ys) - pad, WW = Math.max(...xs) - X0 + pad, HH = Math.max(...ys) - Y0 + pad;
+    let g = '', cur = null;
+    const rnd = (() => { let q = 11; return () => (q = q * 16807 % 2147483647) / 2147483647; })();
+    for (let i = 0; i < 260; i++) g += `<circle cx="${(X0 + rnd() * WW).toFixed(0)}" cy="${(Y0 + rnd() * HH).toFixed(0)}" r="${(rnd() * 1.8 + .4).toFixed(1)}" class="xstar" style="opacity:${(.2 + rnd() * .6).toFixed(2)}"/>`;
+    for (const z of secs) g += `<circle cx="${z.cx}" cy="${z.cy}" r="330" class="xzone ${z.open ? '' : 'off'}" style="--c:${COL[z.si]}"/><circle cx="${z.cx}" cy="${z.cy}" r="250" class="xring ${z.open ? '' : 'off'}" style="--c:${COL[z.si]}"/>`;
+    for (let i = 1; i < pos.length; i++) {
+      const a = pos[i - 1], b = pos[i], cross = a.si !== b.si, mx = (a.x + b.x) / 2 + (b.y - a.y) * (cross ? .25 : .18), my = (a.y + b.y) / 2 - (b.x - a.x) * (cross ? .25 : .18);
+      const on = M().unlocked(s, HX.LEVELS.indexOf(b.L));
+      g += `<path d="M${a.x.toFixed(0)},${a.y.toFixed(0)} Q${mx.toFixed(0)},${my.toFixed(0)} ${b.x.toFixed(0)},${b.y.toFixed(0)}" class="xlink ${cross ? 'cross' : ''} ${on ? 'on' : ''}" style="--c:${COL[b.si]}"/>`;
+    }
+    for (const z of secs) {
+      const lv = HX.LEVELS.filter(L => L.sector === z.si), stars = z.si ? t('sstars', { a: M().sectorStars(s, z.si), b: lv.length * 3 }) : t('tutwaves', { n: '8-10' });
+      g += `<text x="${z.cx}" y="${z.cy - 26}" class="xsl" style="--c:${COL[z.si]}">${z.si ? t('sectorN', { n: z.si }) : t('tutorial')}</text><text x="${z.cx}" y="${z.cy + 14}" class="xsn ${z.open ? '' : 'dim'}">${t('sector' + z.si + '.name')}</text><text x="${z.cx}" y="${z.cy + 44}" class="xss">${z.open ? stars : t('locked')}</text>`;
+    }
+    for (const p of pos) {
+      const { L, x, y, si } = p, i = HX.LEVELS.indexOf(L), rec = M().rec(s, L.id), open = M().unlocked(s, i), done = M().cleared(s, L);
+      const isCur = open && (L.tutorial ? !done : rec.stars < 3) && !cur, r = L.tutorial ? 40 : 46;
+      if (isCur) cur = [x, y];
+      g += `<g class="xlv lvn ${open ? 'open' : 'locked'} ${isCur ? 'cur' : ''}" data-i="${i}" style="--c:${COL[si]}">`;
+      if (isCur) g += `<circle cx="${x}" cy="${y}" r="${r + 26}" class="xhalo"/>`;
+      g += `<polygon points="${hexPts(x, y, r)}" class="xhx ${rec.stars === 3 || (L.tutorial && done) ? 'full' : ''}"/>`;
+      if (!open) g += icon(I().lock, x, y, 24, 'lk');
+      else if (L.tutorial) { const k = L.towers[L.towers.length - 1]; g += `<image href="${Art().url(`t-${k}-1-null`, 46, c => Art().tower(c, k, 1, null), 1.4)}" x="${x - 23}" y="${y - 23}" width="46" height="46"/>`; }
+      else g += `<image href="${Art().url('e-' + L.main, 50, c => Art().enemy(c, L.main), 2)}" x="${x - 25}" y="${y - 25}" width="50" height="50"/>`;
+      g += `<text x="${x}" y="${y - r - 12}" class="xid">${L.id}</text>`;
+      if (L.tutorial) { if (done) g += icon(I().check, x, y + r + 16, 22, 'son'); }
+      else for (let k = 0; k < 3; k++) g += icon(I().star, x - 22 + k * 22, y + r + 16, 19, rec.obj[k] ? 'son' : 'soff');
+      const bo = M().boostFor(s, L);
+      if (bo) g += `<circle cx="${x}" cy="${y}" r="${r + 12}" class="boostring"/>`;
+      g += '</g>';
+    }
+    sc.innerHTML = `<div class="xmap" id="xmap"><div class="xplane" id="xplane"><svg width="${WW}" height="${HH}" viewBox="${X0} ${Y0} ${WW} ${HH}">${g}</svg></div><div class="xhint">${I().flask} ${t('exp.map')}</div></div>`;
+    const box = $('xmap'), plane = $('xplane'), view = U.xview || (U.xview = { x: 0, y: 0, z: 0 });
+    const zmin = () => Math.max(.3, Math.min(box.clientWidth / WW, box.clientHeight / HH) * .95), zmax = 1.4;
+    const clamp = () => { const w = box.clientWidth, h = box.clientHeight, m = 120; view.z = Math.max(zmin(), Math.min(zmax, view.z)); const pw = WW * view.z, ph = HH * view.z; view.x = pw < w ? (w - pw) / 2 : Math.min(m, Math.max(w - pw - m, view.x)); view.y = ph < h ? (h - ph) / 2 : Math.min(m, Math.max(h - ph - m, view.y)); };
+    const apply = () => { clamp(); plane.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`; };
+    const focus = (px, py, z) => { view.z = z; view.x = box.clientWidth / 2 - (px - X0) * z; view.y = box.clientHeight / 2 - (py - Y0) * z; apply(); };
+    if (!view.z) { const c = cur || [pos[0].x, pos[0].y]; focus(c[0], c[1], Math.min(1, Math.max(zmin(), .8))); } else apply();
+    const pts = new Map(); let start = null, pinch = null, moved = false;
+    const zoomAt = (sx, sy, f) => { const z = Math.max(zmin(), Math.min(zmax, view.z * f)); view.x = sx - (sx - view.x) * z / view.z; view.y = sy - (sy - view.y) * z / view.z; view.z = z; apply(); };
+    box.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); start = [e.clientX, e.clientY]; moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
+    box.onpointermove = e => {
+      if (!pts.has(e.pointerId)) return;
+      const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = box.getBoundingClientRect(); zoomAt((a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, d / pinch); pinch = d; moved = true; return; }
+      if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) moved = true;
+      if (moved) { if (!box.hasPointerCapture(e.pointerId)) box.setPointerCapture(e.pointerId); view.x += e.clientX - prev[0]; view.y += e.clientY - prev[1]; apply(); }
+    };
+    box.onpointerup = box.onpointercancel = e => { pts.delete(e.pointerId); };
+    box.onwheel = e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); };
     box.querySelectorAll('.lvn').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); const i = +gn.dataset.i; if (!M().unlocked(S(), i)) { U.flash(t('locked')); return; } U.levelSheet(i); });
   };
 
@@ -446,27 +513,38 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const matImg = (type, key, tier, sz) => type === 'tile' ? HX.tileIcon(key, tier, sz) : type === 'core' ? Art().coreImg(key, sz) : type === 'dust' ? Art().dustImg(key, tier, sz) : type === 'ingot' ? Art().ingotImg(tier, sz) : type === 'mineral' ? Art().mineralImg(tier, sz) : type === 'relic' ? Art().relicImg(key, sz) : type === 'void' ? Art().voidImg(sz) : type === 'gem' ? Art().gemImg(key, sz) : `<i class="crw">${I().credit}</i>`;
   U.matName = matName; U.matImg = matImg;
 
+  U.qtyHtml = (id, max) => max < 1 ? '' : `<div class="qty"><input type="range" id="${id}" min="1" max="${max}" step="1" value="${max}"><div class="qtyb"><button class="btn ghost sm" data-qv="${id}|1">1</button><button class="btn ghost sm" data-qv="${id}|h">${t('half')}</button><button class="btn ghost sm" data-qv="${id}|m">${t('max')}</button></div></div>`;
+  U.qtyBind = function (id, max, onChange) {
+    const el = $(id);
+    if (!el) return () => 0;
+    const set = v => { el.value = Math.max(1, Math.min(max, v)); onChange(+el.value); };
+    el.oninput = () => onChange(+el.value);
+    $('sheet').querySelectorAll(`[data-qv^="${id}|"]`).forEach(b => b.onclick = () => { const k = b.dataset.qv.split('|')[1]; set(k === '1' ? 1 : k === 'h' ? Math.ceil(max / 2) : max); });
+    onChange(+el.value);
+    return () => +el.value;
+  };
   U.matSheet = function (type, key, tier) {
     let s = S();
     let target = type === 'mineral' ? (tier + 1) % 5 : undefined;
     const draw = () => {
       const have = M().have(s, type, key, tier), c = M().craftCost(type, tier, target), price = M().sellPrice(type, key, tier);
+      const cmax = c ? Math.max(0, Math.min(Math.floor(have / c.q), c.cr ? Math.floor(s.credits / c.cr) : Infinity, 9999)) : 0;
       const next = c ? [type, key, c.to === undefined ? tier + 1 : c.to] : null;
       const pick = type === 'mineral' ? `<div class="mpick">${HX.MINERALS.map((g, i) => i === tier ? '' : `<button data-to="${i}" class="${i === target ? 'on' : ''}">${Art().mineralImg(i, 36)}</button>`).join('')}</div>` : '';
       $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('inventory')}</small><h2>${matName(type, key, tier)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
         <div class="mhero">${matImg(type, key, tier, 72)}<div><small>${t('youhave')}</small><b>${HX.fmt(have)}</b></div></div>
         ${next ? `<h4>${t('craft')}${type === 'mineral' ? ` <small>${t('mineralany')}</small>` : ''}</h4>${pick}<div class="craft"><div class="cfrom">${matImg(type, key, tier, 44)}<b>x${c.q}</b></div><span class="cplus">+</span><div class="cfrom">${I().credit}<b>${HX.fmt(c.cr)}</b></div><span class="ceq">=</span><div class="cfrom">${matImg(...next, 44)}<b>x1</b></div></div>
-          <div class="row2"><button class="btn ghost" id="cr1" ${have >= c.q && s.credits >= c.cr ? '' : 'disabled'}>${t('craft1')}</button><button class="btn primary" id="crAll" ${have >= c.q && s.credits >= c.cr ? '' : 'disabled'}>${t('craftall')}</button></div>` : ''}
+          ${U.qtyHtml('crQ', cmax)}<button class="btn primary big qgo" id="crGo" ${cmax ? '' : 'disabled'}>${t('craft1')}</button>` : ''}
         <h4>${t('sellt')} <small>${I().credit} ${HX.fmt(price)} ${t('each')}</small></h4>
-        <div class="row2"><button class="btn ghost" id="sl1" ${have >= 1 ? '' : 'disabled'}>${t('sell')} 1</button><button class="btn ghost" id="sl10" ${have >= 10 ? '' : 'disabled'}>${t('sell')} 10</button></div>`;
+        ${U.qtyHtml('slQ', have)}<button class="btn ghost big qgo" id="slGo" ${have >= 1 ? '' : 'disabled'}>${t('sell')}</button>`;
       $('shClose').onclick = U.closeSheet;
       const after = msg => { HX.Sound.play('upgrade'); U.wallet(); if (U.tab === 'mats') U.inventory($('screen')); if (msg) U.flash(msg); draw(); };
       $('sheet').querySelectorAll('[data-to]').forEach(b => b.onclick = () => { target = +b.dataset.to; HX.Sound.play('ui'); draw(); });
       const go = async (action, body, msg) => { const r = await HX.Online.call(action, Object.assign({ type, key, tier }, body)); if (r.error) { U.flash(t('rk.fail')); return; } s = S(); after(msg(r)); };
-      if ($('cr1')) $('cr1').onclick = () => go('craft', { times: 1, target }, () => '');
-      if ($('crAll')) $('crAll').onclick = () => go('craft', { times: 9999, target }, r => '+' + r.n + ' ' + matName(...next));
-      $('sl1').onclick = () => go('sell', { q: 1 }, r => '+' + HX.fmt(r.cr));
-      $('sl10').onclick = () => go('sell', { q: 10 }, r => '+' + HX.fmt(r.cr));
+      const cq = U.qtyBind('crQ', cmax, n => { if ($('crGo')) $('crGo').textContent = `${t('craft')} ${n}  ·  ${t('uses', { q: HX.fmt(n * c.q), c: HX.fmt(n * c.cr) })}`; });
+      const sq = U.qtyBind('slQ', have, n => { $('slGo').textContent = `${t('sell')} ${HX.fmt(n)}  ·  +${HX.fmt(n * price)} ${t('credits').toLowerCase()}`; });
+      if ($('crGo')) $('crGo').onclick = () => go('craft', { times: cq(), target }, r => '+' + r.n + ' ' + matName(...next));
+      $('slGo').onclick = () => go('sell', { q: sq() }, r => '+' + HX.fmt(r.cr));
     };
     draw();
     U.openSheet();
@@ -566,13 +644,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <div class="mhero">${HX.tileIcon(k, r, 72)}<div><b>+${Math.round(HX.TILES[k].val[r] * 100)}%</b><small>${t('tiled.' + k)}</small><small>${t(rr.runs === 1 ? 'tilelast1' : 'tilelast', { n: rr.runs })}</small><small>${t('tileown', { n })}</small></div></div>
         <p class="muted">${t('tilehow')}</p>
         ${r < HX.TILE_RAR.length - 1 ? `<h4>${t('tilemerge', { n: HX.TILE_MERGE })}</h4><div class="mergerow">${HX.tileIcon(k, r, 40)}<b>x${HX.TILE_MERGE}</b><i class="eq">=</i>${HX.tileIcon(k, r + 1, 40)}<b>x1</b><span></span><button class="btn primary" id="tMerge" ${canMerge ? '' : 'disabled'}>${t('merge')}</button></div>` : ''}
-        <h4>${t('sell')}</h4><div class="sellrow"><span>${I().credit} ${HX.fmt(rr.sell)} ${t('each')}</span><button class="btn ghost" id="tSell1">${t('sell')} x1</button>${n > 1 ? `<button class="btn ghost" id="tSellAll">${t('sell')} x${n}  ·  ${HX.fmt(rr.sell * n)}</button>` : ''}</div>`;
+        <h4>${t('sell')} <small>${I().credit} ${HX.fmt(rr.sell)} ${t('each')}</small></h4>${U.qtyHtml('tsQ', n)}<button class="btn ghost big qgo" id="tSellGo">${t('sell')}</button>`;
       $('shClose').onclick = U.closeSheet;
       const done = () => { U.wallet(); if (U.tab === 'mats') U.inventory($('screen')); draw(); };
       if ($('tMerge')) $('tMerge').onclick = async () => { const x = await HX.Online.call('tilemerge', { k, r }); if (x.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('upgrade'); U.flash(t('merged', { k: t('tile.' + k), r: t('rar.' + (r + 1)) })); done(); };
       const sell = q => U.confirm(t('sellq', { n: q, c: HX.fmt(rr.sell * q) }), async () => { const x = await HX.Online.call('tilesell', { k, r, n: q }); if (x.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('ui'); done(); });
-      $('tSell1').onclick = () => sell(1);
-      if ($('tSellAll')) $('tSellAll').onclick = () => sell(n);
+      const tq = U.qtyBind('tsQ', n, q => { $('tSellGo').textContent = `${t('sell')} ${q}  ·  +${HX.fmt(q * rr.sell)} ${t('credits').toLowerCase()}`; });
+      $('tSellGo').onclick = () => sell(tq());
     };
     draw();
     U.openSheet();

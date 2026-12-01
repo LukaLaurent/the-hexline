@@ -597,6 +597,11 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .ptl .slotb { align-self: flex-start; gap: 6px; }
 .slotc { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: var(--gold); }
 .slotc .si, .slotc .ic { width: 16px; height: 16px; }
+.qty { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+.qty input[type=range] { width: 100%; accent-color: var(--cyan); }
+.qtyb { display: flex; gap: 6px; }
+.qtyb .btn { flex: 1; }
+.qgo { width: 100%; margin-bottom: 8px; }
 .mergerow, .sellrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .mergerow span { flex: 1; }
 .mergerow .eq { font-style: normal; font-weight: 800; color: var(--mute); }
@@ -893,3 +898,36 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .evc.global .evmode > .si { width: 22px; height: 22px; color: var(--gold); }
 .tile-ic { flex: none !important; display: grid !important; width: var(--s) !important; height: var(--s) !important; min-width: 0; }
 .tilebar { bottom: calc(150px + var(--sab)); }
+
+.bell.exp.on { color: #0a0f1d; background: var(--violet); border-color: var(--violet); box-shadow: 0 0 14px #a78bff66; }
+.xmap { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: radial-gradient(circle at 40% 40%, #111a38, #070b16 70%); }
+.xplane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.xplane svg { display: block; overflow: visible; }
+.xstar { fill: #c9d6ff; }
+.xzone { fill: color-mix(in srgb, var(--c) 7%, transparent); stroke: none; }
+.xzone.off { fill: rgba(40,50,80,.08); }
+.xring { fill: none; stroke: color-mix(in srgb, var(--c) 35%, transparent); stroke-width: 2; stroke-dasharray: 4 10; }
+.xring.off { stroke: #24315a; }
+.xlink { fill: none; stroke: #24315a; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 12; }
+.xlink.on { stroke: color-mix(in srgb, var(--c) 70%, transparent); stroke-dasharray: none; }
+.xlink.cross { stroke-width: 6; }
+.xlink.cross.on { filter: drop-shadow(0 0 6px var(--c)); }
+.xsl { font-size: 20px; font-weight: 800; fill: var(--c); text-anchor: middle; letter-spacing: .08em; text-transform: uppercase; }
+.xsn { font-size: 30px; font-weight: 800; fill: var(--ink); text-anchor: middle; }
+.xsn.dim { fill: var(--mute); }
+.xss { font-size: 16px; fill: var(--mute); text-anchor: middle; }
+.xlv { cursor: pointer; }
+.xhx { fill: #0f1730; stroke: var(--c); stroke-width: 4; }
+.xhx.full { stroke: var(--gold); }
+.xlv.locked .xhx { fill: #0b1122; stroke: #24315a; stroke-width: 3; }
+.xlv.open:hover .xhx { fill: color-mix(in srgb, var(--c) 18%, #0f1730); }
+.xlv.cur .xhx { stroke-width: 6; fill: color-mix(in srgb, var(--c) 14%, #0f1730); }
+.xhalo { fill: color-mix(in srgb, var(--c) 16%, transparent); animation: xpulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes xpulse { 50% { transform: scale(1.12); opacity: .5; } }
+.nomotion .xhalo { animation: none; }
+.xid { font-size: 20px; font-weight: 800; fill: var(--c); text-anchor: middle; }
+.xlv.locked .xid { fill: #3d4a72; }
+.xmap .son { color: var(--gold); } .xmap .soff { color: #2a375f; } .xmap .lk { color: #3d4a72; }
+.xmap .boostring { fill: none; stroke: var(--green); stroke-width: 3; stroke-dasharray: 8 6; }
+.xhint { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(12,19,40,.9); border: 1px solid #a78bff66; color: var(--violet); font-size: 12px; font-weight: 700; pointer-events: none; }
+.xhint .si { width: 16px; height: 16px; }

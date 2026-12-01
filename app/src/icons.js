@@ -34,6 +34,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     user: s(`<circle cy="-4" r="5"/><path d="M-10 11 C-10 4 -5 1 0 1 C5 1 10 4 10 11"/>`),
     flame: s(`<path d="M0 -12 C3 -6 9 -3 9 4 C9 9 5 12 0 12 C-5 12 -9 9 -9 4 C-9 -1 -5 -3 -4 -7 C-2 -4 -1 -2 0 -1 C1 -4 1 -8 0 -12Z" fill="currentColor" stroke="none"/>`),
     tiles: s(`<rect x="-11" y="-11" width="9" height="9" rx="2"/><rect x="2" y="-11" width="9" height="9" rx="2" fill="currentColor"/><rect x="-11" y="2" width="9" height="9" rx="2" fill="currentColor"/><rect x="2" y="2" width="9" height="9" rx="2"/>`),
+    flask: s(`<path d="M-4 -11 H4 M-3 -11 V-3 L-10 9 Q-11 11 -8 11 H8 Q11 11 10 9 L3 -3 V-11"/><path d="M-6.5 3 H6.5"/>`),
     chat: s(`<path d="M-10 -9 H10 Q12 -9 12 -7 V5 Q12 7 10 7 H-2 L-8 12 V7 H-10 Q-12 7 -12 5 V-7 Q-12 -9 -10 -9 Z"/><path d="M-6 -3 H6 M-6 2 H2"/>`),
     bell: s(`<path d="M-8 5 V-2 A8 8 0 0 1 8 -2 V5 L10 8 H-10Z"/><path d="M-3 11 A3 3 0 0 0 3 11"/>`),
     chest: s(`<path d="M-11 -1 H11 V10 H-11Z"/><path d="M-11 -1 V-5 Q0 -12 11 -5 V-1"/><path d="M-2 -1 H2 V4 H-2Z" fill="currentColor"/>`),
