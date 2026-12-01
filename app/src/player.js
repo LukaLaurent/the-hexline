@@ -28,8 +28,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     { id: 'top3w', title: 'champion', frame: 'crown', event: true }
   ];
   HX.TITLES = ['rookie', ...HX.GRANT_TITLES, ...HX.ACH.filter(a => a.title).map(a => a.title)];
-  HX.TITLE_RAR = { rookie: 0, defender: 0, warden1: 0, warden2: 0, researcher: 0, hunter: 0, regular: 0, warden3: 1, warden4: 1, architect: 1, daredevil: 1, exterminator: 1, coremaster: 1, hellwalker: 1, warden5: 2, starlord: 2, ascended: 2, hellborn: 2, contender: 2, beta: 2, unbreakable: 3, champion: 3, dev: 3 };
-  HX.TITLE_COL = ['#3dff9a', '#4da3ff', '#b46bff', '#ffd23f'];
+  HX.TITLE_RAR = { rookie: 0, defender: 0, warden1: 0, warden2: 0, researcher: 0, hunter: 0, regular: 0, warden3: 1, warden4: 1, architect: 1, daredevil: 1, exterminator: 1, coremaster: 1, hellwalker: 1, warden5: 2, starlord: 2, ascended: 2, hellborn: 2, contender: 2, unbreakable: 3, champion: 3, beta: 3, dev: 4 };
+  HX.TITLE_COL = ['#3dff9a', '#4da3ff', '#b46bff', '#ffd23f', '#ff3b5c'];
   HX.FRAMES = ['basic', ...HX.ACH.filter(a => a.frame).map(a => a.frame)];
   HX.Player = {
     check(s) {

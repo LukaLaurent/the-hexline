@@ -112,11 +112,22 @@ var HX = globalThis.HX || (globalThis.HX = {});
   S.route = async function (uid, action, body, io, now = new Date()) {
     if (body.version !== HX.VERSION) return fail('version', 409);
     if (action === 'report') {
-      const text = String(body.text || '').trim().slice(0, 1000), kind = body.kind === 'idea' ? 'idea' : 'bug';
+      const text = String(body.text || '').trim().slice(0, 1000), kind = ['idea', 'review'].includes(body.kind) ? body.kind : 'bug';
       if (text.length < 5) return fail('report');
       const last = io.lastReport ? await io.lastReport(uid) : null, wait = last ? S.REPORT_CD - (now - new Date(last)) : 0;
       if (wait > 0) return Object.assign(fail('cooldown', 429), { wait: Math.ceil(wait / 1000) });
       await io.addReport(uid, { kind, text, version: HX.VERSION, info: String(body.info || '').slice(0, 300) });
+      if (kind === 'review') {
+        for (let k = 0; k < 4; k++) {
+          const row = await io.loadSave(uid);
+          if (!row) break;
+          const d = M().fix(row.data);
+          if (!M().reviewOk(d)) break;
+          const rw = M().reviewReward(d);
+          d.reviewed = true; d.credits += rw.credits; d.keys[rw.key] += 1; d.gems[rw.gem] += 1;
+          if (await io.saveSave(uid, d, row.rev)) return { ok: true, reward: rw, save: d };
+        }
+      }
       return { ok: true };
     }
     let row = await io.loadSave(uid);

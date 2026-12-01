@@ -19,6 +19,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!p) { try { const old = JSON.parse(store.get('hexline.save')); if (old) p = { lang: old.lang, sound: old.sound, opt: old.opt, seen: {}, speed: old.speed }; } catch (e) { } }
     return p || {};
   };
+  M.reviewOk = s => !s.reviewed && ((s.stats.time || 0) >= HX.REVIEW.hours * 3600 || (s.stats.runs || 0) >= HX.REVIEW.runs);
+  M.reviewReward = s => ({ credits: Math.round(HX.REVIEW.credits * HX.SECTORS[M.topSector(s)].reward / 100) * 100, key: HX.REVIEW.key, gem: HX.REVIEW.gem });
   M.fix = function (s) {
     s.keys = s.keys || [];
     while (s.keys.length < HX.KEYS.length) s.keys.push(0);
@@ -442,6 +444,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const credits = Math.round((base * M.creditMult(s, G.mods) + G.vaultCredits * M.buffs(s).credits + (G.enCredits || 0)) * G.boost.credits);
     s.credits += credits;
     M.addLoot(s, G.loot);
+    s.stats.time = (s.stats.time || 0) + G.step / 60;
     if (!G.def.tutorial) M.tileFinish(s, G, G.def.id);
     G.loot.keys.forEach((q, i) => s.keys[i] += q);
     for (const k in G.loot.cores) s.cores[k] = (s.cores[k] || 0) + G.loot.cores[k];

@@ -35,7 +35,7 @@ grant select on public.leaderboard to anon, authenticated;
 create table public.reports (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  kind text not null check (kind in ('bug','idea')),
+  kind text not null check (kind in ('bug','idea','review')),
   text text not null check (char_length(text) between 5 and 1000),
   version text,
   info text,

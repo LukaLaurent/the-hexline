@@ -181,6 +181,14 @@ async function play(start) {
   ok('messages come with load', r.inbox.length >= 2 && r.inbox.some(m => !m.read));
   r = await call('read');
   ok('player marks messages read', !r.error && r.inbox.every(m => m.read));
+  io.db.reports.forEach(x => x.created_at = new Date(Date.now() - 3600000).toISOString());
+  io.db.saves[uid].data.stats.runs = 25; io.db.saves[uid].data.reviewed = false;
+  const rc = io.db.saves[uid].data.credits, rk2 = io.db.saves[uid].data.keys[2];
+  r = await call('report', { kind: 'review', text: 'Great game, love the tiles' });
+  ok('first review is rewarded once', r.ok && r.reward && r.save.reviewed && r.save.credits === rc + r.reward.credits && r.save.keys[2] === rk2 + 1, JSON.stringify(r.reward));
+  io.db.reports.forEach(x => x.created_at = new Date(Date.now() - 3600000).toISOString());
+  r = await call('report', { kind: 'review', text: 'Second review here' });
+  ok('second review gives nothing', r.ok && !r.reward);
   r = await S.route(uid, 'load', { version: '0.0.1' }, io);
   ok('old version refused', r.error === 'version');
 })();
