@@ -68,7 +68,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return o;
   };
   S.duelCmp = (a, b) => a.score !== b.score ? (a.score > b.score ? 1 : -1) : a.kills !== b.kills ? (a.kills > b.kills ? 1 : -1) : 0;
-  const pub = r => r ? { score: r.score, wave: r.wave, lives: r.lives, kills: r.kills, credits: r.credits } : null;
+  const pub = r => r ? { score: r.score, wave: r.wave, lives: r.lives, kills: r.kills, credits: r.credits, held: r.held ? r.held.credits : 0 } : null;
   S.duelView = function (d, uid, now = new Date()) {
     const me = d.from_id === uid ? 'from' : d.to_id === uid ? 'to' : null, op = me === 'from' ? 'to' : 'from', done = d.status === 'done';
     const o = Object.assign({}, d.opts); delete o.seed;
@@ -79,21 +79,36 @@ var HX = globalThis.HX || (globalThis.HX = {});
   S.duelSettle = async function (uid, save, d, winner, io, edit) {
     const out = { status: 'done', pct: d.opts.pct, from: d.from_name, to: d.to_name };
     if (!winner) {
+      for (const side of ['from', 'to']) { const id = d[side + '_id'], h = d[side + '_res'].held; if (!h) continue; if (id === uid) S.giveHeld(save, h); else await edit(id, s => S.giveHeld(s, h)); }
       await io.addMessages([d.from_id, d.to_id].map(id => ({ uid: id, text: '', meta: { t: 'dres', d: d.id, r: 'draw', vs: id === d.from_id ? d.to_name : d.from_name, lvl: d.opts.level } })));
       return Object.assign(out, { result: 'draw' });
     }
-    const loser = winner === d.from_id ? d.to_id : d.from_id, lr = winner === d.from_id ? d.to_res : d.from_res, f = d.opts.pct / 100;
+    const loser = winner === d.from_id ? d.to_id : d.from_id, lr = winner === d.from_id ? d.to_res : d.from_res, wr = winner === d.from_id ? d.from_res : d.to_res, f = d.opts.pct / 100;
     const wName = winner === d.from_id ? d.from_name : d.to_name, lName = winner === d.from_id ? d.to_name : d.from_name;
-    const want = { credits: Math.floor((lr.credits || 0) * f), loot: S.scaleLoot(lr.loot || S.lootPart({}), f) };
-    let got = { credits: 0, loot: S.lootPart({}) };
-    const take = s => { const c = Math.max(0, Math.min(want.credits, Math.floor(s.credits))); s.credits -= c; got = { credits: c, loot: S.takeLoot(s, want.loot) }; };
-    const give = s => { s.credits += got.credits; M().addLoot(s, got.loot); s.stats.duelW = (s.stats.duelW || 0) + 1; };
-    if (loser === uid) take(save); else await edit(loser, take);
+    let got = lr.held || { credits: 0, loot: S.lootPart({}) };
+    if (!lr.held) {
+      const want = { credits: Math.floor((lr.credits || 0) * f), loot: S.scaleLoot(lr.loot || S.lootPart({}), f) };
+      const take = s => { const c = Math.max(0, Math.min(want.credits, Math.floor(s.credits))); s.credits -= c; got = { credits: c, loot: S.takeLoot(s, want.loot) }; };
+      if (loser === uid) take(save); else await edit(loser, take);
+    }
+    const give = s => { S.giveHeld(s, wr.held); S.giveHeld(s, got); s.stats.duelW = (s.stats.duelW || 0) + 1; };
     if (winner === uid) give(save); else await edit(winner, give);
     await io.patchDuel(d.id, { xfer: { credits: got.credits } }, null);
     await io.addMessages([{ uid: winner, text: '', meta: { t: 'dres', d: d.id, r: 'win', vs: lName, c: got.credits, pct: d.opts.pct, lvl: d.opts.level } }, { uid: loser, text: '', meta: { t: 'dres', d: d.id, r: 'lose', vs: wName, c: got.credits, pct: d.opts.pct, lvl: d.opts.level } }]);
     if (d.chat && io.addChat) await io.addChat({ user_id: null, name: '', text: '', meta: { t: 'dres', w: wName, l: lName, lvl: d.opts.level, pct: d.opts.pct } });
     return Object.assign(out, { result: winner === uid ? 'win' : 'lose', credits: got.credits });
+  };
+  S.giveHeld = (s, h) => { if (!h) return; s.credits += h.credits || 0; if (h.loot) M().addLoot(s, h.loot); };
+  S.hold = function (save, res, pct) {
+    const f = pct / 100, want = { credits: Math.floor((res.credits || 0) * f), loot: S.scaleLoot(res.loot || S.lootPart({}), f) };
+    const c = Math.max(0, Math.min(want.credits, Math.floor(save.credits)));
+    save.credits -= c;
+    return { credits: c, loot: S.takeLoot(save, want.loot) };
+  };
+  S.duelRefund = async function (uid, save, d, io, edit) {
+    if (d.xfer && d.xfer.refund) return;
+    for (const side of ['from', 'to']) { const r = d[side + '_res'], id = d[side + '_id']; if (!r || !r.held || !id) continue; if (id === uid) S.giveHeld(save, r.held); else await edit(id, s => S.giveHeld(s, r.held)); }
+    await io.patchDuel(d.id, { xfer: { refund: true } }, null);
   };
   S.duelDone = async function (uid, save, run, res, io, edit, now = new Date()) {
     if (!io.getDuel || !res) return null;
@@ -101,9 +116,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!d) return null;
     const side = d.from_id === uid ? 'from' : d.to_id === uid ? 'to' : null;
     if (!side || d[side + '_res']) return null;
+    res.held = S.hold(save, res, d.opts.pct);
     await io.patchDuel(d.id, { [side + '_res']: res }, null);
     const x = await io.getDuel(d.id);
-    if (!x.from_res || !x.to_res || x.status !== 'live') return { status: 'wait', vs: side === 'from' ? x.to_name : x.from_name };
+    if (!x.from_res || !x.to_res || x.status !== 'live') return { status: 'wait', vs: side === 'from' ? x.to_name : x.from_name, held: res.held.credits, pct: d.opts.pct };
     const c = S.duelCmp(x.from_res, x.to_res), winner = c > 0 ? x.from_id : c < 0 ? x.to_id : null;
     if (!(await io.patchDuel(x.id, { status: 'done', winner, done_at: now.toISOString() }, 'live'))) return { status: 'wait', vs: side === 'from' ? x.to_name : x.from_name };
     const r = await S.duelSettle(uid, save, x, winner, io, edit);
@@ -293,8 +309,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const op = String(body.op || 'list'), expired = d => now - new Date(d.created_at) > HX.DUEL.hours * 3600e3;
       if (op === 'list') {
         const rows = await io.duelsFor(uid);
-        for (const d of rows) if (['open', 'live'].includes(d.status) && expired(d)) { d.status = 'expired'; await io.patchDuel(d.id, { status: 'expired' }, null); }
-        return { duels: rows.map(d => S.duelView(d, uid, now)) };
+        let changed = false;
+        for (const d of rows) if (['open', 'live'].includes(d.status) && expired(d)) { d.status = 'expired'; await io.patchDuel(d.id, { status: 'expired' }, null); await S.duelRefund(uid, save, d, io, edit); changed = true; }
+        const out = { duels: rows.map(d => S.duelView(d, uid, now)) };
+        return changed ? commit(out) : out;
       }
       const prof = await io.getProfile(uid);
       if (op === 'new') {
@@ -323,8 +341,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       if (op === 'cancel') {
         if (d.status !== 'open') return fail('duel');
-        if (d.from_id === uid) { await io.patchDuel(d.id, { status: 'cancelled' }, 'open'); return { ok: true }; }
-        if (d.to_id === uid) { await io.patchDuel(d.id, { status: 'declined' }, 'open'); return { ok: true }; }
+        if (d.from_id === uid) { if (!(await io.patchDuel(d.id, { status: 'cancelled' }, 'open'))) return fail('duel'); await S.duelRefund(uid, save, d, io, edit); return commit({ ok: true }); }
+        if (d.to_id === uid) { if (!(await io.patchDuel(d.id, { status: 'declined' }, 'open'))) return fail('duel'); await S.duelRefund(uid, save, d, io, edit); return commit({ ok: true }); }
         return fail('duel');
       }
       if (op === 'end') {

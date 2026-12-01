@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     const rot = document.createElement('div');
     rot.id = 'rotate';
@@ -23,6 +23,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
     $('report').onclick = () => { HX.Sound.play('ui'); U.reportSheet(); };
+    $('apOpen').onclick = () => { HX.Sound.play('ui'); U.appPromo(); };
+    $('apX').onclick = () => { const s = S(); s.seen.apromo = true; M().save(s); HX.Sound.play('ui'); U.wallet(); };
     $('expT').onclick = () => { const s = S(); s.opt.exp = !s.opt.exp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.exp ? 'exp.on' : 'exp.off')); U.show(!s.opt.exp && U.tab === 'community' ? 'sectors' : U.tab); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
@@ -31,6 +33,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
     $('report').classList.toggle('pin', U.rvShow());
     $('expT').classList.toggle('on', !!S().opt.exp); $('expT').title = t('exp.title');
+    const ap = $('apill'), desk = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    ap.classList.toggle('hidden', !(desk && HX.ready && !S().seen.apromo));
+    ap.querySelector('.ao span').textContent = t('ap.pill'); ap.querySelector('.ao small').textContent = t('ap.new');
     $('wCredits').textContent = short ? +(cr / u[0]).toPrecision(3) + u[1] : HX.fmt(cr);
     $('nav').querySelectorAll('[data-t]').forEach(s => s.textContent = t(s.dataset.t));
     $('pageTitle').textContent = t('tab.' + U.tab);
@@ -729,6 +734,38 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="mhero">${Art().chestImg(rar, 72)}<div><small>${t('oddsd', { s: sec })}</small></div></div><div class="odl">${rows}</div>`;
     $('shClose').onclick = U.closeSheet;
     U.openSheet();
+  };
+  U.appPromo = function () {
+    const old = document.getElementById('apmod');
+    if (old) old.remove();
+    const d = document.createElement('div');
+    d.id = 'apmod';
+    d.className = 'apmod';
+    d.innerHTML = `<div class="apcard"><div class="aphero"><span class="aptag"></span><button class="apcx" id="apcX">${I().close}</button>
+      <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i>
+      <div class="apphone"><div class="apscr"><i class="apcam"></i><img src="assets/icon.svg" alt=""><b>HEXLINE</b></div></div></div>
+      <div class="apbody"><h2></h2><p class="apsub"></p>
+      <div class="apfeat">${[['landscape', 'f1'], ['sync', 'f2'], ['download', 'f3']].map(([ic, k]) => `<div><i>${I()[ic]}</i><span><b data-k="ap.${k}"></b><small data-k="ap.${k}d"></small></span></div>`).join('')}</div>
+      <div class="aplink"><span>hexline.novafox.fr</span><button id="apCopy"></button></div><small class="aphint"></small>
+      <button class="apgo" id="apGo"></button></div></div>`;
+    d.querySelector('.aptag').textContent = t('ap.new');
+    d.querySelector('h2').textContent = t('ap.title');
+    d.querySelector('.apsub').textContent = t('ap.sub');
+    d.querySelectorAll('[data-k]').forEach(el => { el.textContent = t(el.dataset.k); });
+    d.querySelector('#apCopy').textContent = t('ap.copy');
+    d.querySelector('.aphint').textContent = t('ap.hint');
+    d.querySelector('#apGo').textContent = t('ap.go');
+    document.body.appendChild(d);
+    const close = () => { d.classList.add('out'); setTimeout(() => d.remove(), 200); };
+    d.onclick = e => { if (e.target === d) close(); };
+    $('apcX').onclick = close;
+    $('apGo').onclick = () => { HX.Sound.play('ui'); close(); };
+    $('apCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText('https://hexline.novafox.fr'); } catch (e) { }
+      $('apCopy').textContent = t('ap.copied');
+      HX.Sound.play('ui');
+      setTimeout(() => { if ($('apCopy')) $('apCopy').textContent = t('ap.copy'); }, 1600);
+    };
   };
   U.rvShow = () => M().reviewOk(S()) && !S().seen.rvHide;
   U.reportSheet = function () {

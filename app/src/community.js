@@ -228,7 +228,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   C.resultHtml = function (d) {
     if (!d) return '';
-    if (d.status !== 'done') return `<div class="dbox wait">${I().duel}<span><b>${t('du.saved')}</b><small>${esc(t('du.waitfor', { n: d.vs || t('du.anyone') }))}</small></span></div>`;
+    if (d.status !== 'done') return `<div class="dbox wait">${I().duel}<span><b>${t('du.saved')}</b><small>${esc(t('du.waitfor', { n: d.vs || t('du.anyone') }))}</small>${d.held !== undefined ? `<small>${t('du.held', { c: HX.fmt(d.held), p: d.pct })}</small>` : ''}</span></div>`;
     return `<div class="dbox ${d.result}">${I().duel}<span><b>${t('du.r.' + d.result)}  ·  ${esc(d.vs || '')}</b><small>${d.result === 'draw' ? t('du.drawd') : t(d.result === 'win' ? 'du.won' : 'du.lost', { c: HX.fmt(d.credits || 0), p: d.pct })}</small></span></div>`;
   };
   C.msgText = function (m) {

@@ -1300,3 +1300,53 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .sp-gate { gap: 8px; }
   .sp-gate p { font-size: 14px; }
 }
+
+.apill { display: inline-flex; align-items: center; height: 40px; flex: none; border-radius: 999px; padding: 3px; background: linear-gradient(135deg, #35e0ff, #a78bff 60%, #ff4fd8); box-shadow: 0 0 18px #35e0ff55, 0 0 30px #a78bff33; color: #0a0f1d; animation: apin .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.apill .ao { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 6px 0 10px; font-weight: 700; font-size: 14px; white-space: nowrap; color: #0a0f1d; }
+.apill .aph { display: grid; place-items: center; }
+.apill .aph .si { width: 20px; height: 20px; transform: rotate(-90deg); animation: apwob 3.2s ease-in-out infinite; }
+.apill .ao small { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; background: rgba(255,255,255,.55); border-radius: 999px; padding: 2px 7px; }
+.apill .ax { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(10,15,29,.22); margin-right: 3px; color: #0a0f1d; }
+.apill .ax .si { width: 12px; height: 12px; }
+.apill .ao:hover { filter: brightness(1.08); }
+.apill .ax:hover { background: rgba(10,15,29,.36); }
+@keyframes apin { from { opacity: 0; transform: translateX(14px) scale(.94); } }
+@keyframes apwob { 0%, 72%, 100% { transform: rotate(-90deg); } 80% { transform: rotate(-78deg); } 88% { transform: rotate(-102deg); } 94% { transform: rotate(-86deg); } }
+@media (max-width: 860px) { .apill { display: none; } }
+.apmod { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 16px; background: rgba(3,5,12,.72); backdrop-filter: blur(5px); animation: fadein .2s ease-out; }
+.apmod.out { opacity: 0; transition: opacity .2s; }
+.apcard { position: relative; width: min(460px, 100%); max-height: 100%; overflow-y: auto; border-radius: 22px; background: #0c1328; border: 1px solid #35e0ff55; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px #35e0ff22; animation: appop .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes appop { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+.aphero { position: relative; height: 180px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 120%, #a78bff55, transparent 60%), radial-gradient(circle at 20% 0%, #35e0ff44, transparent 55%), radial-gradient(circle at 85% 10%, #ff4fd833, transparent 50%), linear-gradient(180deg, #121f45, #0c1328); }
+.aphero::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(#35e0ff12 1px, transparent 1px), linear-gradient(90deg, #35e0ff12 1px, transparent 1px); background-size: 26px 26px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 90%); mask-image: linear-gradient(180deg, #000, transparent 90%); }
+.apphone { position: relative; width: 220px; height: 112px; border-radius: 22px; padding: 8px; background: linear-gradient(145deg, #2a3768, #121a36); box-shadow: 0 0 0 2px #35e0ff66, 0 18px 40px rgba(0,0,0,.55), 0 0 40px #35e0ff44; transform: rotate(-6deg); animation: apfloat 3.6s ease-in-out infinite; }
+@keyframes apfloat { 50% { transform: rotate(-4deg) translateY(-6px); } }
+.apscr { width: 100%; height: 100%; border-radius: 15px; background: radial-gradient(circle at 50% 40%, #16285a, #070b16 75%); display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; overflow: hidden; }
+.apscr img { width: 46px; height: 46px; filter: drop-shadow(0 0 10px #35e0ff88); }
+.apscr b { font-size: 15px; letter-spacing: 3px; color: var(--cyan); text-shadow: 0 0 12px #35e0ff99; }
+.apcam { position: absolute; left: 12px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #070b16; box-shadow: 0 0 0 2px #2a3768; }
+.aphero .spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #35e0ff, 0 0 20px #35e0ff; animation: aptw 2.4s ease-in-out infinite; }
+.aphero .s1 { left: 18%; top: 30%; } .aphero .s2 { left: 80%; top: 22%; width: 4px; height: 4px; animation-delay: .6s; } .aphero .s3 { left: 72%; top: 78%; width: 5px; height: 5px; animation-delay: 1.2s; } .aphero .s4 { left: 26%; top: 76%; width: 3px; height: 3px; animation-delay: 1.8s; }
+@keyframes aptw { 50% { opacity: .25; transform: scale(.6); } }
+.aptag { position: absolute; top: 14px; left: 16px; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: #0a0f1d; background: linear-gradient(90deg, #35e0ff, #a78bff); padding: 3px 9px; border-radius: 999px; z-index: 1; }
+.apcx { position: absolute; top: 12px; right: 12px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(10,15,29,.55); color: var(--mute); }
+.apcx .si { width: 14px; height: 14px; }
+.apcx:hover { color: var(--ink); }
+.apbody { padding: 18px 22px 20px; }
+.apbody h2 { margin: 0 0 4px; font-size: 24px; }
+.apsub { margin: 0 0 14px; color: var(--mute); font-size: 14px; line-height: 1.5; }
+.apfeat { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.apfeat > div { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; background: #121a33; border: 1px solid #1c2848; text-align: left; }
+.apfeat i { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #35e0ff18; color: var(--cyan); }
+.apfeat i .si { width: 18px; height: 18px; }
+.apfeat span { display: flex; flex-direction: column; min-width: 0; }
+.apfeat b { font-size: 14px; }
+.apfeat small { color: var(--mute); font-size: 12.5px; }
+.aplink { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 12px; background: #35e0ff10; border: 1px dashed #35e0ff66; margin-bottom: 8px; }
+.aplink span { flex: 1; min-width: 0; font-weight: 800; color: var(--cyan); font-size: 15px; letter-spacing: .02em; overflow-wrap: anywhere; }
+.aplink button { flex: none; height: 34px; padding: 0 12px; border-radius: 9px; background: #35e0ff22; color: var(--ink); font-weight: 700; font-size: 13px; }
+.aplink button:hover { background: #35e0ff33; }
+.aphint { display: block; text-align: center; color: #6f7ba3; font-size: 12.5px; margin-bottom: 14px; }
+.apgo { width: 100%; height: 46px; border-radius: 12px; font-weight: 800; font-size: 16px; color: #0a0f1d; background: linear-gradient(90deg, #35e0ff, #a78bff); box-shadow: 0 8px 24px #35e0ff44; }
+.apgo:hover { filter: brightness(1.06); }
+.nomotion .apill, .nomotion .apill .aph .si, .nomotion .apphone, .nomotion .aphero .spark, .nomotion .apcard { animation: none; }
