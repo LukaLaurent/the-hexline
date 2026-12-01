@@ -16,7 +16,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const idx = HX.LEVELS.findIndex(L => L.id === ev.level);
       if (ev.kind === 'level' && !M().unlocked(save, idx)) return fail('locked');
       const full = ev.mode === 'f';
-      return { run: { kind: 'ranked', board: ev.id, level: ev.level, seed: ev.seed, opts: { ver: HX.VERSION, auto: !!body.auto, B: M().buffs(save), tileInv: full ? S.tileInv(save) : [], fixed: full ? (save.fixedTiles || {})[ev.level] || [] : [] } } };
+      return { run: { kind: 'ranked', board: ev.id, level: ev.level, seed: ev.seed, opts: { ver: HX.VERSION, auto: !!body.auto, B: M().buffs(save), tileInv: [], tileCap: 0, fixed: full ? (save.fixedTiles || {})[ev.level] || [] : [] } } };
     }
     const idx = HX.LEVELS.findIndex(L => L.id === body.level);
     if (idx < 0 || !M().unlocked(save, idx)) return fail('locked');
@@ -29,13 +29,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       mods.threat = Math.max(0, Math.min(cap, Math.floor(+body.mods.threat || 0)));
     }
     const seed = 1 + Math.floor(Math.random() * 2147483000);
-    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), fixed: (save.fixedTiles || {})[L.id] || [] } } };
+    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
   };
-  S.tileInv = save => (save.tiles || []).filter(x => x.ch > 0).map(x => ({ id: x.id, k: x.k, r: x.r }));
+  S.tileInv = save => (save.tiles || []).map(x => ({ id: x.id, k: x.k, r: x.r }));
   S.createGame = function (run) {
-    if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B, { tileInv: run.opts.tileInv, fixed: run.opts.fixed });
+    if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B, { tileInv: [], fixed: run.opts.fixed });
     const idx = HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
-    return E().create(idx, { buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed });
+    return E().create(idx, { buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap });
   };
   S.stepRun = function (save, run, body) {
     if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
@@ -65,7 +65,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (!save.evDone[sp.base]) { save.evDone[sp.base] = true; key = HX.EV_KEYS[ev.kind]; for (const [k, q] of key) save.keys[k] += q; }
       }
       if (ev.mode === 'h') save.stats.hell = Math.max(save.stats.hell || 0, res.wave);
-      for (const id of G.tileUsed || []) { const tl = (save.tiles || []).find(x => x.id === id); if (tl && --tl.ch <= 0) save.tiles.splice(save.tiles.indexOf(tl), 1); }
       const got = P().check(save);
       run.result = { ranked: res, key, ach: got };
       return { done: true, ranked: res, key, ach: got, ev };
@@ -101,7 +100,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     else if (action === 'daily') M().daily(save);
     else if (action === 'slot') { if (!M().buySlot(save, String(b.level))) return fail('slot'); }
-    else if (action === 'enchant') { if (!M().enchant(save, b.id | 0, String(b.level), b.c | 0, b.r | 0)) return fail('enchant'); }
+    else if (action === 'enchant') { if (!M().enchant(save, String(b.level), b.c | 0, b.r | 0)) return fail('enchant'); }
+    else if (action === 'tilesell') { if (!M().sellTiles(save, String(b.k), b.r | 0, b.n | 0)) return fail('tilesell'); }
+    else if (action === 'tilemerge') { if (!M().mergeTiles(save, String(b.k), b.r | 0)) return fail('tilemerge'); }
     else return fail('action');
     out.ach = P().check(save);
     return out;
@@ -111,7 +112,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (body.version !== HX.VERSION) return fail('version', 409);
     let row = await io.loadSave(uid);
     if (!row) { row = { data: S.fresh(), rev: null }; if (!(await io.saveSave(uid, row.data, null))) return fail('busy', 409); row = await io.loadSave(uid); }
-    const save = row.data;
+    const save = M().fix(row.data);
     M().daily(save);
     const commit = async extra => { if (!(await io.saveSave(uid, save, row.rev))) return fail('busy', 409); return Object.assign({ save }, extra); };
     if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null }); }
@@ -128,7 +129,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (st.error) return st;
       const id = await io.putRun(uid, Object.assign({ step: 0, state: null, done: false }, st.run));
       const o = st.run.opts;
-      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [] } });
+      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0 } });
     }
     if (action === 'step') {
       const run = await io.getRun(uid, body.id);

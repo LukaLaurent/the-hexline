@@ -171,8 +171,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     c.beginPath(); c.moveTo(0, -14); c.lineTo(-1, 3); c.lineTo(2, 13); fs(c, null, col, 1.2);
   };
   A.key = function (c, rar) {
-    const col = HX.KEYS[rar].color;
-    if (rar) A.glow(c, 0, 0, 30, col, rar >= 2 ? .6 : .35);
+    const col = rar === 3 ? (() => { const g = c.createLinearGradient(-14, -14, 14, 14); ['#ff4fd8', '#35e0ff', '#ffd23f'].forEach((x, i) => g.addColorStop(i / 2, x)); return g; })() : HX.KEYS[rar].color;
+    if (rar === 3) A.glow(c, 0, 0, 30, '#b46bff', .6);
+    if (rar && rar < 3) A.glow(c, 0, 0, 30, col, rar >= 2 ? .6 : .35);
     rr(c, -20, -20, 40, 40, 10); fs(c, DARK, col, rar ? 2.5 : 1.5);
     c.save(); c.rotate(-Math.PI / 4);
     circle(c, 0, -8, 6.5); fs(c, null, col, 3.4);
@@ -181,6 +182,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     c.restore();
   };
   A.chest = function (c, rar, open = 0) {
+    if (rar === 3) return A.prism(c, open);
     const col = HX.KEYS[rar].color;
     A.glow(c, 0, 4, 38, col, .25 + rar * .15 + open * .4);
     rr(c, -26, -2, 52, 28, 5); fs(c, '#141c36', col, 3);
@@ -189,12 +191,20 @@ var HX = globalThis.HX || (globalThis.HX = {});
     c.beginPath(); c.moveTo(-26, -2); c.lineTo(-26, -12); c.quadraticCurveTo(0, -26, 26, -12); c.lineTo(26, -2); c.closePath(); fs(c, '#1b2546', col, 3);
     c.restore();
     rr(c, -6, -6, 12, 14, 3); fs(c, col); circle(c, 0, 0, 2.2); fs(c, DARK);
-    if (rar === 3) {
-      rr(c, -26, -2, 52, 28, 5); const g = c.createLinearGradient(-26, 0, 26, 0); ['#ff4fd8', '#8f6bff', '#35e0ff', '#3dff9a', '#ffd23f'].forEach((x, i) => g.addColorStop(i / 4, x)); c.lineWidth = 3; c.strokeStyle = g; c.stroke();
-      for (const [x, y, s] of [[-24, -24, 6], [24, -22, 5], [0, -34, 7], [-30, 6, 4], [30, 8, 4]]) { c.save(); c.translate(x, y); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? s * .3 : s; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); fs(c, '#ffe6fb'); c.restore(); }
-      c.save(); c.translate(0, 13); poly(c, 6, 5, Math.PI / 6); fs(c, '#35e0ff', '#ffe6fb', 1.2); c.restore();
-    }
     if (rar === 2) for (const [x, y] of [[-20, -22], [22, -20], [0, -30]]) { c.save(); c.translate(x, y); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 1.8 : 5; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); fs(c, '#fff6c0'); c.restore(); }
+  };
+  A.prism = function (c, open) {
+    const g = c.createLinearGradient(-28, -28, 28, 28);
+    ['#ff4fd8', '#9a6bff', '#35e0ff', '#3dff9a', '#ffd23f'].forEach((x, i) => g.addColorStop(i / 4, x));
+    A.glow(c, 0, 2, 44, '#b46bff', .45 + open * .4);
+    rr(c, -27, -2, 54, 29, 6); c.fillStyle = '#150f2c'; c.fill(); c.lineWidth = 3.2; c.strokeStyle = g; c.stroke();
+    c.save(); c.globalAlpha = .35; rr(c, -27, 9, 54, 5, 2); c.fillStyle = g; c.fill(); c.restore();
+    c.save(); c.translate(0, -2); c.rotate(-open * .5); c.translate(0, 2);
+    c.beginPath(); c.moveTo(-27, -2); c.lineTo(-27, -12); c.quadraticCurveTo(0, -28, 27, -12); c.lineTo(27, -2); c.closePath(); c.fillStyle = '#211744'; c.fill(); c.lineWidth = 3.2; c.strokeStyle = g; c.stroke();
+    c.restore();
+    c.save(); c.translate(0, 3); c.beginPath(); c.moveTo(0, -10); c.lineTo(8, -2); c.lineTo(0, 10); c.lineTo(-8, -2); c.closePath(); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.stroke();
+    c.beginPath(); c.moveTo(-8, -2); c.lineTo(8, -2); c.moveTo(0, -10); c.lineTo(0, 10); c.globalAlpha = .5; c.stroke(); c.restore();
+    for (const [x, y, z] of [[-21, -24, 4.5], [22, -23, 3.5]]) { c.save(); c.translate(x, y); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? z * .3 : z; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); c.fillStyle = '#fff'; c.fill(); c.restore(); }
   };
   A.gem = function (c, kind) {
     const col = kind === 'credits' ? '#5ef0c8' : '#ffd23f';

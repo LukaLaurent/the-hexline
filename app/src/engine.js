@@ -56,13 +56,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       coins: hell ? HX.RANKED.coins : HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
       timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
       loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {}, tiles: [] },
-      tiles: {}, tileInv: (opt.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })), tileUsed: [],
+      tiles: {}, tileInv: (opt.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })), tileUsed: [], tileCap: opt.tileCap | 0,
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
       abil: { barrage: 0, halt: 0, harvest: 0 }, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
-    for (const f of opt.fixed || []) if (HX.TILES[f.k]) G.tiles[`${f.c},${f.r}`] = { k: f.k, r: f.r2 !== undefined ? f.r2 : f.rar, fixed: true };
+    for (const f of opt.fixed || []) if (HX.TILES[f.k]) G.tiles[`${f.c},${f.r}`] = { k: f.k, r: f.rar, fixed: true, ch: f.ch };
     G.rnd = rng(G);
     return G;
   };
@@ -360,7 +360,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (type === 'n') { E.callNext(G); return true; }
     if (type === 'T') {
       const i = G.tileInv.findIndex(x => x.id === p1), c = p2 | 0, r = p3 | 0, key = `${c},${r}`;
-      if (i < 0 || G.tileUsed.length >= HX.TILE_RUN_MAX || c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || G.L.road.has(key) || G.tiles[key]) return false;
+      if (i < 0 || Object.keys(G.tiles).length >= G.tileCap || c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false;
       const tl = G.tileInv.splice(i, 1)[0];
       G.tiles[key] = { k: tl.k, r: tl.r, id: tl.id };
       G.tileUsed.push(tl.id);
