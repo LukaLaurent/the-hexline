@@ -1,6 +1,7 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121l';
+HX.VERSION = '1.26121m';
+HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
 HX.BETA = true;
@@ -202,13 +203,13 @@ HX.MODS = {
 };
 HX.LIMIT_TOWERS = 8;
 HX.TILES = {
-  dmg: { color: '#ff4fa3', val: [.1, .2, .35, .6] },
-  range: { color: '#35e0ff', val: [.08, .15, .25, .4] },
-  rate: { color: '#ffd23f', val: [.08, .15, .25, .4] },
-  crit: { color: '#ff9a3c', val: [.03, .06, .1, .15] },
-  gold: { color: '#f5c542', val: [.25, .5, 1, 2] },
-  mine: { color: '#e9e4ff', val: [.25, .5, 1, 2] },
-  xp: { color: '#3dff9a', val: [.25, .5, 1, 2] }
+  dmg: { color: '#ff4fa3', val: [.5, 1, 1.8, 3] },
+  range: { color: '#35e0ff', val: [.2, .35, .5, .75] },
+  rate: { color: '#ffd23f', val: [.35, .7, 1.2, 2] },
+  crit: { color: '#ff9a3c', val: [.1, .2, .35, .5] },
+  gold: { color: '#f5c542', val: [.5, 1, 1.8, 3] },
+  mine: { color: '#e9e4ff', val: [.5, 1, 1.8, 3] },
+  xp: { color: '#3dff9a', val: [.5, 1, 1.8, 3] }
 };
 HX.TILE_KINDS = Object.keys(HX.TILES);
 HX.TILE_RAR = [{ key: 'c', color: '#b9c3dc', runs: 1, w: .8, sell: 300 }, { key: 'r', color: '#4da3ff', runs: 3, w: .17, sell: 2000 }, { key: 'e', color: '#b46bff', runs: 10, w: .028, sell: 12000 }, { key: 'l', color: '#ffd23f', runs: 25, w: .002, sell: 80000 }];
@@ -238,6 +239,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121m', items: ['news.126121ao', 'news.126121ap', 'news.126121aq', 'news.126121ar'] },
   { v: '1.26121l', items: ['news.126121an'] },
   { v: '1.26121k', items: ['news.126121ak', 'news.126121al', 'news.126121am'] },
   { v: '1.26121j', items: ['news.126121aj'] },

@@ -77,6 +77,9 @@ async function play(start) {
   const daily = HX.Ranked.current().daily + ':h';
   const h = await play({ board: daily });
   ok('hellmode daily scored and ranked', h.res.done && h.res.ranked && h.res.rank === 1, `wave ${h.res.ranked && h.res.ranked.wave} key ${h.res.key}`);
+  ok('first event run gives x3 credits', h.res.bonus > 0, 'bonus ' + h.res.bonus);
+  const f2 = await play({ board: HX.Ranked.current().daily + ':h' });
+  ok('second event run gives no bonus', !f2.res.bonus);
   ok('daily event gives a golden key', io.db.saves[uid].data.keys[2] === k0[2] + 1, JSON.stringify(io.db.saves[uid].data.keys));
   const f = await play({ board: HX.Ranked.current().daily + ':f' });
   ok('full daily scored', f.res.done && f.res.ranked, `wave ${f.res.ranked && f.res.ranked.wave}`);

@@ -986,3 +986,18 @@ details.oldnews > .news { margin: 0 8px 8px; }
 .rph .btn .si { width: 16px; height: 16px; }
 .rpc.review { border-left-color: var(--gold); }
 .rpc.review .rpk { color: var(--gold); }
+
+.rvbox .x { margin-left: auto; align-self: flex-start; }
+.evx { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 3px 8px; border-radius: 8px; background: #3dff9a1f; color: var(--green); font-weight: 800; font-size: 12px; white-space: nowrap; }
+.evx .si { width: 13px; height: 13px; }
+.evl .evx + .evrw { margin-left: 8px; }
+.evfirst { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; color: var(--green); font-weight: 700; }
+.evfirst .si { width: 14px; height: 14px; }
+.mrock { filter: drop-shadow(0 0 18px #ff4fd855); }
+.mtail { animation: mtail 3s ease-in-out infinite; }
+@keyframes mtail { 50% { opacity: .65; } }
+.nomotion .mtail { animation: none; }
+.xev .xhx { fill: #1a1338; }
+.xevt { font-size: 17px; fill: #ffe7c2; }
+.mhero .evm { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.mhero .evm span { flex: none; width: auto; display: inline-block; }

@@ -495,7 +495,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     HX.Sound.play(res.wave >= G.maxW ? 'win' : 'lose');
     ov.innerHTML = `<div class="card result ranked"><small class="rlvl">${t('ev.' + ev.kind)}  ·  ${t('mode.' + ev.mode)}  ·  ${ev.level}  ${t('lv.' + ev.level)}</small><h2>${t('rk.over')}</h2>
       <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.rank')}</small><b>#${out.rank}</b></div></div>
-      <div class="rkstat ok">${I().check} ${t('rk.ok', { s: HX.fmt(res.score) })}${out.best === res.score ? '  ·  ' + t('rk.best') : ''}${Array.isArray(out.key) ? out.key.map(([k, q]) => '  ·  ' + t('key.' + k) + ' +' + q).join('') : ''}</div>
+      <div class="rkstat ok">${I().check} ${t('rk.ok', { s: HX.fmt(res.score) })}${out.best === res.score ? '  ·  ' + t('rk.best') : ''}${Array.isArray(out.key) ? out.key.map(([k, q]) => '  ·  ' + t('key.' + k) + ' +' + q).join('') : ''}</div>${out.bonus ? `<div class="credits">${I().credit}<b>+${HX.fmt(out.bonus)}</b><small>${t('ev.firstx', { n: HX.EV_FIRST })}</small></div>` : ''}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     $('rCont').onclick = () => { P.exit(); HX.UI.show('events'); };

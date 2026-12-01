@@ -25,7 +25,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   U.wallet = function () {
     const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
-    $('report').classList.toggle('pin', M().reviewOk(S()));
+    $('report').classList.toggle('pin', U.rvShow());
     $('expT').classList.toggle('on', !!S().opt.exp); $('expT').title = t('exp.title');
     $('wCredits').textContent = short ? +(cr / u[0]).toPrecision(3) + u[1] : HX.fmt(cr);
     $('nav').querySelectorAll('[data-t]').forEach(s => s.textContent = t(s.dataset.t));
@@ -162,6 +162,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (bo) g += `<circle cx="${x}" cy="${y}" r="${r + 12}" class="boostring"/>`;
       g += '</g>';
     }
+    {
+      const cur = HX.Ranked.current(), MX = CEN.reduce((a, c) => a + c[0], 0) / CEN.length, MY = CEN.reduce((a, c) => a + c[1], 0) / CEN.length;
+      const rock = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = 158 + Math.sin(i * 2.7) * 16 + Math.cos(i * 1.3) * 10; rock.push((MX + Math.cos(a) * r).toFixed(0) + ',' + (MY + Math.sin(a) * r * .82).toFixed(0)); }
+      g = g.replace('<path ', `<defs><linearGradient id="mtail" x1="1" y1=".5" x2="0" y2=".5"><stop offset="0" stop-color="#ffb84d" stop-opacity=".55"/><stop offset=".5" stop-color="#ff4fd8" stop-opacity=".22"/><stop offset="1" stop-color="#7a5cff" stop-opacity="0"/></linearGradient><radialGradient id="mrock" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#5b4a8a"/><stop offset=".55" stop-color="#2a2150"/><stop offset="1" stop-color="#130f2a"/></radialGradient><radialGradient id="mglow"><stop offset="0" stop-color="#ffb84d" stop-opacity=".35"/><stop offset="1" stop-color="#ff4fd8" stop-opacity="0"/></radialGradient></defs>
+        <path d="M${MX + 40},${MY + 110} Q${MX - 260},${MY + 60} ${MX - 470},${MY - 20} Q${MX - 270},${MY - 60} ${MX + 30},${MY - 120} Z" fill="url(#mtail)" class="mtail"/>
+        <circle cx="${MX}" cy="${MY}" r="250" fill="url(#mglow)"/>
+        <polygon points="${rock.join(' ')}" fill="url(#mrock)" stroke="#ffb84d" stroke-width="3" class="mrock"/>
+        ${[[-118, -36, 14], [112, 50, 12], [20, -96, 10], [-30, 92, 9]].map(([x, y, r]) => `<circle cx="${MX + x}" cy="${MY + y}" r="${r}" fill="#0f0b22" opacity=".55"/>`).join('')}
+        <text x="${MX}" y="${MY - 160}" class="xsl" style="--c:#ffb84d">${t('tab.events')}</text>
+        ${[['daily', cur.daily, -74, '#35e0ff'], ['weekly', cur.weekly, 74, '#a78bff']].map(([kind, base, dx, col]) => { const ev = HX.Ranked.board(base + ':h'), x = MX + dx, y = MY - 10; return `<g class="xlv xev open" data-ev="${base}" style="--c:${col}"><polygon points="${hexPts(x, y, 38)}" class="xhx"/><image href="${Art().url('e-' + HX.LEVELS.find(L => L.id === ev.level).main, 44, c => Art().enemy(c, HX.LEVELS.find(L => L.id === ev.level).main), 2)}" x="${x - 21}" y="${y - 21}" width="42" height="42"/><text x="${x}" y="${y + 66}" class="xid xevt">${t('ev.' + kind)}</text>${!(s.evDone || {})[base] ? `<circle cx="${x + 30}" cy="${y - 30}" r="9" fill="#ffd23f"/>` : ''}</g>`; }).join('')}
+        <path `);
+    }
     sc.innerHTML = `<div class="xmap" id="xmap"><div class="xplane" id="xplane"><svg width="${WW}" height="${HH}" viewBox="${X0} ${Y0} ${WW} ${HH}">${g}</svg></div><div class="xhint">${I().flask} ${t('exp.map')}</div></div>`;
     const box = $('xmap'), plane = $('xplane'), view = U.xview || (U.xview = { x: 0, y: 0, z: 0 });
     const zmin = () => Math.max(.3, Math.min(box.clientWidth / WW, box.clientHeight / HH) * .95), zmax = 1.4;
@@ -182,6 +194,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
     box.onpointerup = box.onpointercancel = e => { pts.delete(e.pointerId); };
     box.onwheel = e => { e.preventDefault(); const r = box.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); };
     box.querySelectorAll('.lvn').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); const i = +gn.dataset.i; if (!M().unlocked(S(), i)) { U.flash(t('locked')); return; } U.levelSheet(i); });
+    box.querySelectorAll('.xev').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); U.eventSheet(gn.dataset.ev); });
+  };
+  U.eventSheet = function (base) {
+    const s = S(), R = HX.Ranked, ev = R.board(base + ':h'), L = HX.LEVELS.find(x => x.id === ev.level), first = !(s.evDone || {})[base];
+    $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('ev.' + ev.kind)}</small><h2>${ev.level}  ${t('lv.' + ev.level)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+      <div class="mhero">${Art().enemyImg(L.main, 64)}<div><div class="evm">${Object.keys(ev.mods).map(k => `<span>${t('mod.' + k)}</span>`).join('')}</div>${first ? `<small class="evfirst">${I().credit} ${t('ev.firstx', { n: HX.EV_FIRST })}  ·  ${HX.EV_KEYS[ev.kind].map(([k, q]) => (q > 1 ? q + ' x ' : '') + t('key.' + k)).join(', ')}</small>` : ''}</div></div>
+      <div class="evc">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${m}">${I().play}</button></div>`).join('')}</div>`;
+    $('shClose').onclick = U.closeSheet;
+    $('sheet').querySelectorAll('[data-play]').forEach(b => b.onclick = () => { U.closeSheet(); HX.Play.start(HX.LEVELS.indexOf(L), { ranked: R.board(base + ':' + b.dataset.play) }); });
+    $('sheet').querySelectorAll('[data-board]').forEach(b => b.onclick = () => U.boardSheet(base, b.dataset.board));
+    $('sheet').querySelectorAll('[data-me]').forEach(el => HX.Online.mine(el.dataset.me).then(m => { el.textContent = m ? t('ev.mine', { w: m.wave, r: m.rank }) : t('ev.none'); }).catch(() => { }));
+    U.openSheet();
   };
 
   U.levelSheet = function (i) {
@@ -603,7 +627,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const evCard = base => {
       const ev = R.board(base + ':h'), L = HX.LEVELS.find(x => x.id === ev.level);
       return `<div class="evc ev-${ev.kind}"><div class="evh"><small>${t('ev.' + ev.kind)}</small><span class="evt">${I().wave} ${left(R.ends(ev.kind) - Date.now())}</span></div>
-        <div class="evl">${Art().enemyImg(L.main, 44)}<div><b>${ev.level}  ${t('lv.' + ev.level)}</b><div class="evm">${Object.keys(ev.mods).map(k => `<span>${t('mod.' + k)}</span>`).join('')}</div></div>${!(s.evDone || {})[base] ? `<span class="evrw">${HX.EV_KEYS[ev.kind].map(([k, q]) => `<span>${Art().keyImg(k, 26)}${q > 1 ? `<em>x${q}</em>` : ''}</span>`).join('')}</span>` : ''}</div>
+        <div class="evl">${Art().enemyImg(L.main, 44)}<div><b>${ev.level}  ${t('lv.' + ev.level)}</b><div class="evm">${Object.keys(ev.mods).map(k => `<span>${t('mod.' + k)}</span>`).join('')}</div></div>${!(s.evDone || {})[base] ? `<span class="evx">${I().credit} x${HX.EV_FIRST}</span><span class="evrw">${HX.EV_KEYS[ev.kind].map(([k, q]) => `<span>${Art().keyImg(k, 26)}${q > 1 ? `<em>x${q}</em>` : ''}</span>`).join('')}</span>` : ''}</div>
         ${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${base}" data-mode="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${base}:${m}">${I().play}</button></div>`).join('')}</div>`;
     };
     const lv = HX.LEVELS.filter((L, i) => !L.tutorial && M().unlocked(s, i));
@@ -688,6 +712,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('shClose').onclick = U.closeSheet;
     U.openSheet();
   };
+  U.rvShow = () => M().reviewOk(S()) && !S().seen.rvHide;
   U.reportSheet = function () {
     let kind = 'bug';
     const left = () => Math.max(0, 300000 - (Date.now() - (+localStorage.getItem('hexline.rp') || 0)));
@@ -695,7 +720,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const w = left();
       $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('rp.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
         <p class="muted">${t('rp.d')}</p>
-        ${M().reviewOk(S()) ? `<div class="rvbox">${I().chest}<span><b>${t('rv.title')}</b><small>${(rw => t('rv.d', { c: HX.fmt(rw.credits), k: t('key.' + rw.key), g: t('gem.' + rw.gem) }))(M().reviewReward(S()))}</small></span></div>` : ''}
+        ${U.rvShow() ? `<div class="rvbox">${I().chest}<span><b>${t('rv.title')}</b><small>${(rw => t('rv.d', { c: HX.fmt(rw.credits), k: t('key.' + rw.key), g: t('gem.' + rw.gem) }))(M().reviewReward(S()))}</small></span><button class="x" id="rvHide" title="${t('close')}">${I().close}</button></div>` : ''}
         <div class="seg rpkind">${['bug', 'idea', 'review'].map(k => `<button data-k="${k}" class="${kind === k ? 'on' : ''}">${t('rp.' + k)}</button>`).join('')}</div>
         <textarea class="rptext" id="rpText" maxlength="1000" placeholder="${t('rp.ph' + kind)}"></textarea>
         <small class="muted" id="rpN">0 / 1000</small>
@@ -706,6 +731,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('rpN').textContent = ta.value.length + ' / 1000';
       ta.oninput = () => { U.rpDraft = ta.value; $('rpN').textContent = ta.value.length + ' / 1000'; };
       $('sheet').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; draw(); });
+      if ($('rvHide')) $('rvHide').onclick = () => { const s = S(); s.seen.rvHide = true; M().save(s); U.wallet(); draw(); };
       $('rpSend').onclick = async () => {
         const text = ta.value.trim();
         if (text.length < 5) { U.flash(t('rp.short')); return; }

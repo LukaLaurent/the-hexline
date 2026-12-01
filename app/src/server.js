@@ -16,7 +16,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const idx = HX.LEVELS.findIndex(L => L.id === ev.level);
       if (ev.kind === 'level' && !M().unlocked(save, idx)) return fail('locked');
       const full = ev.mode === 'f';
-      return { run: { kind: 'ranked', board: ev.id, level: ev.level, seed: ev.seed, opts: { ver: HX.VERSION, auto: !!body.auto, B: M().buffs(save), tileInv: [], tileCap: 0, fixed: full ? (save.fixedTiles || {})[ev.level] || [] : [] } } };
+      return { run: { kind: 'ranked', board: ev.id, level: ev.level, seed: ev.seed, opts: { ver: HX.VERSION, auto: !!body.auto, B: M().buffs(save), tileInv: [], tileCap: 0, fixed: [] } } };
     }
     const idx = HX.LEVELS.findIndex(L => L.id === body.level);
     if (idx < 0 || !M().unlocked(save, idx)) return fail('locked');
@@ -58,16 +58,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     run.state = null;
     if (run.kind === 'ranked') {
       const res = R().result(G), ev = R().board(run.board), sp = R().split(run.board);
-      let key = null;
+      let key = null, bonus = 0;
       if (ev.kind !== 'level') {
         save.stats.events = save.stats.events || {};
         if (ev.kind === 'daily') save.stats.events[ev.key] = true;
-        if (!save.evDone[sp.base]) { save.evDone[sp.base] = true; key = HX.EV_KEYS[ev.kind]; for (const [k, q] of key) save.keys[k] += q; }
+        if (!save.evDone[sp.base]) { save.evDone[sp.base] = true; key = HX.EV_KEYS[ev.kind]; for (const [k, q] of key) save.keys[k] += q; const Lv = HX.LEVELS.find(x => x.id === ev.level); bonus = Math.round(HX.EV_FIRST * (res.wave * 6 + (G.runCredits || 0)) * HX.SECTORS[Lv.sector].reward * M().creditMult(save, {})); save.credits += bonus; }
       }
       if (ev.mode === 'h') save.stats.hell = Math.max(save.stats.hell || 0, res.wave);
       const got = P().check(save);
-      run.result = { ranked: res, key, ach: got };
-      return { done: true, ranked: res, key, ach: got, ev };
+      run.result = { ranked: res, key, ach: got, bonus };
+      return { done: true, ranked: res, key, ach: got, ev, bonus };
     }
     const r = M().finish(save, G);
     save.lastRun = { credits: r.credits, loot: r.loot, used: {} };
