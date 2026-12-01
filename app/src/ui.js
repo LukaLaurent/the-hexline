@@ -401,10 +401,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.coreCard = function (k) {
     const s = S(), el = $('nodeCard'), L = s.coreLvl[k] || 0, c = HX.CORES.cost(L), have = s.cores[k] || 0, maxed = L >= HX.CORES.max;
     const can = !maxed && have >= c.cores && s.credits >= c.credits;
-    el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><small style="color:${HX.TOWERS[k].color}">${t('cores')}</small><h3>${t('core.' + k)}</h3>
+    el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><div class="nc-body"><small style="color:${HX.TOWERS[k].color}">${t('cores')}</small><h3>${t('core.' + k)}</h3>
       <div class="lvlrow">${Array.from({ length: HX.CORES.max }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}<small>${t('lvlof', { a: L, b: HX.CORES.max })}</small></div>
       <p>${t('cored.' + k)}</p>
-      ${maxed ? '' : `<h4>${t('cost')}</h4><div class="costs"><div class="cl ${have >= c.cores ? '' : 'bad'}">${Art().coreImg(k, 30)}<span></span><b>${have} / ${c.cores}</b></div><div class="cl ${s.credits >= c.credits ? '' : 'bad'}">${I().credit}<span>${t('credits')}</span><b>${HX.fmt(s.credits)} / ${HX.fmt(c.credits)}</b></div></div>`}
+      ${maxed ? '' : `<h4>${t('cost')}</h4><div class="costs"><div class="cl ${have >= c.cores ? '' : 'bad'}">${Art().coreImg(k, 30)}<span></span><b>${have} / ${c.cores}</b></div><div class="cl ${s.credits >= c.credits ? '' : 'bad'}">${I().credit}<span>${t('credits')}</span><b>${HX.fmt(s.credits)} / ${HX.fmt(c.credits)}</b></div></div>`}</div>
       ${maxed ? `<div class="owned">${I().check} ${t('maxlvl')}</div>` : `<button class="btn primary big" id="ncBuy" ${can ? '' : 'disabled'}>${t('upgrade')}  ·  ${t('lvl', { n: L + 1 })}</button>`}`;
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
@@ -432,7 +432,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const lvlHtml = multi ? `<div class="lvlrow">${Array.from({ length: cap }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}<small>${t('lvlof', { a: lv, b: cap })}</small></div>` : '';
     const effNow = multi && lv ? `<br><small>${t('lvl', { n: lv })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv)])).join(', ')}</small>` : '';
     const effNext = multi && lv && !maxed ? `<br><small>${t('lvl', { n: lv + 1 })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv + 1)])).join(', ')}</small>` : '';
-    el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><small style="color:${col}">${head}</small><h3>${U.nodeName(tree, n)}</h3>${lvlHtml}<p>${n.eff.map(U.effText).join(', ')}${effNow}${effNext}${n.inf && lv ? `<br><small>${t('lvl', { n: lv })}: ${U.effText([n.eff[0][0], n.eff[0][1], n.eff[0][2] * lv])}</small>` : ''}</p>${gateHtml}${cost ? `<h4>${t('cost')}</h4><div class="costs">${cost}</div>` : ''}${action}`;
+    el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><div class="nc-body"><small style="color:${col}">${head}</small><h3>${U.nodeName(tree, n)}</h3>${lvlHtml}<p>${n.eff.map(U.effText).join(', ')}${effNow}${effNext}${n.inf && lv ? `<br><small>${t('lvl', { n: lv })}: ${U.effText([n.eff[0][0], n.eff[0][1], n.eff[0][2] * lv])}</small>` : ''}</p>${gateHtml}${cost ? `<h4>${t('cost')}</h4><div class="costs">${cost}</div>` : ''}</div>${action}`;
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
     if ($('ncBuy')) $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('buy', { tree, id: n.id }); if (r.error) { U.flash(t('rk.fail')); $('ncBuy').disabled = false; return; } HX.Sound.play('upgrade'); U.wallet(); const v = Object.assign({}, U.view); U.research($('screen')); Object.assign(U.view, v); U.nodeCard(n); document.querySelector(`.node[data-id="${n.id}"]`)?.classList.add('sel'); };
