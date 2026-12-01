@@ -31,6 +31,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     back: s(`<path d="M5 -9 L-4 0 L5 9" stroke-width="2.8"/>`),
     help: s(`<circle r="11"/><path d="M-3.5 -3.5 A3.6 3.6 0 1 1 1 0 Q0 1 0 3.5"/><circle cx="0" cy="7.5" r="1.2" fill="currentColor"/>`),
     sound: s(`<path d="M-11 -4 H-6 L1 -10 V10 L-6 4 H-11Z"/><path d="M5 -5 A7 7 0 0 1 5 5 M8 -9 A12 12 0 0 1 8 9"/>`),
+    duel: s(`<path d="M-10 -10 L5 5 M-10 -10 L-10 -6 M-10 -10 L-6 -10 M10 -10 L-5 5 M10 -10 L10 -6 M10 -10 L6 -10 M2 8 L8 2 M-2 8 L-8 2 M6 6 L10 10 M-6 6 L-10 10"/>`),
+    people: s(`<circle cx="-4" cy="-4" r="4.5"/><path d="M-12 10 C-12 3 -8 1 -4 1 C0 1 4 3 4 10"/><circle cx="7" cy="-5" r="3.5"/><path d="M6.5 1 C10 1 12 3 12 8"/>`),
     user: s(`<circle cy="-4" r="5"/><path d="M-10 11 C-10 4 -5 1 0 1 C5 1 10 4 10 11"/>`),
     flame: s(`<path d="M0 -12 C3 -6 9 -3 9 4 C9 9 5 12 0 12 C-5 12 -9 9 -9 4 C-9 -1 -5 -3 -4 -7 C-2 -4 -1 -2 0 -1 C1 -4 1 -8 0 -12Z" fill="currentColor" stroke="none"/>`),
     tiles: s(`<rect x="-11" y="-11" width="9" height="9" rx="2"/><rect x="2" y="-11" width="9" height="9" rx="2" fill="currentColor"/><rect x="-11" y="2" width="9" height="9" rx="2" fill="currentColor"/><rect x="2" y="2" width="9" height="9" rx="2"/>`),

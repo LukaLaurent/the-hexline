@@ -10,12 +10,13 @@ const io = S.memoryIO(), uid = 'u1', V = HX.VERSION;
 const call = (a, b = {}) => S.route(uid, a, Object.assign({ version: V }, b), io);
 const ok = (label, cond, extra = '') => console.log((cond ? 'OK   ' : 'FAIL ') + label + (extra ? '  ' + extra : ''));
 
-async function play(start) {
+async function play(start, who = uid, stopW = 25) {
+  const call = (a, b = {}) => S.route(who, a, Object.assign({ version: V }, b), io);
   const r = await call('start', start);
   if (r.error) return { error: r.error };
   const run = r.run;
   const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined }, tx));
+  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined }, tx));
   const log = [];
   if (start.tile && G.tileInv.length) { outer: for (let r = 2; r < 15; r++) for (let c = 0; c < 11; c++) if (!G.L.road.has(c + ',' + r)) { const a = [G.step, 'T', G.tileInv[0].id, c, r]; if (E.apply(G, a)) { log.push(a); break outer; } } }
   G.fixedSeen = Object.values(G.tiles).filter(x => x.fixed).length;
@@ -27,7 +28,7 @@ async function play(start) {
   E.callNext = g => { if (inBot) log.push([g.step, 'n']); return orig.callNext(g); };
   let acc = 0, sent = 0, li = 0, last = null, chunks = 0;
   const flush = async (upTo, quit) => { const part = []; while (li < log.length && log[li][0] < upTo) part.push(log[li++]); last = await call('step', { id: run.id, upTo, log: part, quit }); chunks++; sent = upTo; if (last.error) throw new Error(last.error); };
-  while (!G.over && G.step < 60 * 60 * 40 && (!run.endless || G.w < 25)) {
+  while (!G.over && G.step < 60 * 60 * 40 && (!run.endless || G.w < stopW)) {
     E.update(G, 1 / 60); acc += 1 / 60;
     if (acc >= .5) { acc = 0; inBot = true; HX.Bot.step(G, { call: true }); inBot = false; }
     G.ev.length = 0;
@@ -195,4 +196,57 @@ async function play(start) {
   ok('second review gives nothing', r.ok && !r.reward);
   r = await S.route(uid, 'load', { version: '0.0.1' }, io);
   ok('old version refused', r.error === 'version');
+
+  const u2 = 'u2', c2 = (a, b = {}) => S.route(u2, a, Object.assign({ version: V }, b), io);
+  await c2('load'); await c2('name', { name: 'Rival' });
+  io.db.saves[u2].data = JSON.parse(JSON.stringify(io.db.saves[uid].data));
+  r = await call('duel', { op: 'new', level: '1-1', pct: 10, threat: 999, to: 'rival' });
+  ok('duel created with clamped options', r.duel && r.duel.opts.pct === 25 && r.duel.opts.threat === HX.THREAT.max && r.duel.opts.seed === undefined, JSON.stringify(r.duel && r.duel.opts));
+  const did = r.duel.id;
+  ok('target gets an invite message', io.db.messages.some(m => m.user_id === u2 && m.meta && m.meta.t === 'inv' && m.meta.d === did));
+  r = await call('duel', { op: 'new', level: '1-1', pct: 50, to: 'Tester_1' });
+  ok('cannot duel yourself', r.error === 'target');
+  r = await c2('start', { duel: did });
+  ok('target cannot play before accepting', r.error === 'duel');
+  r = await c2('duel', { op: 'accept', id: did });
+  ok('target accepts', r.duel && r.duel.status === 'live', r.error || '');
+  io.db.duels[did].opts.pct = 60;
+  const a = await play({ duel: did });
+  ok('creator duel run waits for the rival', a.res && a.res.done && a.res.duel && a.res.duel.status === 'wait', JSON.stringify(a.res && a.res.duel));
+  r = await call('start', { duel: did });
+  ok('a duel can only be played once', r.error === 'duel');
+  r = await c2('duel', { op: 'list' });
+  ok('rival cannot see the score before playing', r.duels[0].opPlayed && r.duels[0].their === null && r.duels[0].my === null);
+  const cr1 = io.db.saves[uid].data.credits, cr2 = io.db.saves[u2].data.credits;
+  const b = await play({ duel: did }, u2, 3);
+  const dd = io.db.duels[did], win1 = S.duelCmp(dd.from_res, dd.to_res);
+  ok('second run settles the duel', b.res && b.res.duel && b.res.duel.status === 'done' && dd.status === 'done', JSON.stringify(b.res && b.res.duel));
+  const loserRes = win1 > 0 ? dd.to_res : dd.from_res, x = dd.xfer.credits;
+  const n1 = io.db.saves[uid].data.credits, n2 = io.db.saves[u2].data.credits;
+  const exp2 = cr2 + dd.to_res.credits + (win1 < 0 ? x : win1 > 0 ? -x : 0), exp1 = cr1 + (win1 > 0 ? x : win1 < 0 ? -x : 0);
+  ok('winner takes the stake from the loser', win1 === 0 || (x === Math.floor(loserRes.credits * .6) && n1 === exp1 && n2 === exp2), `cmp ${win1} xfer ${x} u1 ${cr1}>${n1} u2 ${cr2}>${n2}`);
+  ok('both players get a result message', ['u1', 'u2'].every(id => io.db.messages.some(m => m.user_id === id && m.meta && m.meta.t === 'dres' && m.meta.d === did)));
+  r = await call('duel', { op: 'list' });
+  ok('scores visible once done', r.duels[0].status === 'done' && r.duels[0].their && r.duels[0].result, JSON.stringify(r.duels[0].result));
+  r = await call('duel', { op: 'new', level: '1-1', pct: 40, hell: true });
+  ok('open duel is posted in chat', r.duel && r.duel.chat && io.db.chat.some(c => c.meta && c.meta.d === r.duel.id));
+  const hid = r.duel.id;
+  r = await call('start', { duel: hid });
+  ok('hell duel gives the hell rules', r.run && r.run.rk && r.run.rk.mode === 'h' && r.run.endless);
+  r = await call('duel', { op: 'end', id: hid });
+  ok('an unfinished duel run can be ended', r.save && r.duel && r.duel.status === 'wait', JSON.stringify(r.duel || r.error));
+  r = await c2('duel', { op: 'accept', id: hid });
+  ok('anyone can take an open chat duel', r.duel && r.duel.status === 'live');
+  const h2 = await play({ duel: hid }, u2, 40);
+  const hres = io.db.duels[hid].to_res;
+  ok('hell duel run matches between client and server', h2.res && h2.res.done && hres && hres.wave === (h2.G.over === 'win' ? h2.G.w : Math.max(0, h2.G.w - 1)) && hres.kills === h2.G.kills && h2.G.maxLives === 1, `wave ${hres && hres.wave} client ${h2.G.w} kills ${hres && hres.kills}/${h2.G.kills}`);
+  r = await call('chat', { op: 'send', text: 'hello there' });
+  const rs = await call('chat', { op: 'send', text: 'too fast' });
+  ok('chat sends and slows spam', r.ok && rs.error === 'slow');
+  r = await c2('chat', { op: 'list' });
+  ok('chat list and online count', r.chat.some(c => c.text === 'hello there' && c.name === 'Tester_1') && r.online >= 2, 'online ' + r.online);
+  r = await c2('online');
+  ok('online list only for the admin', r.n >= 2 && r.list === undefined);
+  r = await S.route(HX.ADMIN, 'online', { version: V }, io);
+  ok('admin sees who is online', r.list && r.list.some(p => p.name === 'Rival'));
 })();

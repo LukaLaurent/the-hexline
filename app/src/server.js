@@ -32,10 +32,82 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
   };
   S.tileInv = save => (save.tiles || []).map(x => ({ id: x.id, k: x.k, r: x.r }));
+  S.duelEv = run => ({ id: 'duel', kind: 'duel', level: run.level, seed: run.seed, mods: {}, ramp: HX.RANKED.ramp, mode: 'h', open: true });
+  S.duelOpts = function (save, b) {
+    const idx = HX.LEVELS.findIndex(L => L.id === b.level);
+    if (idx < 0 || HX.LEVELS[idx].tutorial || !M().unlocked(save, idx)) return null;
+    const hell = !!b.hell;
+    return { level: HX.LEVELS[idx].id, hell, tiles: !!b.tiles, threat: hell ? 0 : Math.max(0, Math.min(HX.THREAT.max, Math.floor(+b.threat || 0))), pct: Math.max(HX.DUEL.min, Math.min(HX.DUEL.max, Math.round(+b.pct || HX.DUEL.min))), seed: 1 + Math.floor(Math.random() * 2147483000) };
+  };
+  S.startDuel = function (save, d, body) {
+    const o = d.opts, idx = HX.LEVELS.findIndex(L => L.id === o.level);
+    if (idx < 0 || !M().unlocked(save, idx)) return fail('locked');
+    const tl = o.tiles ? { tileInv: S.tileInv(save), tileCap: M().tileCap(save, o.level), fixed: (save.fixedTiles || {})[o.level] || [] } : { tileInv: [], tileCap: 0, fixed: [] };
+    return { run: { kind: 'duel', board: null, level: o.level, seed: o.seed, opts: Object.assign({ ver: HX.VERSION, duel: d.id, hell: !!o.hell, tilesOn: !!o.tiles, endless: true, mods: o.hell ? {} : { threat: o.threat }, auto: !!body.auto, boost: null, voidOn: false, B: M().buffs(save) }, tl) } };
+  };
+  S.lootPart = l => ({ dust: JSON.parse(JSON.stringify(l.dust || {})), relics: Object.assign({}, l.relics || {}), ingot: (l.ingot || [0, 0, 0]).slice(), mineral: (l.mineral || [0, 0, 0, 0, 0]).slice(), void: l.void || 0 });
+  S.scaleLoot = function (l, f) {
+    const o = { dust: {}, relics: {}, ingot: l.ingot.map(q => Math.floor(q * f)), mineral: l.mineral.map(q => Math.floor(q * f)), void: Math.floor((l.void || 0) * f) };
+    for (const k in l.dust) o.dust[k] = l.dust[k].map(q => Math.floor(q * f));
+    for (const b in l.relics) o.relics[b] = Math.floor(l.relics[b] * f);
+    return o;
+  };
+  S.takeLoot = function (s, l) {
+    const o = { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0 };
+    for (const k in l.dust) { const bag = s.dust[k] || (s.dust[k] = [0, 0, 0]); o.dust[k] = l.dust[k].map((q, i) => { const x = Math.max(0, Math.min(q, bag[i] || 0)); bag[i] -= x; return x; }); }
+    for (const b in l.relics) { const x = Math.max(0, Math.min(l.relics[b], s.relics[b] || 0)); s.relics[b] = (s.relics[b] || 0) - x; o.relics[b] = x; }
+    l.ingot.forEach((q, i) => { const x = Math.max(0, Math.min(q, s.ingot[i] || 0)); s.ingot[i] -= x; o.ingot[i] = x; });
+    l.mineral.forEach((q, i) => { const x = Math.max(0, Math.min(q, s.mineral[i] || 0)); s.mineral[i] -= x; o.mineral[i] = x; });
+    o.void = Math.max(0, Math.min(l.void || 0, s.void || 0)); s.void -= o.void;
+    return o;
+  };
+  S.duelCmp = (a, b) => a.score !== b.score ? (a.score > b.score ? 1 : -1) : a.kills !== b.kills ? (a.kills > b.kills ? 1 : -1) : 0;
+  const pub = r => r ? { score: r.score, wave: r.wave, lives: r.lives, kills: r.kills, credits: r.credits } : null;
+  S.duelView = function (d, uid, now = new Date()) {
+    const me = d.from_id === uid ? 'from' : d.to_id === uid ? 'to' : null, op = me === 'from' ? 'to' : 'from', done = d.status === 'done';
+    const o = Object.assign({}, d.opts); delete o.seed;
+    return { id: d.id, status: d.status, side: me, from: d.from_name, to: d.to_name, fromId: d.from_id, toId: d.to_id, chat: !!d.chat, opts: o, created: d.created_at, ends: new Date(new Date(d.created_at).getTime() + HX.DUEL.hours * 3600e3).toISOString(),
+      played: me ? !!d[me + '_res'] : false, started: me ? !!d[me + '_run'] : false, opPlayed: me ? !!d[op + '_res'] : false,
+      my: me ? pub(d[me + '_res']) : null, their: done && me ? pub(d[op + '_res']) : null, result: done ? (d.winner ? (d.winner === uid ? 'win' : 'lose') : 'draw') : null, xfer: done ? (d.xfer || null) : null };
+  };
+  S.duelSettle = async function (uid, save, d, winner, io, edit) {
+    const out = { status: 'done', pct: d.opts.pct, from: d.from_name, to: d.to_name };
+    if (!winner) {
+      await io.addMessages([d.from_id, d.to_id].map(id => ({ uid: id, text: '', meta: { t: 'dres', d: d.id, r: 'draw', vs: id === d.from_id ? d.to_name : d.from_name, lvl: d.opts.level } })));
+      return Object.assign(out, { result: 'draw' });
+    }
+    const loser = winner === d.from_id ? d.to_id : d.from_id, lr = winner === d.from_id ? d.to_res : d.from_res, f = d.opts.pct / 100;
+    const wName = winner === d.from_id ? d.from_name : d.to_name, lName = winner === d.from_id ? d.to_name : d.from_name;
+    const want = { credits: Math.floor((lr.credits || 0) * f), loot: S.scaleLoot(lr.loot || S.lootPart({}), f) };
+    let got = { credits: 0, loot: S.lootPart({}) };
+    const take = s => { const c = Math.max(0, Math.min(want.credits, Math.floor(s.credits))); s.credits -= c; got = { credits: c, loot: S.takeLoot(s, want.loot) }; };
+    const give = s => { s.credits += got.credits; M().addLoot(s, got.loot); s.stats.duelW = (s.stats.duelW || 0) + 1; };
+    if (loser === uid) take(save); else await edit(loser, take);
+    if (winner === uid) give(save); else await edit(winner, give);
+    await io.patchDuel(d.id, { xfer: { credits: got.credits } }, null);
+    await io.addMessages([{ uid: winner, text: '', meta: { t: 'dres', d: d.id, r: 'win', vs: lName, c: got.credits, pct: d.opts.pct, lvl: d.opts.level } }, { uid: loser, text: '', meta: { t: 'dres', d: d.id, r: 'lose', vs: wName, c: got.credits, pct: d.opts.pct, lvl: d.opts.level } }]);
+    if (d.chat && io.addChat) await io.addChat({ user_id: null, name: '', text: '', meta: { t: 'dres', w: wName, l: lName, lvl: d.opts.level, pct: d.opts.pct } });
+    return Object.assign(out, { result: winner === uid ? 'win' : 'lose', credits: got.credits });
+  };
+  S.duelDone = async function (uid, save, run, res, io, edit, now = new Date()) {
+    if (!io.getDuel || !res) return null;
+    const d = await io.getDuel(run.opts.duel);
+    if (!d) return null;
+    const side = d.from_id === uid ? 'from' : d.to_id === uid ? 'to' : null;
+    if (!side || d[side + '_res']) return null;
+    await io.patchDuel(d.id, { [side + '_res']: res }, null);
+    const x = await io.getDuel(d.id);
+    if (!x.from_res || !x.to_res || x.status !== 'live') return { status: 'wait', vs: side === 'from' ? x.to_name : x.from_name };
+    const c = S.duelCmp(x.from_res, x.to_res), winner = c > 0 ? x.from_id : c < 0 ? x.to_id : null;
+    if (!(await io.patchDuel(x.id, { status: 'done', winner, done_at: now.toISOString() }, 'live'))) return { status: 'wait', vs: side === 'from' ? x.to_name : x.from_name };
+    const r = await S.duelSettle(uid, save, x, winner, io, edit);
+    r.vs = side === 'from' ? x.to_name : x.from_name;
+    return r;
+  };
   S.createGame = function (run) {
     if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B, { tileInv: [], fixed: run.opts.fixed });
     const idx = HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
-    return E().create(idx, { buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap });
+    return E().create(idx, { buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
   };
   S.stepRun = function (save, run, body) {
     if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
@@ -69,11 +141,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
       run.result = { ranked: res, key, ach: got, bonus };
       return { done: true, ranked: res, key, ach: got, ev, bonus };
     }
+    const duel = run.kind === 'duel', keep = duel && !run.opts.tilesOn && save.fixedTiles ? save.fixedTiles[run.level] : undefined;
     const r = M().finish(save, G);
+    if (keep) save.fixedTiles[run.level] = keep;
     save.lastRun = { credits: r.credits, loot: r.loot, used: {} };
     const got = P().check(save);
-    run.result = { result: r, ach: got };
-    return { done: true, result: r, ach: got };
+    const duelRes = duel ? Object.assign(R().result(G), { credits: r.credits, loot: S.lootPart(G.loot) }) : undefined;
+    run.result = { result: r, ach: got, duelRes };
+    return { done: true, result: r, ach: got, duelRes };
   };
   S.rankAch = function (save, ev, rank) {
     const got = [];
@@ -111,6 +186,24 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   S.route = async function (uid, action, body, io, now = new Date()) {
     if (body.version !== HX.VERSION) return fail('version', 409);
+    const admin = uid === HX.ADMIN || uid === 'mock';
+    if (io.touch) await io.touch(uid);
+    if (action === 'ping') return { ok: true };
+    if (action === 'online') { const list = io.online ? await io.online() : []; return { n: list.length, list: admin ? list : undefined }; }
+    if (action === 'chat') {
+      const op = String(body.op || 'list');
+      if (op === 'list') return { chat: await io.chatList(80), online: (await io.online()).length };
+      if (op === 'del') { if (!admin) return fail('admin', 403); await io.delChat(+body.id); return { ok: true }; }
+      if (op !== 'send') return fail('op');
+      const prof = await io.getProfile(uid);
+      if (!prof || !prof.name) return fail('name');
+      const text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, HX.DUEL.chatLen);
+      if (!text) return fail('chat');
+      const last = await io.lastChat(uid), wait = last ? HX.DUEL.chatCd * 1000 - (now - new Date(last)) : 0;
+      if (wait > 0) return fail('slow', 429);
+      await io.addChat({ user_id: uid, name: prof.name, title: prof.title || 'rookie', frame: prof.frame || 'basic', text });
+      return { ok: true };
+    }
     if (action === 'report') {
       const text = String(body.text || '').trim().slice(0, 1000), kind = ['idea', 'review'].includes(body.kind) ? body.kind : 'bug';
       if (text.length < 5) return fail('report');
@@ -138,11 +231,60 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const grant = id => { save.grants = save.grants || []; if (!save.grants.includes(id)) save.grants.push(id); };
     if (HX.BETA) grant('beta');
     if (uid === HX.ADMIN) grant('dev');
+    const edit = async (id, fn) => { for (let k = 0; k < 4; k++) { const r = await io.loadSave(id); if (!r) return false; const d = M().fix(r.data); fn(d); if (await io.saveSave(id, d, r.rev)) return true; } return false; };
+    const closeRun = async old => { const G = old.state ? E().restore(old.state) : S.createGame(old); if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; } await io.putRun(uid, old); return r; };
     if (action === 'read') { await io.markRead(uid); return { inbox: await io.getMessages(uid) }; }
+    if (action === 'duel') {
+      const op = String(body.op || 'list'), expired = d => now - new Date(d.created_at) > HX.DUEL.hours * 3600e3;
+      if (op === 'list') {
+        const rows = await io.duelsFor(uid);
+        for (const d of rows) if (['open', 'live'].includes(d.status) && expired(d)) { d.status = 'expired'; await io.patchDuel(d.id, { status: 'expired' }, null); }
+        return { duels: rows.map(d => S.duelView(d, uid, now)) };
+      }
+      const prof = await io.getProfile(uid);
+      if (op === 'new') {
+        if (!prof || !prof.name) return fail('name');
+        const o = S.duelOpts(save, body);
+        if (!o) return fail('locked');
+        let to = null;
+        if (body.to) { to = await io.findProfile(String(body.to).trim().slice(0, 16)); if (!to || to.id === uid) return fail('target'); }
+        const mine = (await io.duelsFor(uid)).filter(d => d.from_id === uid && ['open', 'live'].includes(d.status) && !expired(d)).length;
+        if (mine >= HX.DUEL.maxOpen) return fail('many');
+        const d = await io.newDuel({ from_id: uid, from_name: prof.name, to_id: to ? to.id : null, to_name: to ? to.name : null, opts: o, status: 'open', chat: !to });
+        if (to) await io.addMessages([{ uid: to.id, text: '', meta: { t: 'inv', d: d.id, from: prof.name, lvl: o.level, pct: o.pct, hell: o.hell } }]);
+        else await io.addChat({ user_id: uid, name: prof.name, title: prof.title || 'rookie', frame: prof.frame || 'basic', text: '', meta: { t: 'duel', d: d.id, lvl: o.level, pct: o.pct, hell: o.hell, tiles: o.tiles, threat: o.threat } });
+        return { duel: S.duelView(d, uid, now) };
+      }
+      const d = await io.getDuel(String(body.id || ''));
+      if (!d) return fail('duel', 404);
+      if (op === 'get') return { duel: S.duelView(d, uid, now) };
+      if (op === 'accept') {
+        if (!prof || !prof.name) return fail('name');
+        if (d.status !== 'open' || expired(d) || d.from_id === uid || (d.to_id && d.to_id !== uid)) return fail('duel');
+        if (!M().unlocked(save, HX.LEVELS.findIndex(L => L.id === d.opts.level))) return fail('locked');
+        if (!(await io.patchDuel(d.id, { to_id: uid, to_name: prof.name, status: 'live' }, 'open'))) return fail('duel');
+        await io.addMessages([{ uid: d.from_id, text: '', meta: { t: 'acc', d: d.id, from: prof.name, lvl: d.opts.level } }]);
+        return { duel: S.duelView(Object.assign(d, { to_id: uid, to_name: prof.name, status: 'live' }), uid, now) };
+      }
+      if (op === 'cancel') {
+        if (d.status !== 'open') return fail('duel');
+        if (d.from_id === uid) { await io.patchDuel(d.id, { status: 'cancelled' }, 'open'); return { ok: true }; }
+        if (d.to_id === uid) { await io.patchDuel(d.id, { status: 'declined' }, 'open'); return { ok: true }; }
+        return fail('duel');
+      }
+      if (op === 'end') {
+        const side = d.from_id === uid ? 'from' : d.to_id === uid ? 'to' : null;
+        if (!side || !d[side + '_run'] || d[side + '_res']) return fail('duel');
+        const old = await io.getRun(uid, d[side + '_run']);
+        if (!old || old.done) return fail('duel');
+        const r = await closeRun(old);
+        return commit({ duel: r.duel || null });
+      }
+      return fail('op');
+    }
     if (action === 'admin') {
-      if (uid !== HX.ADMIN && uid !== 'mock') return fail('admin', 403);
+      if (!admin) return fail('admin', 403);
       const op = String(body.op || '');
-      const edit = async (id, fn) => { for (let k = 0; k < 4; k++) { const r = await io.loadSave(id); if (!r) return false; const d = M().fix(r.data); fn(d); if (await io.saveSave(id, d, r.rev)) return true; } return false; };
       if (op === 'list') {
         const rows = await io.listPlayers();
         return { players: rows.map(r => ({ id: r.id, name: r.name || '?', updated: r.updated || null, credits: Math.round((r.data || {}).credits || 0), stars: r.data ? M().totalStars(r.data) : 0, keys: (r.data || {}).keys || [], title: (r.data || {}).title || 'rookie', runs: ((r.data || {}).stats || {}).runs || 0 })) };
@@ -174,12 +316,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
       return { profile: await io.getProfile(uid) };
     }
     if (action === 'start') {
-      for (const old of await io.openRuns(uid)) { const G = old.state ? E().restore(old.state) : S.createGame(old); if (!G.over) { G.over = 'lose'; G.quit = true; } S.finishRun(save, old, G); await io.putRun(uid, old); }
-      const st = S.startRun(save, body, now);
+      for (const old of await io.openRuns(uid)) await closeRun(old);
+      let st, duel = null, side = null;
+      if (body.duel) {
+        duel = await io.getDuel(String(body.duel));
+        side = duel && (duel.from_id === uid ? 'from' : duel.to_id === uid ? 'to' : null);
+        if (!duel || !side || duel[side + '_run'] || duel[side + '_res'] || now - new Date(duel.created_at) > HX.DUEL.hours * 3600e3 || !(duel.status === 'live' || (duel.status === 'open' && side === 'from'))) return fail('duel');
+        st = S.startDuel(save, duel, body);
+      } else st = S.startRun(save, body, now);
       if (st.error) return st;
       const id = await io.putRun(uid, Object.assign({ step: 0, state: null, done: false }, st.run));
+      if (duel) await io.patchDuel(duel.id, { [side + '_run']: id }, null);
       const o = st.run.opts;
-      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0 } });
+      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
     }
     if (action === 'step') {
       const run = await io.getRun(uid, body.id);
@@ -196,6 +345,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
         run.result = Object.assign(run.result || {}, { best, rank, ach: r.ach });
         delete r.ev;
       }
+      if (r.done && run.kind === 'duel') { r.duel = await S.duelDone(uid, save, run, r.duelRes, io, edit, now); run.result.duel = r.duel; }
+      if (r.done) delete r.duelRes;
       await io.putRun(uid, run);
       if (!r.done) return { done: false, step: r.step };
       return commit(r);
@@ -227,7 +378,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
       async openRuns(uid) { return Object.values(db.runs).filter(r => r.user === uid && !r.done).map(r => JSON.parse(JSON.stringify(r))); },
       async getRun(uid, id) { const r = db.runs[id]; return r && r.user === uid ? JSON.parse(JSON.stringify(r)) : null; },
       async putRun(uid, run) { if (!run.id) run.id = 'r' + Date.now().toString(36) + (n++); run.user = uid; db.runs[run.id] = JSON.parse(JSON.stringify(run)); return run.id; },
-      async addMessages(list) { db.messages = db.messages || []; for (const m of list) db.messages.push({ id: (db.msgSeq = (db.msgSeq || 0) + 1), user_id: m.uid, text: m.text || '', gift: m.gift || null, read: false, created_at: new Date().toISOString() }); },
+      async addMessages(list) { db.messages = db.messages || []; for (const m of list) db.messages.push({ id: (db.msgSeq = (db.msgSeq || 0) + 1), user_id: m.uid, text: m.text || '', gift: m.gift || null, meta: m.meta || null, read: false, created_at: new Date().toISOString() }); },
+      async touch(uid) { db.seen = db.seen || {}; db.seen[uid] = Date.now(); },
+      async online() { const lim = Date.now() - HX.DUEL.online * 60000; return Object.entries(db.seen || {}).filter(([, v]) => v > lim).sort((a, b) => b[1] - a[1]).map(([id, v]) => ({ id, name: (db.profiles[id] || {}).name || '?', title: (db.profiles[id] || {}).title || 'rookie', seen_at: new Date(v).toISOString() })); },
+      async chatList(lim) { return (db.chat || []).slice(-lim).map(x => Object.assign({}, x)); },
+      async addChat(r) { db.chat = db.chat || []; db.chat.push(Object.assign({ id: (db.chatSeq = (db.chatSeq || 0) + 1), created_at: new Date().toISOString(), meta: null, title: null, frame: null }, r)); if (db.chat.length > 300) db.chat.splice(0, db.chat.length - 300); },
+      async lastChat(uid) { const r = (db.chat || []).filter(x => x.user_id === uid && !x.meta).pop(); return r ? r.created_at : null; },
+      async delChat(id) { db.chat = (db.chat || []).filter(x => x.id !== id); },
+      async newDuel(r) { db.duels = db.duels || {}; const d = Object.assign({ id: 'd' + Date.now().toString(36) + (n++), seq: (db.duelSeq = (db.duelSeq || 0) + 1), created_at: new Date().toISOString(), from_run: null, to_run: null, from_res: null, to_res: null, winner: null, xfer: null, done_at: null }, r); db.duels[d.id] = JSON.parse(JSON.stringify(d)); return d; },
+      async getDuel(id) { const d = (db.duels || {})[id]; return d ? JSON.parse(JSON.stringify(d)) : null; },
+      async duelsFor(uid) { return Object.values(db.duels || {}).filter(d => d.from_id === uid || d.to_id === uid).sort((a, b) => b.seq - a.seq).slice(0, 30).map(d => JSON.parse(JSON.stringify(d))); },
+      async patchDuel(id, p, cond) { const d = (db.duels || {})[id]; if (!d || (cond && d.status !== cond)) return false; Object.assign(d, JSON.parse(JSON.stringify(p))); return true; },
+      async findProfile(name) { const e = Object.entries(db.profiles).find(([, v]) => v.name && v.name.toLowerCase() === name.toLowerCase()); return e ? { id: e[0], name: e[1].name } : null; },
       async getMessages(uid) { return (db.messages || []).filter(m => m.user_id === uid).slice(-30).reverse().map(m => Object.assign({}, m)); },
       async markRead(uid) { for (const m of db.messages || []) if (m.user_id === uid) m.read = true; },
       async listPlayers() { return Object.keys(db.saves).map(id => ({ id, name: (db.profiles[id] || {}).name, data: db.saves[id].data, updated: null })); },

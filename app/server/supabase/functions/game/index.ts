@@ -26,6 +26,7 @@ function engine(force = false) {
   return loaded;
 }
 const old = new Map<string, Promise<any>>();
+const touched = new Map<string, number>();
 function oldEngine(v: string) {
   if (!/^[0-9a-z.]{1,20}$/.test(v)) return Promise.reject(new Error('ver'));
   if (!old.has(v)) {
@@ -67,8 +68,19 @@ const io = {
   },
   async addReport(uid: string, r: any) { await db('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: uid, kind: r.kind, text: r.text, version: r.version, info: r.info }) }); },
   async lastReport(uid: string) { const r = await db(`reports?user_id=eq.${uid}&select=created_at&order=created_at.desc&limit=1`); const rows = r.ok ? await r.json() : []; return rows[0] ? rows[0].created_at : null; },
-  async addMessages(list: any[]) { if (list.length) await db('messages', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(list.map(m => ({ user_id: m.uid, text: m.text || '', gift: m.gift || null }))) }); },
-  async getMessages(uid: string) { const r = await db(`messages?user_id=eq.${uid}&select=id,text,gift,read,created_at&order=id.desc&limit=30`); return r.ok ? await r.json() : []; },
+  async addMessages(list: any[]) { if (list.length) await db('messages', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(list.map(m => ({ user_id: m.uid, text: m.text || '', gift: m.gift || null, meta: m.meta || null }))) }); },
+  async getMessages(uid: string) { const r = await db(`messages?user_id=eq.${uid}&select=id,text,gift,meta,read,created_at&order=id.desc&limit=30`); return r.ok ? await r.json() : []; },
+  async touch(uid: string) { const t = touched.get(uid) || 0; if (Date.now() - t < 60000) return; touched.set(uid, Date.now()); if (touched.size > 5000) touched.clear(); await db(`profiles?id=eq.${uid}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ seen_at: new Date().toISOString() }) }); },
+  async online() { const since = new Date(Date.now() - 10 * 60000).toISOString(); const r = await db(`profiles?seen_at=gt.${since}&select=id,name,title,seen_at&order=seen_at.desc&limit=300`); return r.ok ? await r.json() : []; },
+  async chatList(lim: number) { const r = await db(`chat?select=id,user_id,name,title,frame,text,meta,created_at&order=id.desc&limit=${lim | 0}`); return r.ok ? (await r.json()).reverse() : []; },
+  async addChat(row: any) { await db('chat', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) }); },
+  async lastChat(uid: string) { const r = await db(`chat?user_id=eq.${uid}&meta=is.null&select=created_at&order=id.desc&limit=1`); const rows = r.ok ? await r.json() : []; return rows[0] ? rows[0].created_at : null; },
+  async delChat(id: number) { if (Number.isFinite(id)) await db(`chat?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); },
+  async newDuel(row: any) { const r = await db('duels', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(row) }); return (await r.json())[0]; },
+  async getDuel(id: string) { if (!/^[0-9a-f-]{36}$/.test(String(id))) return null; const r = await db(`duels?id=eq.${id}&select=*`); const rows = r.ok ? await r.json() : []; return rows[0] || null; },
+  async duelsFor(uid: string) { const r = await db(`duels?or=(from_id.eq.${uid},to_id.eq.${uid})&select=*&order=created_at.desc&limit=30`); return r.ok ? await r.json() : []; },
+  async patchDuel(id: string, p: any, cond: string | null) { const r = await db(`duels?id=eq.${id}${cond ? '&status=eq.' + cond : ''}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(p) }); return r.ok && (await r.json()).length === 1; },
+  async findProfile(name: string) { if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return null; const r = await db(`profiles?name=ilike.${encodeURIComponent(name.replace(/_/g, '\\_'))}&select=id,name&limit=5`); const rows = r.ok ? await r.json() : []; return rows.find((x: any) => x.name.toLowerCase() === name.toLowerCase()) || null; },
   async markRead(uid: string) { await db(`messages?user_id=eq.${uid}&read=eq.false`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ read: true }) }); },
   async listPlayers() {
     const r = await db('saves?select=user_id,data,updated_at&order=updated_at.desc&limit=500');

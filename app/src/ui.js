@@ -6,7 +6,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const $ = id => document.getElementById(id);
   const S = () => HX.save;
   const RK = ['c', 'r', 'v'];
-  const TABS = [['sectors', 'map'], ['research', 'lab'], ['chests', 'chest'], ['events', 'trophy'], ['mats', 'bag'], ['player', 'user']];
+  const TABS = [['sectors', 'map'], ['research', 'lab'], ['chests', 'chest'], ['events', 'trophy'], ['mats', 'bag'], ['community', 'people'], ['player', 'user']];
   const pct = x => (x * 100 >= 1 ? +(x * 100).toFixed(1) : +(x * 100).toFixed(2)) + '%';
   const toggle = (attr, label, on) => `<label class="tg srow" ${attr}><span>${label}</span><input type="checkbox" ${on ? 'checked' : ''}><i></i></label>`;
 
@@ -19,7 +19,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
     $('report').onclick = () => { HX.Sound.play('ui'); U.reportSheet(); };
-    $('expT').onclick = () => { const s = S(); s.opt.exp = !s.opt.exp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.exp ? 'exp.on' : 'exp.off')); U.show(U.tab); };
+    $('expT').onclick = () => { const s = S(); s.opt.exp = !s.opt.exp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.exp ? 'exp.on' : 'exp.off')); U.show(!s.opt.exp && U.tab === 'community' ? 'sectors' : U.tab); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
 
@@ -37,6 +37,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('nav').querySelector('[data-tab="player"]').classList.toggle('pin', U.rpNew());
     $('nav').querySelector('[data-tab="research"]').classList.toggle('pin', N.research > 0);
     $('nav').querySelector('[data-tab="events"]').classList.toggle('pin', N.daily > 0);
+    const C = HX.Community, exp = !!S().opt.exp, cb = $('nav').querySelector('[data-tab="community"]');
+    cb.classList.toggle('hidden', !exp);
+    cb.classList.toggle('pin', exp && C.todo() > 0);
+    if (exp && !C.tried && HX.Online.signedIn()) { C.tried = true; C.loadDuels(); }
   };
 
   U.show = function (tab) {
@@ -51,6 +55,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (tab === 'mats') U.inventory(sc);
     else if (tab === 'chests') U.chests(sc);
     else if (tab === 'events') U.events(sc);
+    else if (tab === 'community' && S().opt.exp) HX.Community.show(sc);
+    else if (tab === 'community') return U.show('sectors');
     else U.player(sc);
     U.intro(tab);
   };
@@ -758,8 +764,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const r = await HX.Online.call('admin', { op: 'list' });
     if (!$('admBox')) return;
     if (r.error) { box.innerHTML = `<p class="muted">${t('rk.fail')}</p>`; return; }
-    const list = r.players || [];
-    box.innerHTML = `<div class="admall"><h3 class="ttl">${t('adm.all')}</h3><textarea class="rptext" id="admAll" maxlength="500" placeholder="${t('adm.msgph')}"></textarea><button class="btn primary" id="admAllGo">${t('adm.sendall', { n: list.length })}</button></div>
+    const list = r.players || [], on = await HX.Online.call('online'), onl = on.list || [];
+    if (!$('admBox')) return;
+    box.innerHTML = `<h3 class="ttl">${t('adm.online', { n: onl.length })}</h3><div class="admonl">${onl.length ? onl.map(p => `<div class="admo"><i></i><b>${HX.Community.esc(p.name || '?')}</b>${U.ttl(p.title || 'rookie')}<small>${t('cm.ago', { n: Math.max(0, Math.round((Date.now() - new Date(p.seen_at)) / 60000)) })}</small></div>`).join('') : `<p class="muted">${t('adm.nobody')}</p>`}</div>
+      <div class="admall"><h3 class="ttl">${t('adm.all')}</h3><textarea class="rptext" id="admAll" maxlength="500" placeholder="${t('adm.msgph')}"></textarea><button class="btn primary" id="admAllGo">${t('adm.sendall', { n: list.length })}</button></div>
       <button class="btn ghost big" id="admGiveAll">${I().chest} ${t('adm.giveall', { n: list.length })}</button>
       <h3 class="ttl">${t('adm.players', { n: list.length })}</h3><input class="namein" id="admQ" placeholder="${t('adm.search')}">
       <div class="admlist" id="admList">${list.map((p, i) => `<button class="admp" data-p="${i}"><b></b><small>${I().star} ${p.stars}  ·  ${I().credit} ${HX.fmt(p.credits)}  ·  ${t('pl.runs')} ${p.runs}${p.updated ? '  ·  ' + new Date(p.updated).toLocaleDateString(HX.lang) : ''}</small></button>`).join('')}</div>`;
@@ -841,11 +849,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const giftTxt = g => [g.credits ? HX.fmt(g.credits) + ' ' + t('credits') : '', g.void ? g.void + ' ' + t('void') : '', ...(g.keys || []).map((q, i) => q ? q + ' x ' + t('key.' + i) : ''), g.gems && g.gems.credits ? g.gems.credits + ' x ' + t('gem.credits') : '', g.gems && g.gems.loot ? g.gems.loot + ' x ' + t('gem.loot') : '', g.title ? t('pl.gives', { x: t('ttl.' + g.title) }) : ''].filter(Boolean).join(', ');
   U.notesSheet = function () {
     const s = S(), N = U.notes(), inbox = HX.Online.inbox.slice(), unread = inbox.some(m => !m.read);
+    const fresh = inbox.filter(m => !m.read), old = inbox.filter(m => m.read);
+    const mh = m => `<div class="msg ${m.read ? '' : 'new'}" data-mid="${m.id}"><div class="mh">${m.meta ? `<i class="mdu">${I().duel}</i><b>${t('du.title')}</b>` : `${HX.appIcon}<b>${t('msg.from')}</b>`}<small>${new Date(m.created_at || m.at).toLocaleString(HX.lang)}</small></div>${m.text || m.meta ? '<p></p>' : ''}${m.gift ? `<div class="mg">${I().chest}<span>${giftTxt(m.gift)}</span></div>` : ''}${m.meta && m.meta.d ? `<button class="btn ghost sm mgo">${I().duel} ${t('du.open')}</button>` : ''}</div>`;
     $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('notes')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
-      ${inbox.length ? `<h4>${t('msg.title')}</h4><div class="inbox">${inbox.map(m => `<div class="msg ${m.read ? '' : 'new'}"><div class="mh">${HX.appIcon}<b>${t('msg.from')}</b><small>${new Date(m.created_at || m.at).toLocaleString(HX.lang)}</small></div>${m.text ? '<p></p>' : ''}${m.gift ? `<div class="mg">${I().chest}<span>${giftTxt(m.gift)}</span></div>` : ''}</div>`).join('')}</div>` : ''}
+      ${fresh.length ? `<h4>${t('msg.title')}</h4><div class="inbox">${fresh.map(mh).join('')}</div>` : ''}
+      ${old.length ? `<details class="oldnews oldmsg"><summary>${t('msg.old', { n: old.length })}</summary><div class="inbox">${old.map(mh).join('')}</div></details>` : ''}
       <h4>${t('whatsnew')}</h4>${(nv => nv(HX.NEWS[0], N.fresh) + `<details class="oldnews"><summary>${t('oldver', { n: HX.NEWS.length - 1 })}</summary>${HX.NEWS.slice(1).map(n => nv(n, false)).join('')}</details>`)((n, fresh) => `<div class="news ${fresh ? 'new' : ''}"><b>${t('version', { v: n.v })}</b><ul>${n.items.map(k => `<li>${t(k)}</li>`).join('')}</ul></div>`)}`;
     $('shClose').onclick = U.closeSheet;
-    $('sheet').querySelectorAll('.msg').forEach((el, i) => { const p = el.querySelector('p'); if (p) p.textContent = inbox[i].text; });
+    $('sheet').querySelectorAll('.msg').forEach(el => { const m = inbox.find(x => String(x.id) === el.dataset.mid); if (!m) return; const p = el.querySelector('p'); if (p) p.textContent = HX.Community.msgText(m); const go = el.querySelector('.mgo'); if (go) go.onclick = () => { U.closeSheet(); HX.Community.open('duels'); }; });
+    inbox.forEach(m => { m.read = true; });
     if (unread) HX.Online.call('read').then(() => U.wallet());
     s.news = HX.NEWS[0].v; M().save(s);
     U.openSheet();

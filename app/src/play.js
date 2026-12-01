@@ -91,18 +91,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (P.starting) return;
     P.starting = true;
     const S = HX.save, L = HX.LEVELS[idx];
-    const body = opt.ranked ? { board: opt.ranked.id, auto: !!S.opt.autoCall } : { level: L.id, endless: !!opt.endless, mods: opt.mods || {}, auto: !!S.opt.autoCall };
+    const body = opt.duel ? { duel: opt.duel, auto: !!S.opt.autoCall } : opt.ranked ? { board: opt.ranked.id, auto: !!S.opt.autoCall } : { level: L.id, endless: !!opt.endless, mods: opt.mods || {}, auto: !!S.opt.autoCall };
     HX.UI.busy(true);
     const res = await HX.Online.call('start', body);
     HX.UI.busy(false);
     P.starting = false;
-    if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : 'rk.fail')); return; }
+    if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : res && res.error === 'duel' ? 'du.gone' : 'rk.fail')); if (opt.duel) HX.Community.loadDuels(); return; }
     const run = res.run;
     const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined }, tx));
+    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined }, tx));
     Object.assign(P.G, { log: [], run: run.id, sent: 0, li: 0, q: [] });
     if (run.kind === 'ranked') opt.ranked = HX.Ranked.board(run.board);
-    P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null };
+    P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null, duel: opt.duel || null, vs: run.vs || null };
     P.paused = false; P.acc = 0; P.tipOpen = false;
     P.speed = S.opt.keepSpeed ? Math.min(S.speed || 1, P.maxSpeed()) : 1;
     P.tips = opt.onboard || opt.ranked ? [] : (P.G.def.tips || []).map(x => x.slice());
@@ -120,6 +120,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.last = performance.now();
     if (!P.raf) P.raf = requestAnimationFrame(P.frame);
     if (opt.ranked) P.banner(t('ev.' + opt.ranked.kind), `${opt.ranked.level}  ${t('lv.' + opt.ranked.level)}`);
+    else if (opt.duel) P.banner(t('du.title'), t('du.vsn', { n: run.vs || t('du.anyone') }));
     if (!opt.onboard && !opt.ranked && P.G.deposits.size && !S.seen.mine) { S.seen.mine = true; HX.Meta.save(S); P.tips.unshift([0, 'tip.mine']); }
     if (P.G.boost.kind || P.G.boost.credits > 1) { const b = P.G.boost, k = b.kind || 'credits'; P.banner(t('boost'), t('boostd2.' + k, { c: (b.credits || 1).toFixed(1), l: (b.loot || 1).toFixed(1), v: (b[k] || 1).toFixed(1) })); }
     if (opt.onboard) HX.Onboard.start(); else P.checkTips(0);
@@ -447,6 +448,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ov.classList.remove('hidden');
     $('pResume').onclick = P.resume;
     $('pRestart').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    if (P.opt.duel) $('pRestart').classList.add('hidden');
     $('pQuit').onclick = () => HX.UI.confirm(t('quitq'), () => { P.G.over = 'lose'; P.G.quit = true; P.finish(); });
     $('pSound').querySelector('input').onchange = e => { S.sound = e.target.checked; HX.Sound.on = S.sound; HX.Meta.save(S); };
     $('pAuto').querySelector('input').onchange = e => { S.opt.autoCall = e.target.checked; P.act('a', S.opt.autoCall); HX.Meta.save(S); };
@@ -470,7 +472,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('rCont').onclick = () => { P.exit(); HX.UI.show('sectors'); };
       return;
     }
-    if (G.ranked) { P.finishRanked(res); return; }
+    if (G.ranked && !P.opt.duel) { P.finishRanked(res); return; }
     const r = res.result;
     HX.Sound.play(r.win ? 'win' : 'lose');
     const title = G.quit ? t('quitT') : G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
@@ -483,10 +485,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs">${Art().towerImg('extractor', 1, null, 22)}${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</small>` : ''}</div></div>
-      <div class="cl-r"><h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgHtml(G)}
+      <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgHtml(G)}
       ${G.def.tutorial || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
+    if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
     ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
     $('rCont').onclick = () => P.exit();
   };

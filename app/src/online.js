@@ -93,7 +93,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const send = (event, payload, tp = topic) => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: tp, event, payload, ref: String(++ref), join_ref: '1' })); };
       ws.onopen = () => {
         tries = 0;
-        send('phx_join', { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: 'INSERT', schema: 'public', table: 'messages', filter: 'user_id=eq.' + O.auth().user.id }] }, access_token: tk });
+        send('phx_join', { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: 'INSERT', schema: 'public', table: 'messages', filter: 'user_id=eq.' + O.auth().user.id }, { event: 'INSERT', schema: 'public', table: 'chat' }, { event: 'DELETE', schema: 'public', table: 'chat' }] }, access_token: tk });
         clearInterval(beat);
         beat = setInterval(async () => { send('heartbeat', {}, 'phoenix'); const t2 = await token(); if (t2 && t2 !== O.wsToken) { O.wsToken = t2; send('access_token', { access_token: t2 }); } }, 25000);
         O.wsToken = tk;
@@ -101,9 +101,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ws.onmessage = e => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
         if (m.event !== 'postgres_changes' || !m.payload || !m.payload.data) return;
-        const rec = m.payload.data.record;
+        const dt = m.payload.data, rec = dt.record;
+        if (dt.table === 'chat') { if (dt.type === 'DELETE') { if (dt.old_record) HX.Community.removed(dt.old_record.id); } else HX.Community.incoming(rec); return; }
         if (!rec || O.inbox.some(x => x.id === rec.id)) return;
         O.inbox.unshift(rec);
+        HX.Community.onMessage(rec);
         HX.Sound.play('relic');
         if (HX.Play.G && HX.Play.toast) HX.Play.toast(t('msg.new')); else HX.UI.flash(t('msg.new'));
         HX.UI.wallet();
@@ -143,7 +145,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   O.watch = function () {
     if (O.mock) return;
-    setInterval(() => { O.checkUpdate(); O.checkReports(); }, 180000);
+    setInterval(() => { O.checkUpdate(); O.checkReports(); if (!document.hidden && !HX.Play.G) O.call('ping'); }, 180000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) O.checkUpdate(); });
   };
   const banner = (msg, spin) => {
