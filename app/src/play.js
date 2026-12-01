@@ -151,7 +151,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       else if (ev.type === 'vault' || ev.type === 'credit') V().addPop({ x: ev.x, y: ev.y, txt: '+' + ev.n, col: '#5ef0c8' });
       else if (ev.type === 'milestone') { P.banner(t('milestone', { w: ev.w }), t('milestoned')); HX.Sound.play('relic'); }
       else if (ev.type === 'core') { P.toast(t('coregot', { k: t('t.' + ev.k) })); HX.Sound.play('drop2'); }
-      else if (ev.type === 'energy') { P.toast(t('energized')); HX.Sound.play('relic', .12); }
+      else if (ev.type === 'energy') HX.Sound.play('relic', .08);
       else if (ev.type === 'lvl') { V().addPop({ x: ev.x, y: ev.y, txt: 'LV ' + ev.n, col: '#ffd23f' }); HX.Sound.play('upgrade', .3); }
       else if (ev.type === 'boss') { P.banner(t('b.' + ev.k), t('bd.' + ev.k)); HX.Sound.play('boss'); HX.Sound.mood('boss'); }
       else if (ev.type === 'leak') { HX.Sound.play('leak', .15); const c = $('hLives'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
@@ -204,7 +204,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const hv = $('hHarvest');
     hv.classList.toggle('hidden', G.harvestT <= 0);
     if (G.harvestT > 0) hv.querySelector('b').textContent = `x2 ${Math.ceil(G.harvestT)}s`;
-    const rc = G.runCredits * HX.SECTORS[G.def.sector].reward + G.vaultCredits;
+    const rc = G.runCredits * HX.SECTORS[G.def.sector].reward + G.vaultCredits + (G.enCredits || 0);
     $('hVault').classList.toggle('hidden', rc < 1);
     if (rc >= 1) $('hVault').querySelector('b').textContent = '+' + HX.fmt(rc);
     $('bSpeed').querySelector('b').textContent = 'x' + P.speed;
@@ -268,7 +268,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.tileInv.length && used < G.tileCap) for (const x of G.tileInv) { const q = x.k + '|' + x.r; (groups[q] = groups[q] || []).push(x); }
     const tg = Object.values(groups).sort((a, b) => b[0].r - a[0].r);
     pop.innerHTML = kinds.map(k => `<button data-k="${k}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('')
-      + (tg.length ? `<div class="popsep">${t('tiles')} <small>${used} / ${G.tileCap}</small></div>` + tg.map(g => `<button data-tile="${g[0].id}" class="ptile">${HX.tileIcon(g[0].k, g[0].r, 40)}<em>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</em><span class="tcount">x${g.length}</span><i class="ok">${I().check}</i></button>`).join('') : '')
+      + (G.tiles[c + ',' + r] ? (tl0 => `<div class="popinfo">${HX.tileIcon(tl0.k, tl0.r, 36)}<span><b>${t('tile.' + tl0.k)}  +${Math.round(E().tileVal(tl0) * 100)}%</b><small>${t('tiled.' + tl0.k)}  ·  ${tl0.fixed && tl0.ch === undefined ? t('tileen') : (n => t(n === 1 ? 'tileruns1' : 'tileruns', { n }))(tl0.fixed ? tl0.ch : HX.TILE_RAR[tl0.r].runs)}</small></span></div>`)(G.tiles[c + ',' + r]) : '')
+      + (tg.length && !G.tiles[c + ',' + r] ? `<div class="popsep">${t('tiles')} <small>${used} / ${G.tileCap}</small></div>` + tg.map(g => `<button data-tile="${g[0].id}" class="ptile">${HX.tileIcon(g[0].k, g[0].r, 40)}<em>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</em><span class="tcount">x${g.length}</span><i class="ok">${I().check}</i></button>`).join('') : '')
       + `<div class="pophint" id="popHint"></div>`;
     pop.querySelectorAll('[data-tile]').forEach(b => {
       const id = +b.dataset.tile, tl = G.tileInv.find(x => x.id === id);

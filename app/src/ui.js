@@ -13,16 +13,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
+    $('report').onclick = () => { HX.Sound.play('ui'); U.reportSheet(); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
 
   U.wallet = function () {
-    $('wCredits').textContent = HX.fmt(S().credits);
+    const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
+    $('wCredits').textContent = short ? +(cr / u[0]).toPrecision(3) + u[1] : HX.fmt(cr);
     $('nav').querySelectorAll('[data-t]').forEach(s => s.textContent = t(s.dataset.t));
     $('pageTitle').textContent = t('tab.' + U.tab);
     document.documentElement.lang = HX.lang;
@@ -301,7 +303,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><small style="color:${HX.TOWERS[k].color}">${t('cores')}</small><h3>${t('core.' + k)}</h3>
       <div class="lvlrow">${Array.from({ length: HX.CORES.max }, (_, i) => `<i class="${i < L ? 'on' : ''}"></i>`).join('')}<small>${t('lvlof', { a: L, b: HX.CORES.max })}</small></div>
       <p>${t('cored.' + k)}</p>
-      ${maxed ? '' : `<h4>${t('cost')}</h4><div class="costs"><div class="cl ${have >= c.cores ? '' : 'bad'}">${Art().coreImg(k, 30)}<span></span><b>${have} / ${c.cores}</b></div><div class="cl ${s.credits >= c.credits ? '' : 'bad'}">${I().credit}<span>${t('credits')}</span><b>${HX.fmt(Math.min(s.credits, c.credits))} / ${HX.fmt(c.credits)}</b></div></div>`}
+      ${maxed ? '' : `<h4>${t('cost')}</h4><div class="costs"><div class="cl ${have >= c.cores ? '' : 'bad'}">${Art().coreImg(k, 30)}<span></span><b>${have} / ${c.cores}</b></div><div class="cl ${s.credits >= c.credits ? '' : 'bad'}">${I().credit}<span>${t('credits')}</span><b>${HX.fmt(s.credits)} / ${HX.fmt(c.credits)}</b></div></div>`}
       ${maxed ? `<div class="owned">${I().check} ${t('maxlvl')}</div>` : `<button class="btn primary big" id="ncBuy" ${can ? '' : 'disabled'}>${t('upgrade')}  ·  ${t('lvl', { n: L + 1 })}</button>`}`;
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
@@ -311,7 +313,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const s = S(), tree = treeOf(n), el = $('nodeCard'), st = M().nodeState(s, tree, n), miss = M().missing(s, tree, n);
     if (n.root) { el.classList.add('hidden'); return; }
     const col = HX.BRANCH_COLOR[n.b], maxed = st === 'owned', lv = tree === 'star' ? 0 : M().lvl(s, n), cap = tree === 'star' ? 1 : M().labCap(n), multi = !n.inf && cap > 1, gate = tree === 'lab' && M().gate(s, n);
-    const line = (ic, name, have, need, hint, mat) => `<div class="cl ${have >= need || maxed ? '' : 'bad'}" title="${name}">${ic}<span>${mat ? '' : name}${have < need && !maxed && hint ? `<small>${hint}</small>` : ''}</span><b>${HX.fmt(Math.min(have, need))} / ${HX.fmt(need)}</b></div>`;
+    const line = (ic, name, have, need, hint, mat) => `<div class="cl ${have >= need || maxed ? '' : 'bad'}" title="${name}">${ic}<span>${mat ? '' : name}${have < need && !maxed && hint ? `<small>${hint}</small>` : ''}</span><b>${HX.fmt(have)} / ${HX.fmt(need)}</b></div>`;
     let cost = '';
     if (tree === 'star') cost = line(I().star, t('stars'), M().freeStars(s), n.cost);
     else if (!maxed) {
@@ -361,8 +363,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   U.player = function (sc) {
     const sub = U.sub || 'profile';
-    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
+    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].concat(HX.Online.isAdmin() ? [['reports', 'chat', 'rp.list']] : []).map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
     if (sub === 'guide') sc.innerHTML = head + U.guideHtml();
+    else if (sub === 'reports') { sc.innerHTML = head + '<div class="rplist" id="rpList"><div class="spinwrap"><div class="spin"></div></div></div>'; U.reportList(); }
     else if (sub === 'set') { sc.innerHTML = head + '<div id="setBox"></div>'; U.settings($('setBox')); }
     else { sc.innerHTML = head + U.profileHtml(); U.bindProfile(sc); }
     sc.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { U.sub = b.dataset.sub; HX.Sound.play('ui'); U.show('player'); });
@@ -583,6 +586,47 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="mhero">${Art().chestImg(rar, 72)}<div><small>${t('oddsd', { s: sec })}</small></div></div><div class="odl">${rows}</div>`;
     $('shClose').onclick = U.closeSheet;
     U.openSheet();
+  };
+  U.reportSheet = function () {
+    let kind = 'bug';
+    const left = () => Math.max(0, 300000 - (Date.now() - (+localStorage.getItem('hexline.rp') || 0)));
+    const draw = () => {
+      const w = left();
+      $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('rp.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+        <p class="muted">${t('rp.d')}</p>
+        <div class="seg rpkind">${['bug', 'idea'].map(k => `<button data-k="${k}" class="${kind === k ? 'on' : ''}">${t('rp.' + k)}</button>`).join('')}</div>
+        <textarea class="rptext" id="rpText" maxlength="1000" placeholder="${t(kind === 'bug' ? 'rp.phbug' : 'rp.phidea')}"></textarea>
+        <small class="muted" id="rpN">0 / 1000</small>
+        <div class="sh-actions"><button class="btn primary big" id="rpSend" ${w ? 'disabled' : ''}>${w ? t('rp.wait', { m: Math.ceil(w / 60000) }) : t('rp.send')}</button></div>`;
+      $('shClose').onclick = U.closeSheet;
+      const ta = $('rpText');
+      ta.value = U.rpDraft || '';
+      $('rpN').textContent = ta.value.length + ' / 1000';
+      ta.oninput = () => { U.rpDraft = ta.value; $('rpN').textContent = ta.value.length + ' / 1000'; };
+      $('sheet').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; draw(); });
+      $('rpSend').onclick = async () => {
+        const text = ta.value.trim();
+        if (text.length < 5) { U.flash(t('rp.short')); return; }
+        $('rpSend').disabled = true;
+        const info = `${HX.Play.G ? 'level ' + HX.Play.G.def.id + ' wave ' + HX.Play.G.w + ' · ' : ''}${innerWidth}x${innerHeight} · ${navigator.userAgent}`;
+        const r = await HX.Online.call('report', { kind, text, info });
+        if (r.error === 'cooldown') { localStorage.setItem('hexline.rp', Date.now() - 300000 + (r.wait || 300) * 1000); draw(); return; }
+        if (r.error) { U.flash(t('rk.fail')); $('rpSend').disabled = false; return; }
+        localStorage.setItem('hexline.rp', Date.now()); U.rpDraft = '';
+        HX.Sound.play('upgrade'); U.flash(t('rp.thanks')); U.closeSheet();
+      };
+    };
+    draw();
+    U.openSheet();
+  };
+  U.reportList = async function () {
+    const el = $('rpList');
+    let rows = [];
+    try { rows = await HX.Online.reports(); } catch (e) { }
+    if (!$('rpList')) return;
+    el.innerHTML = rows.length ? rows.map(r => `<div class="rpc ${r.kind}" data-id="${r.id}"><div class="rph"><span class="rpk">${t('rp.' + r.kind)}</span><b></b><small>${new Date(r.created_at).toLocaleString(HX.lang)}  ·  ${r.version || ''}</small><button class="x" data-del="${r.id}">${I().close}</button></div><p></p><small class="rpi"></small></div>`).join('') : `<p class="muted">${t('rp.none')}</p>`;
+    el.querySelectorAll('.rpc').forEach((c, i) => { c.querySelector('.rph b').textContent = rows[i].name || '?'; c.querySelector('p').textContent = rows[i].text; c.querySelector('.rpi').textContent = rows[i].info || ''; });
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => U.confirm(t('rp.delq'), async () => { await HX.Online.delReport(isNaN(+b.dataset.del) ? b.dataset.del : +b.dataset.del); U.reportList(); }));
   };
   U.renameSheet = function () {
     const O = HX.Online;

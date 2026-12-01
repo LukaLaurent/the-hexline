@@ -161,6 +161,20 @@ var HX = globalThis.HX || (globalThis.HX = {});
     go();
   };
 
+  O.isAdmin = () => O.mock || !!(O.auth() && O.auth().user && O.auth().user.id === cfg().admin);
+  O.reports = async function () {
+    if (O.mock) return mockDb().db.reports.map(r => Object.assign({ name: 'mock' }, r));
+    const r = await rest('reports?select=id,user_id,kind,text,version,info,created_at&order=created_at.desc&limit=200');
+    const rows = r.ok ? await r.json() : [];
+    const ids = [...new Set(rows.map(x => x.user_id))];
+    if (ids.length) { const p = await rest(`profiles?id=in.(${ids.join(',')})&select=id,name`); const names = p.ok ? await p.json() : []; for (const x of rows) x.name = (names.find(n => n.id === x.user_id) || {}).name || '?'; }
+    return rows;
+  };
+  O.delReport = async function (id) {
+    if (O.mock) { const db = mockDb().db; db.reports = db.reports.filter(x => x.id !== id); put('hexline.mockdb', db); return true; }
+    const r = await rest(`reports?id=eq.${id}`, { method: 'DELETE' });
+    return r.ok;
+  };
   O.top = async function (board, n = 50) {
     if (O.mock) return (await mockDb().top(board, n));
     const r = await rest(`leaderboard?board=eq.${encodeURIComponent(board)}&select=user_id,name,title,frame,score,wave,lives&order=score.desc,created_at.asc&limit=${n}`);

@@ -110,6 +110,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   S.route = async function (uid, action, body, io, now = new Date()) {
     if (body.version !== HX.VERSION) return fail('version', 409);
+    if (action === 'report') {
+      const text = String(body.text || '').trim().slice(0, 1000), kind = body.kind === 'idea' ? 'idea' : 'bug';
+      if (text.length < 5) return fail('report');
+      const last = io.lastReport ? await io.lastReport(uid) : null, wait = last ? S.REPORT_CD - (now - new Date(last)) : 0;
+      if (wait > 0) return Object.assign(fail('cooldown', 429), { wait: Math.ceil(wait / 1000) });
+      await io.addReport(uid, { kind, text, version: HX.VERSION, info: String(body.info || '').slice(0, 300) });
+      return { ok: true };
+    }
     let row = await io.loadSave(uid);
     if (!row) { row = { data: S.fresh(), rev: null }; if (!(await io.saveSave(uid, row.data, null))) return fail('busy', 409); row = await io.loadSave(uid); }
     const save = M().fix(row.data);
@@ -163,8 +171,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return commit(r);
   };
 
+  S.REPORT_CD = 5 * 60 * 1000;
   S.memoryIO = function (store) {
     const db = store || { saves: {}, runs: {}, profiles: {}, scores: {} };
+    db.reports = db.reports || [];
     let n = 0;
     return {
       db,
@@ -175,6 +185,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       async openRuns(uid) { return Object.values(db.runs).filter(r => r.user === uid && !r.done).map(r => JSON.parse(JSON.stringify(r))); },
       async getRun(uid, id) { const r = db.runs[id]; return r && r.user === uid ? JSON.parse(JSON.stringify(r)) : null; },
       async putRun(uid, run) { if (!run.id) run.id = 'r' + Date.now().toString(36) + (n++); run.user = uid; db.runs[run.id] = JSON.parse(JSON.stringify(run)); return run.id; },
+      async addReport(uid, r) { db.reports.unshift(Object.assign({ id: Date.now() + Math.random(), user_id: uid, created_at: new Date().toISOString() }, r)); },
+      async lastReport(uid) { const r = db.reports.find(x => x.user_id === uid); return r ? r.created_at : null; },
       async putScore(uid, board, res) { const k = uid + '|' + board, p = db.scores[k]; if (!p || res.score > p.score) db.scores[k] = Object.assign({ uid, board }, res); return Math.max(p ? p.score : 0, res.score); },
       async sumLevels(uid) { return Object.values(db.scores).filter(x => x.uid === uid && x.board.startsWith('l:')).reduce((a, x) => a + x.wave, 0); },
       async rank(board, score) { return 1 + Object.values(db.scores).filter(x => x.board === board && x.score > score).length; },

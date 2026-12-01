@@ -308,7 +308,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (type === 'kill') { c.k = HX.ATTACK_KINDS[Math.floor(R() * 4)]; c.need = { pulse: 400, burst: 300, stasis: 1500, needle: 80 }[c.k] * (1 + sec * .3); }
       else if (type === 'waves') c.need = 60 + sec * 10;
       else if (type === 'win') c.need = 2;
-      else if (type === 'energized') c.need = 1;
+      else if (type === 'energized') c.need = 3;
       else if (type === 'boss') c.need = 4 + sec;
       else if (type === 'mine') c.need = 8 + sec * 2;
       else c.need = 20;
@@ -404,7 +404,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const secF = HX.SECTORS[L.sector].reward;
     let base = (waves * 6 + G.runCredits) * secF;
     if (win && !G.endless) base += 150 * newStars * secF + (first ? 250 * secF : 0);
-    const credits = Math.round((base * M.creditMult(s, G.mods) + G.vaultCredits * M.buffs(s).credits) * G.boost.credits);
+    const credits = Math.round((base * M.creditMult(s, G.mods) + G.vaultCredits * M.buffs(s).credits + (G.enCredits || 0)) * G.boost.credits);
     s.credits += credits;
     M.addLoot(s, G.loot);
     if (!G.def.tutorial) M.tileFinish(s, G, G.def.id);

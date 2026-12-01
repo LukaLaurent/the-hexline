@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121b';
+HX.VERSION = '1.26121c';
 HX.COLS = 11;
 HX.ROWS = 17;
 HX.WAVES = 30;
@@ -207,7 +207,7 @@ HX.TILES = {
   xp: { color: '#3dff9a', val: [.25, .5, 1, 2] }
 };
 HX.TILE_KINDS = Object.keys(HX.TILES);
-HX.TILE_RAR = [{ key: 'c', color: '#b9c3dc', runs: 1, w: .8, sell: 300 }, { key: 'r', color: '#4da3ff', runs: 3, w: .17, sell: 2000 }, { key: 'e', color: '#b46bff', runs: 6, w: .028, sell: 12000 }, { key: 'l', color: '#ffd23f', runs: 10, w: .002, sell: 80000 }];
+HX.TILE_RAR = [{ key: 'c', color: '#b9c3dc', runs: 1, w: .8, sell: 300 }, { key: 'r', color: '#4da3ff', runs: 3, w: .17, sell: 2000 }, { key: 'e', color: '#b46bff', runs: 10, w: .028, sell: 12000 }, { key: 'l', color: '#ffd23f', runs: 25, w: .002, sell: 80000 }];
 HX.TILE_MERGE = 5;
 HX.TILE_FIXED_MAX = 3;
 HX.TILE_SLOT = k => ({ cr: Math.round(2e6 * Math.pow(1.3, k) / 1e4) * 1e4, v: 10 + 4 * k });
@@ -217,7 +217,7 @@ HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.roun
 HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
 HX.DAILY = ['kill', 'waves', 'win', 'energized', 'boss', 'mine', 'endless'];
 HX.LVL_STEP = .4;
-HX.ENERGY = { chance: .05, from: 3, hp: 2.5, rare: .17, epic: .03 };
+HX.ENERGY = { chance: .35, credits: [25, 150], key: .12, from: 3, hp: 2.5, rare: .17, epic: .03 };
 HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key: 'v', color: '#ffd23f' }, { key: 'p', color: '#ff4fd8' }];
 HX.OPEN_ALL = 100;
 HX.CHEST_LOOT = [
@@ -230,6 +230,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121c', items: ['news.126121o', 'news.126121p', 'news.126121q', 'news.126121r', 'news.126121s'] },
   { v: '1.26121b', items: ['news.126121j', 'news.126121k', 'news.126121l', 'news.126121m', 'news.126121n'] },
   { v: '1.26121a', items: ['news.126121e', 'news.126121f', 'news.126121g', 'news.126121h', 'news.126121i'] },
   { v: '1.26121', items: ['news.126121a', 'news.126121b', 'news.126121c', 'news.126121d'] },
@@ -285,10 +286,10 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     burst: ['dmg', 'splash', 'xp', 'dmg', 'cost', 'rate', 'dmg', 'xp', 'startLvl', 'splash', 'dmg', 'bossDmg', 'dmg'],
     stasis: ['slow', 'range', 'xp', 'dmg', 'cost', 'slowDur', 'slow', 'xp', 'startLvl', 'range', 'slow', 'dmg', 'slowDur'],
     needle: ['dmg', 'crit', 'xp', 'dmg', 'cost', 'critDmg', 'range', 'xp', 'startLvl', 'crit', 'bossDmg', 'critDmg', 'dmg'],
-    eco: ['startCoins', 'killCoins', 'credits', 'vault', 'drop', 'mine', 'upgCost', 'credits', 'sellBack', 'mine', 'killCoins', 'credits', 'drop'],
+    eco: ['startCoins', 'enCredits', 'credits', 'vault', 'drop', 'mine', 'upgCost', 'credits', 'sellBack', 'mine', 'killCoins', 'credits', 'drop'],
     ability: ['abilCd', 'barrageDmg', 'haltDur', 'harvestDur', 'lives', 'abilCd', 'xpShare', 'barrageDmg', 'lives', 'upgCost', 'haltDur', 'abilCd', 'xpShare']
   };
-  const val = { startLvl: 1, bossDmg: .08, upgCost: -.04, sellBack: .04, mine: .12, xpShare: .06, xp: .08, dmg: .05, rate: .04, range: .04, cost: -.04, splash: .05, slow: .025, slowDur: .12, crit: .025, critDmg: .2, startCoins: 30, killCoins: .04, credits: .06, vault: .15, drop: .06, abilCd: -.04, barrageDmg: .15, haltDur: .4, harvestDur: 2, lives: 2 };
+  const val = { startLvl: 1, bossDmg: .08, upgCost: -.04, sellBack: .04, mine: .12, xpShare: .06, xp: .08, dmg: .05, rate: .04, range: .04, cost: -.04, splash: .05, slow: .025, slowDur: .12, crit: .025, critDmg: .2, startCoins: 30, killCoins: .04, enCredits: .25, credits: .06, vault: .15, drop: .06, abilCd: -.04, barrageDmg: .15, haltDur: .4, harvestDur: 2, lives: 2 };
   const dustOf = { pulse: 'drone', burst: 'bulwark', stasis: 'dart', needle: 'brute', eco: 'splitter', ability: 'glider' };
   const extraOf = { pulse: 'dart', burst: 'glider', stasis: 'brute', needle: 'drone', eco: 'bulwark', ability: 'splitter' };
   const relicOf = { pulse: 'monolith', burst: 'aegis', stasis: 'swarmcore', needle: 'colossus', eco: 'fission', ability: 'phaser' };

@@ -129,11 +129,13 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .tree-tools { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; flex-wrap: wrap; }
 .tree-tools > * { pointer-events: auto; }
 .tree-tools .sp { flex: 1; pointer-events: none; }
-.node-card { position: absolute; left: 10px; right: 10px; bottom: 10px; max-height: 68%; overflow: auto; padding: 16px 18px; border-radius: 12px; background: rgba(12,19,40,.97); border: 1px solid var(--line2); box-shadow: 0 10px 40px rgba(0,0,0,.5); cursor: default; }
+.node-card { position: absolute; left: 10px; right: 10px; bottom: 10px; max-height: calc(100% - 62px); overflow: auto; overscroll-behavior: contain; padding: 16px 18px; border-radius: 12px; background: rgba(12,19,40,.97); border: 1px solid var(--line2); box-shadow: 0 10px 40px rgba(0,0,0,.5); cursor: default; }
 .node-card h3 { margin: 2px 0 4px; font-size: 22px; padding-right: 36px; }
 .node-card p { margin: 0 0 10px; }
 .node-card h4 { margin: 10px 0 6px; color: var(--mute); font-size: 14px; }
 .node-card .x { position: absolute; top: 10px; right: 10px; }
+.node-card > #ncBuy, .node-card > .owned { position: sticky; bottom: -16px; z-index: 1; box-shadow: 0 -12px 18px rgba(12,19,40,.97); }
+.node-card > .owned { background: rgba(12,19,40,.97); padding: 10px 0; }
 .costs { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .cl { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
 .cl > .si { width: 24px; height: 24px; color: var(--teal); }
@@ -299,6 +301,10 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .pop button.poor { opacity: .45; }
 .pop button.poor .price { color: var(--red); }
 .pop:has(.popsep) { width: min(416px, calc(100vw - 16px)); }
+.popinfo { flex-basis: 100%; order: -1; display: flex; align-items: center; gap: 10px; padding: 4px 4px 8px; border-bottom: 1px solid var(--line); }
+.popinfo span { display: flex; flex-direction: column; min-width: 0; }
+.popinfo small { color: var(--mute); font-size: 12px; }
+.pop:has(.popinfo) { width: min(416px, calc(100vw - 16px)); }
 .popsep { flex-basis: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 4px 0; border-top: 1px solid var(--line); color: var(--mute); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 .popsep small { margin-left: auto; color: var(--gold); }
 .pop .ptile .tcount { color: var(--mute); font-weight: 800; font-size: 12px; }
@@ -521,6 +527,18 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 @media (orientation: landscape) { #nav button { flex: none; max-width: none; min-width: 64px; } }
 .bell { position: relative; width: 40px; height: 40px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink); flex: none; }
 .bell .si { width: 22px; height: 22px; }
+.rpkind { margin: 0 0 10px; }
+.rptext { width: 100%; min-height: 150px; resize: vertical; padding: 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--line2); color: var(--ink); font: inherit; }
+.rptext:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.rplist { display: flex; flex-direction: column; gap: 8px; max-width: 900px; margin: 0 auto; padding-bottom: 20px; }
+.rpc { padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--red); }
+.rpc.idea { border-left-color: var(--cyan); }
+.rph { display: flex; align-items: center; gap: 10px; }
+.rph small { flex: 1; color: var(--mute); font-size: 12px; }
+.rpk { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--red); }
+.rpc.idea .rpk { color: var(--cyan); }
+.rpc p { margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+.rpi { color: var(--mute); font-size: 11px; word-break: break-all; }
 .bell i { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--red); color: #fff; font-style: normal; font-weight: 800; font-size: 12px; display: grid; place-items: center; }
 .mults { display: inline-flex; gap: 12px; }
 .mults span { display: inline-flex; align-items: center; gap: 3px; color: var(--teal); }

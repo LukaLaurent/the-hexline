@@ -105,7 +105,7 @@ async function play(start) {
   sv.tiles = [{ id: 960, k: 'xp', r: 0 }];
   io.db.saves[uid].data.tiles = sv.tiles;
   const cp = await play({ level: '1-1', tile: true });
-  ok('common tile breaks after one run', (cp.res.save.fixedTiles['1-1'] || []).length === 1 && !cp.res.save.tiles.length);
+  ok('common tile breaks after one run', (cp.res.save.fixedTiles['1-1'] || []).length === 1 && !cp.res.save.tiles.some(x => x.id === 960), JSON.stringify([cp.res.save.fixedTiles, cp.res.save.tiles]));
   const s2 = io.db.saves[uid].data;
   s2.tiles = Array.from({ length: 6 }, (_, i) => ({ id: 970 + i, k: 'range', r: 0 }));
   r = await call('tilemerge', { k: 'range', r: 0 });
@@ -137,6 +137,15 @@ async function play(start) {
   io.db.runs[sr.run.id].opts.ver = '0.0.9';
   r = await call('step', { id: sr.run.id, upTo: 60, log: [] });
   ok('run from another version refused by this code', r.error === 'version');
+  r = await call('report', { kind: 'bug', text: 'Tower vanished after selling', info: 'test' });
+  ok('report sent', r.ok && io.db.reports.length === 1 && io.db.reports[0].kind === 'bug');
+  r = await call('report', { kind: 'idea', text: 'More maps please' });
+  ok('second report within 5 minutes refused', r.error === 'cooldown' && r.wait > 0 && io.db.reports.length === 1, `wait ${r.wait}`);
+  io.db.reports[0].created_at = new Date(Date.now() - 6 * 60000).toISOString();
+  r = await call('report', { kind: 'idea', text: 'More maps please' });
+  ok('report allowed after the cooldown', r.ok && io.db.reports.length === 2);
+  r = await S.route('u2', 'report', { version: V, text: 'hi' }, io);
+  ok('too short report refused', r.error === 'report');
   r = await S.route(uid, 'load', { version: '0.0.1' }, io);
   ok('old version refused', r.error === 'version');
 })();

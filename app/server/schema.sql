@@ -31,3 +31,18 @@ create or replace view public.leaderboard with (security_invoker = true) as
   select s.board, s.user_id, p.name, s.score, s.wave, s.lives, s.kills, s.created_at
   from public.scores s join public.profiles p on p.id = s.user_id;
 grant select on public.leaderboard to anon, authenticated;
+
+create table public.reports (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('bug','idea')),
+  text text not null check (char_length(text) between 5 and 1000),
+  version text,
+  info text,
+  created_at timestamptz not null default now()
+);
+create index reports_user_created on public.reports (user_id, created_at desc);
+alter table public.reports enable row level security;
+create policy reports_admin_read on public.reports for select to authenticated using ((select auth.uid()) = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8'::uuid);
+create policy reports_admin_delete on public.reports for delete to authenticated using ((select auth.uid()) = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8'::uuid);
+grant select, delete on public.reports to authenticated;
