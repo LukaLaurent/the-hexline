@@ -58,7 +58,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {}, tiles: [] },
       tiles: {}, tileInv: (opt.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })), tileUsed: [], tileCap: opt.tileCap | 0,
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
-      abil: { barrage: HX.ABILITIES.barrage.start, halt: HX.ABILITIES.halt.start, harvest: 0 }, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0, exCredits: 0,
+      dmgBy: {}, dmgBoss: {}, abil: { barrage: HX.ABILITIES.barrage.start, halt: HX.ABILITIES.halt.start, harvest: 0 }, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0, exCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
@@ -239,6 +239,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const real = Math.min(amt, Math.max(0, e.hp));
     e.hp -= amt;
     if (!opt.quiet) e.hitT = .12;
+    const dk = t ? t.kind : 'ability';
+    G.dmgBy[dk] = (G.dmgBy[dk] || 0) + real;
+    if (e.boss) G.dmgBoss[dk] = (G.dmgBoss[dk] || 0) + real;
     if (t) { t.dmg += amt; gainXp(G, t, real / e.max * e.xpv); }
     if (e.hp <= 0) kill(G, e, t);
   }
@@ -289,12 +292,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (ir >= 0) { G.loot.ingot[ir]++; G.ev.push({ type: 'drop', ingot: ir, x: e.x, y: e.y }); }
       if (G.def.sector >= 1) {
         const mi = G.def.sector - 1;
-        if (G.rnd() < HX.MINERALS[mi].chance * m) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
+        if (G.rnd() < HX.MINERALS[mi].chance * m * (G.boost.mineral || 1)) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
       }
       if (G.voidOn && G.rnd() < HX.VOID.chance * m * (1 + e.w / 40)) { G.loot.void++; G.ev.push({ type: 'drop', void: 1, x: e.x, y: e.y }); }
     }
     if (!e.boss) {
-      const rar = roll(G, HX.RARITY, m);
+      const rar = roll(G, HX.RARITY, m * (G.boost.dust || 1));
       if (rar >= 0) {
         const bag = G.loot.dust[e.k] || (G.loot.dust[e.k] = [0, 0, 0]);
         bag[rar]++;
@@ -450,7 +453,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       if (t.kind === 'miner') {
         if (!G.running) continue;
-        t.mt += dt * s.mine * G.boost.loot;
+        t.mt += dt * s.mine * G.boost.loot * (G.boost.mineral || 1);
         if (t.mt >= 1) {
           t.mt -= 1;
           const mi = Math.max(0, G.def.sector - 1);

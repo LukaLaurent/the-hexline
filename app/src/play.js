@@ -121,7 +121,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!P.raf) P.raf = requestAnimationFrame(P.frame);
     if (opt.ranked) P.banner(t('ev.' + opt.ranked.kind), `${opt.ranked.level}  ${t('lv.' + opt.ranked.level)}`);
     if (!opt.onboard && !opt.ranked && P.G.deposits.size && !S.seen.mine) { S.seen.mine = true; HX.Meta.save(S); P.tips.unshift([0, 'tip.mine']); }
-    if (P.G.boost.credits > 1) P.banner(t('boost'), t('boostd2', { c: P.G.boost.credits.toFixed(1), l: P.G.boost.loot.toFixed(1) }));
+    if (P.G.boost.kind || P.G.boost.credits > 1) { const b = P.G.boost, k = b.kind || 'credits'; P.banner(t('boost'), t('boostd2.' + k, { c: (b.credits || 1).toFixed(1), l: (b.loot || 1).toFixed(1), v: (b[k] || 1).toFixed(1) })); }
     if (opt.onboard) HX.Onboard.start(); else P.checkTips(0);
   };
 
@@ -483,7 +483,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs">${Art().towerImg('extractor', 1, null, 22)}${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</small>` : ''}</div></div>
-      <div class="cl-r"><h4>${t('loot')}</h4>${lootHtml(r.loot)}
+      <div class="cl-r"><h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgHtml(G)}
       ${G.def.tutorial || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
@@ -496,9 +496,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ov.innerHTML = `<div class="card result ranked"><small class="rlvl">${t('ev.' + ev.kind)}  ·  ${t('mode.' + ev.mode)}  ·  ${ev.level}  ${t('lv.' + ev.level)}</small><h2>${t('rk.over')}</h2>
       <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.rank')}</small><b>#${out.rank}</b></div></div>
       <div class="rkstat ok">${I().check} ${t('rk.ok', { s: HX.fmt(res.score) })}${out.best === res.score ? '  ·  ' + t('rk.best') : ''}${Array.isArray(out.key) ? out.key.map(([k, q]) => '  ·  ' + t('key.' + k) + ' +' + q).join('') : ''}</div>${out.bonus ? `<div class="credits">${I().credit}<b>+${HX.fmt(out.bonus)}</b><small>${t('ev.firstx', { n: HX.EV_FIRST })}</small></div>` : ''}
-      <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
+      ${P.dmgHtml(G)}<div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     $('rCont').onclick = () => { P.exit(); HX.UI.show('events'); };
+  };
+  P.dmgHtml = function (G) {
+    const rows = (src) => { const tot = Object.values(src).reduce((a, b) => a + b, 0); if (tot < 1) return ''; return Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const col = HX.TOWERS[k] ? HX.TOWERS[k].color : '#ffd23f', pct = v / tot * 100; return `<div class="dmr"><span class="dmi">${HX.TOWERS[k] ? Art().towerImg(k, 1, null, 26) : I().barrage}</span><span class="dmb"><i style="width:${pct.toFixed(1)}%;background:${col}"></i></span><b>${pct < 1 ? '<1' : Math.round(pct)}%</b><small>${HX.fmt(Math.round(v))}</small></div>`; }).join(''); };
+    const all = rows(G.dmgBy || {}), boss = rows(G.dmgBoss || {});
+    if (!all) return '';
+    return `<div class="dmg"><h4>${t('dmg.title')}</h4>${all}${boss ? `<h4 class="dmh">${t('dmg.boss')}</h4>${boss}` : ''}</div>`;
   };
   P.exit = function () {
     P.G = null;

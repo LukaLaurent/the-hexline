@@ -1001,3 +1001,55 @@ details.oldnews > .news { margin: 0 8px 8px; }
 .xevt { font-size: 17px; fill: #ffe7c2; }
 .mhero .evm { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
 .mhero .evm span { flex: none; width: auto; display: inline-block; }
+
+.evm span { background: #ffb84d22; color: #ffcf7a; cursor: help; }
+.evx { gap: 4px; padding: 4px 10px; border-radius: 10px; background: linear-gradient(90deg, #3dff9a33, #3dff9a14); border: 1px solid #3dff9a88; box-shadow: 0 0 12px #3dff9a44; animation: x3pulse 1.8s ease-in-out infinite; }
+.evx b { font-size: 15px; font-weight: 900; color: #3dff9a; }
+.evx small { color: #b8ffd9; font-size: 11px; font-weight: 700; }
+.evx.big { align-self: flex-start; font-size: 14px; padding: 6px 12px; }
+.evx.big b { font-size: 20px; }
+@keyframes x3pulse { 50% { box-shadow: 0 0 22px #3dff9a88; } }
+.nomotion .evx { animation: none; }
+.modl { display: flex; flex-direction: column; gap: 6px; }
+.modr { display: flex; flex-direction: column; padding: 8px 12px; border-radius: 10px; background: #ffb84d12; border: 1px solid #ffb84d44; }
+.modr b { color: #ffcf7a; }
+.modr small { color: var(--mute); }
+.modn { font-size: 12px; margin: 6px 0 0; }
+.boosttag.k-dust, .secmap .boosttag.k-dust { fill: #ff7ad1; } .boostring.k-dust { stroke: #ff7ad1; }
+.boosttag.k-mineral, .secmap .boosttag.k-mineral { fill: #bfe8ff; } .boostring.k-mineral { stroke: #bfe8ff; }
+.xmap .boosttag { fill: var(--green); } .xmap .boosttag.k-dust { fill: #ff7ad1; } .xmap .boosttag.k-mineral { fill: #bfe8ff; }
+.xmap .bt { font-size: 18px; font-weight: 800; fill: #0a0f1d; text-anchor: middle; }
+.xmap .bt.sm { font-size: 16px; }
+.xmap .boostring { animation: bspin 8s linear infinite; transform-box: fill-box; transform-origin: center; }
+.boostb.k-dust { border-color: #ff7ad1; } .boostb.k-mineral { border-color: #bfe8ff; }
+.dmg { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.dmg h4 { margin: 4px 0 4px; }
+.dmg .dmh { margin-top: 8px; color: #ff4fa3; }
+.dmr { display: grid; grid-template-columns: 28px 1fr 44px 64px; align-items: center; gap: 8px; }
+.dmr .dmi { display: grid; place-items: center; }
+.dmr .dmi .si, .dmr .dmi .ic { width: 24px; height: 24px; }
+.dmb { height: 8px; border-radius: 4px; background: #1a2442; overflow: hidden; }
+.dmb i { display: block; height: 100%; border-radius: 4px; }
+.dmr b { text-align: right; font-size: 13px; }
+.dmr small { text-align: right; color: var(--mute); font-size: 11px; }
+.xplane { animation: xin .6s ease-out both; }
+@keyframes xin { from { opacity: 0; } to { opacity: 1; } }
+.xstar:nth-child(3n) { animation: twinkle 3.2s ease-in-out infinite; }
+.xstar:nth-child(5n) { animation: twinkle 4.6s ease-in-out infinite 1.3s; }
+@keyframes twinkle { 50% { opacity: .1; } }
+.xzone { animation: breathe 6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .55; } }
+.xlink.on { stroke-dasharray: 16 10; animation: flow 1.6s linear infinite; }
+.xlink.on.cross { animation-duration: 1.1s; }
+@keyframes flow { to { stroke-dashoffset: -26; } }
+.mbody { transform-box: fill-box; transform-origin: center; animation: mbob 7s ease-in-out infinite; }
+@keyframes mbob { 50% { transform: translate(0, -10px) rotate(4deg); } }
+.mspark { fill: #ffcf7a; animation: spark 1.6s ease-in infinite; }
+@keyframes spark { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; transform: translate(-60px, 6px); } }
+.xevglow { fill: color-mix(in srgb, var(--c) 30%, transparent); transform-box: fill-box; transform-origin: center; animation: xpulse 1.8s ease-in-out infinite; }
+.xev:hover .xhx { stroke-width: 6; }
+.xlv.open .xhx { transition: stroke-width .15s; }
+.xlv.open:hover .xhx { stroke-width: 6; }
+.shoot { stroke: #fff; stroke-width: 2.5; stroke-linecap: round; opacity: 0; stroke-dasharray: 60 400; animation: shoot 13s linear infinite; }
+@keyframes shoot { 0% { opacity: 0; stroke-dashoffset: 460; } 2% { opacity: .9; } 8% { opacity: 0; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+.nomotion .xplane, .nomotion .xstar, .nomotion .xzone, .nomotion .xlink, .nomotion .mbody, .nomotion .mspark, .nomotion .xevglow, .nomotion .shoot, .nomotion .xmap .boostring { animation: none !important; }

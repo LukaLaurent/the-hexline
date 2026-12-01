@@ -102,7 +102,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       else for (let k = 0; k < 3; k++) out += icon(I().star, x - 26 + k * 26, y + r + 18, 22, rec.obj[k] ? 'son' : 'soff');
       if (isCur) out += `<g transform="translate(${x + r - 8},${y - r - 2})"><rect width="76" height="34" rx="17" class="nexttag"/><text x="38" y="23" class="nt">${t('next2')}</text></g>`;
       const bo = M().boostFor(s, L);
-      if (bo) out += `<circle cx="${x}" cy="${y}" r="${r + 14}" class="boostring"/><g transform="translate(${x - r - 30},${y - r - 2})"><rect width="84" height="34" rx="8" class="boosttag"/><text x="42" y="23" class="bt">x${bo.credits.toFixed(1)}</text></g>`;
+      if (bo) out += `<circle cx="${x}" cy="${y}" r="${r + 14}" class="boostring k-${bo.kind || 'credits'}"/><g transform="translate(${x - r - 30},${y - r - 2})"><rect width="84" height="34" rx="8" class="boosttag k-${bo.kind || 'credits'}"/><text x="42" y="23" class="bt">x${U.boostVal(bo).toFixed(1)}</text></g>`;
       out += '</g>';
     });
     const k = land ? box.clientHeight / VH : box.clientWidth / VW;
@@ -117,6 +117,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     box.querySelectorAll('.lvn').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); const i = +gn.dataset.i; if (!M().unlocked(S(), i)) { U.flash(t('locked')); return; } U.levelSheet(i); });
   };
 
+  U.boostVal = bo => (bo.kind && bo.kind !== 'credits') ? bo[bo.kind] : bo.credits;
+  U.boostIcon = (bo, L) => bo.kind === 'dust' ? Art().dustImg(L.main, 1, 30) : bo.kind === 'mineral' ? Art().mineralImg(Math.max(0, L.sector - 1), 30) : I().credit;
+  U.modsHtml = mods => Object.keys(mods).filter(k => k !== 'threat').map(k => `<span title="${t('modd.' + k)}">${t('mod.' + k)}</span>`).join('');
   U.sectorsExp = function (sc) {
     const s = S(), COL = ['#3dff9a', '#35e0ff', '#a78bff', '#ff9a3c', '#ff4fa3', '#ffd23f'];
     const CEN = [[0, 0], [620, -260], [1120, 330], [620, 900], [-60, 1020], [-560, 520]];
@@ -159,7 +162,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (L.tutorial) { if (done) g += icon(I().check, x, y + r + 16, 22, 'son'); }
       else for (let k = 0; k < 3; k++) g += icon(I().star, x - 22 + k * 22, y + r + 16, 19, rec.obj[k] ? 'son' : 'soff');
       const bo = M().boostFor(s, L);
-      if (bo) g += `<circle cx="${x}" cy="${y}" r="${r + 12}" class="boostring"/>`;
+      if (bo) g += `<circle cx="${x}" cy="${y}" r="${r + 12}" class="boostring k-${bo.kind || 'credits'}"/><g transform="translate(${x + r - 6},${y - r - 18})"><rect width="64" height="28" rx="8" class="boosttag k-${bo.kind || 'credits'}"/><text x="32" y="20" class="bt sm">x${U.boostVal(bo).toFixed(1)}</text></g>`;
       g += '</g>';
     }
     {
@@ -168,12 +171,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
       g = g.replace('<path ', `<defs><linearGradient id="mtail" x1="1" y1=".5" x2="0" y2=".5"><stop offset="0" stop-color="#ffb84d" stop-opacity=".55"/><stop offset=".5" stop-color="#ff4fd8" stop-opacity=".22"/><stop offset="1" stop-color="#7a5cff" stop-opacity="0"/></linearGradient><radialGradient id="mrock" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#5b4a8a"/><stop offset=".55" stop-color="#2a2150"/><stop offset="1" stop-color="#130f2a"/></radialGradient><radialGradient id="mglow"><stop offset="0" stop-color="#ffb84d" stop-opacity=".35"/><stop offset="1" stop-color="#ff4fd8" stop-opacity="0"/></radialGradient></defs>
         <path d="M${MX + 40},${MY + 110} Q${MX - 260},${MY + 60} ${MX - 470},${MY - 20} Q${MX - 270},${MY - 60} ${MX + 30},${MY - 120} Z" fill="url(#mtail)" class="mtail"/>
         <circle cx="${MX}" cy="${MY}" r="250" fill="url(#mglow)"/>
-        <polygon points="${rock.join(' ')}" fill="url(#mrock)" stroke="#ffb84d" stroke-width="3" class="mrock"/>
-        ${[[-118, -36, 14], [112, 50, 12], [20, -96, 10], [-30, 92, 9]].map(([x, y, r]) => `<circle cx="${MX + x}" cy="${MY + y}" r="${r}" fill="#0f0b22" opacity=".55"/>`).join('')}
+        <g class="mbody"><polygon points="${rock.join(' ')}" fill="url(#mrock)" stroke="#ffb84d" stroke-width="3" class="mrock"/>
+        ${[[-118, -36, 14], [112, 50, 12], [20, -96, 10], [-30, 92, 9]].map(([x, y, r]) => `<circle cx="${MX + x}" cy="${MY + y}" r="${r}" fill="#0f0b22" opacity=".55"/>`).join('')}</g>
+        ${Array.from({ length: 10 }, (_, i) => `<circle cx="${MX - 140 - i * 34}" cy="${MY + (i % 3 - 1) * 26}" r="${3 + (i % 3)}" class="mspark" style="animation-delay:${(i * .23).toFixed(2)}s"/>`).join('')}
         <text x="${MX}" y="${MY - 160}" class="xsl" style="--c:#ffb84d">${t('tab.events')}</text>
-        ${[['daily', cur.daily, -74, '#35e0ff'], ['weekly', cur.weekly, 74, '#a78bff']].map(([kind, base, dx, col]) => { const ev = HX.Ranked.board(base + ':h'), x = MX + dx, y = MY - 10; return `<g class="xlv xev open" data-ev="${base}" style="--c:${col}"><polygon points="${hexPts(x, y, 38)}" class="xhx"/><image href="${Art().url('e-' + HX.LEVELS.find(L => L.id === ev.level).main, 44, c => Art().enemy(c, HX.LEVELS.find(L => L.id === ev.level).main), 2)}" x="${x - 21}" y="${y - 21}" width="42" height="42"/><text x="${x}" y="${y + 66}" class="xid xevt">${t('ev.' + kind)}</text>${!(s.evDone || {})[base] ? `<circle cx="${x + 30}" cy="${y - 30}" r="9" fill="#ffd23f"/>` : ''}</g>`; }).join('')}
+        ${[['daily', cur.daily, -74, '#35e0ff'], ['weekly', cur.weekly, 74, '#a78bff']].map(([kind, base, dx, col]) => { const ev = HX.Ranked.board(base + ':h'), x = MX + dx, y = MY - 10; return `<g class="xlv xev open" data-ev="${base}" style="--c:${col}"><circle cx="${x}" cy="${y}" r="46" class="xevglow"/><polygon points="${hexPts(x, y, 38)}" class="xhx"/><image href="${Art().url('e-' + HX.LEVELS.find(L => L.id === ev.level).main, 44, c => Art().enemy(c, HX.LEVELS.find(L => L.id === ev.level).main), 2)}" x="${x - 21}" y="${y - 21}" width="42" height="42"/><text x="${x}" y="${y + 66}" class="xid xevt">${t('ev.' + kind)}</text>${!(s.evDone || {})[base] ? `<circle cx="${x}" cy="${y}" r="50" class="boostring k-credits"/><g transform="translate(${x - 30},${y - 74})"><rect width="60" height="26" rx="8" class="boosttag k-credits"/><text x="30" y="19" class="bt sm">x${HX.EV_FIRST}</text></g>` : ''}</g>`; }).join('')}
         <path `);
     }
+    for (let i = 0; i < 3; i++) g += `<line x1="${X0 + WW * (.15 + i * .3)}" y1="${Y0 + 40}" x2="${X0 + WW * (.15 + i * .3) - 260}" y2="${Y0 + 220}" class="shoot" style="animation-delay:${i * 4.3}s"/>`;
     sc.innerHTML = `<div class="xmap" id="xmap"><div class="xplane" id="xplane"><svg width="${WW}" height="${HH}" viewBox="${X0} ${Y0} ${WW} ${HH}">${g}</svg></div><div class="xhint">${I().flask} ${t('exp.map')}</div></div>`;
     const box = $('xmap'), plane = $('xplane'), view = U.xview || (U.xview = { x: 0, y: 0, z: 0 });
     const zmin = () => Math.max(.3, Math.min(box.clientWidth / WW, box.clientHeight / HH) * .95), zmax = 1.4;
@@ -199,7 +204,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.eventSheet = function (base) {
     const s = S(), R = HX.Ranked, ev = R.board(base + ':h'), L = HX.LEVELS.find(x => x.id === ev.level), first = !(s.evDone || {})[base];
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('ev.' + ev.kind)}</small><h2>${ev.level}  ${t('lv.' + ev.level)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
-      <div class="mhero">${Art().enemyImg(L.main, 64)}<div><div class="evm">${Object.keys(ev.mods).map(k => `<span>${t('mod.' + k)}</span>`).join('')}</div>${first ? `<small class="evfirst">${I().credit} ${t('ev.firstx', { n: HX.EV_FIRST })}  ·  ${HX.EV_KEYS[ev.kind].map(([k, q]) => (q > 1 ? q + ' x ' : '') + t('key.' + k)).join(', ')}</small>` : ''}</div></div>
+      <div class="mhero">${Art().enemyImg(L.main, 64)}<div>${first ? `<span class="evx big">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span><small class="evfirst">${t('ev.plus')} ${HX.EV_KEYS[ev.kind].map(([k, q]) => (q > 1 ? q + ' x ' : '') + t('key.' + k)).join(', ')}</small>` : `<small class="muted">${t('ev.done1')}</small>`}</div></div>
+      ${Object.keys(ev.mods).filter(k => k !== 'threat').length ? `<h4>${t('modifiers')}</h4><div class="modl">${Object.keys(ev.mods).filter(k => k !== 'threat').map(k => `<div class="modr"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></div>`).join('')}</div><p class="muted modn">${t('ev.modsnote')}</p>` : ''}
       <div class="evc">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${m}">${I().play}</button></div>`).join('')}</div>`;
     $('shClose').onclick = U.closeSheet;
     $('sheet').querySelectorAll('[data-play]').forEach(b => b.onclick = () => { U.closeSheet(); HX.Play.start(HX.LEVELS.indexOf(L), { ranked: R.board(base + ':' + b.dataset.play) }); });
@@ -233,7 +239,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('sheet').innerHTML = `
         <div class="sh-head"><div><small>${L.id}  ·  ${t('sector' + L.sector + '.name')}</small><h2>${t('lv.' + L.id)}</h2><span class="stars big">${[0, 1, 2].map(k => `<i class="${rec.obj[k] ? 'on' : ''}">${I().star}</i>`).join('')}</span></div><button class="x" id="shClose">${I().close}</button></div>
         <div class="bests"><span>${I().wave} ${t('best', { n: rec.best || 0 })}</span>${open ? `<span>${I().inf} ${t('endless')}: ${rec.endless || 0}</span>` : ''}</div>
-        ${boost ? `<div class="boostb">${I().credit}<span><b>${t('boost')}</b><small>${t('boostd', { c: boost.credits.toFixed(1), l: boost.loot.toFixed(1), h: Math.floor((boost.until - Date.now()) / 3600000), m: Math.floor((boost.until - Date.now()) / 60000) % 60 })}</small></span></div>` : ''}
+        ${boost ? `<div class="boostb k-${boost.kind || 'credits'}">${U.boostIcon(boost, L)}<span><b>${t('boost')}</b><small>${t('boostd.' + (boost.kind || 'credits'), { c: boost.credits.toFixed(1), l: boost.loot.toFixed(1), v: U.boostVal(boost).toFixed(1), h: Math.floor((boost.until - Date.now()) / 3600000), m: Math.floor((boost.until - Date.now()) / 60000) % 60 })}</small></span></div>` : ''}
         <h4>${t('objectives')}</h4>
         <div class="objl">${[t('obj.0', { n: L.waves }), t('obj.1'), t('obj.2', { n: bt })].map((x, k) => `<div class="${rec.obj[k] ? 'ok' : ''}"><i>${rec.obj[k] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>
         <div class="duo">
@@ -627,7 +633,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const evCard = base => {
       const ev = R.board(base + ':h'), L = HX.LEVELS.find(x => x.id === ev.level);
       return `<div class="evc ev-${ev.kind}"><div class="evh"><small>${t('ev.' + ev.kind)}</small><span class="evt">${I().wave} ${left(R.ends(ev.kind) - Date.now())}</span></div>
-        <div class="evl">${Art().enemyImg(L.main, 44)}<div><b>${ev.level}  ${t('lv.' + ev.level)}</b><div class="evm">${Object.keys(ev.mods).map(k => `<span>${t('mod.' + k)}</span>`).join('')}</div></div>${!(s.evDone || {})[base] ? `<span class="evx">${I().credit} x${HX.EV_FIRST}</span><span class="evrw">${HX.EV_KEYS[ev.kind].map(([k, q]) => `<span>${Art().keyImg(k, 26)}${q > 1 ? `<em>x${q}</em>` : ''}</span>`).join('')}</span>` : ''}</div>
+        <div class="evl">${Art().enemyImg(L.main, 44)}<div><b>${ev.level}  ${t('lv.' + ev.level)}</b><div class="evm">${U.modsHtml(ev.mods)}</div></div>${!(s.evDone || {})[base] ? `<span class="evx">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span><span class="evrw">${HX.EV_KEYS[ev.kind].map(([k, q]) => `<span>${Art().keyImg(k, 26)}${q > 1 ? `<em>x${q}</em>` : ''}</span>`).join('')}</span>` : ''}</div>
         ${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${base}" data-mode="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${base}:${m}">${I().play}</button></div>`).join('')}</div>`;
     };
     const lv = HX.LEVELS.filter((L, i) => !L.tutorial && M().unlocked(s, i));

@@ -79,7 +79,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const lv = HX.LEVELS.filter(x => x.sector === L.sector);
     if (lv[(slot + L.sector * 7) % lv.length] !== L) return null;
     const B = M.buffs(s);
-    return { credits: Math.min(HX.BOOST.maxCredits, HX.BOOST.credits + B.boostCredits), loot: Math.min(HX.BOOST.maxLoot, HX.BOOST.loot + B.boostLoot), until: (slot + 1) * ms };
+    const kind = HX.BOOST.kinds[(slot + L.sector) % HX.BOOST.kinds.length], out = { kind, credits: 1, loot: 1, dust: 1, mineral: 1, until: (slot + 1) * ms };
+    if (kind === 'credits') { out.credits = Math.min(HX.BOOST.maxCredits, HX.BOOST.credits + B.boostCredits); out.loot = Math.min(HX.BOOST.maxLoot, HX.BOOST.loot + B.boostLoot); }
+    else out[kind] = Math.min(HX.BOOST.maxDrop, HX.BOOST[kind] + B.boostLoot * 2);
+    return out;
   };
   M.voidOpen = s => HX.LEVELS.filter(L => !L.tutorial).every(L => M.rec(s, L.id).stars === 3);
   M.modsOpen = (s, id) => M.rec(s, id).stars === 3;
