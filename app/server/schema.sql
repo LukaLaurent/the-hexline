@@ -46,3 +46,17 @@ alter table public.reports enable row level security;
 create policy reports_admin_read on public.reports for select to authenticated using ((select auth.uid()) = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8'::uuid);
 create policy reports_admin_delete on public.reports for delete to authenticated using ((select auth.uid()) = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8'::uuid);
 grant select, delete on public.reports to authenticated;
+
+create table public.messages (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  text text not null default '' check (char_length(text) <= 500),
+  gift jsonb,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index messages_user_id_idx on public.messages (user_id, id desc);
+alter table public.messages enable row level security;
+create policy messages_own_read on public.messages for select to authenticated using ((select auth.uid()) = user_id);
+grant select on public.messages to authenticated;
+alter publication supabase_realtime add table public.messages;

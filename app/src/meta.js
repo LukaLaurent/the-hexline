@@ -23,6 +23,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     s.keys = s.keys || [];
     while (s.keys.length < HX.KEYS.length) s.keys.push(0);
     for (const x of s.tiles || []) delete x.ch;
+    delete s.inbox;
     return s;
   };
   M.merge = function (server) {

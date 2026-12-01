@@ -72,6 +72,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return p.then(r => {
       if (r && r.save) HX.save = HX.Meta.merge(r.save);
       if (r && r.profile) O.profile = r.profile;
+      if (r && r.inbox) { O.inbox = r.inbox; if (HX.UI.wallet) HX.UI.wallet(); }
       if (r && r.error === 'version') O.updateReady('?');
       else if (r && (r.error === 'offline' || r.error === 'server' || r.error === 'engine')) O.lost();
       if (r && r.ach && r.ach.length) r.ach.forEach(id => HX.UI.flash(t('ach.got', { t: t('ttl.' + (HX.ACH.find(a => a.id === id) || {}).title) || id })));
@@ -79,6 +80,40 @@ var HX = globalThis.HX || (globalThis.HX = {});
     });
   };
 
+  O.inbox = [];
+  O.live = function () {
+    if (O.mock || O.ws || !O.signedIn()) return;
+    let ref = 0, beat = null, tries = 0;
+    const topic = 'realtime:hx-inbox';
+    const open = async () => {
+      const tk = await token();
+      if (!tk) return;
+      const ws = new WebSocket(`${cfg().url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${cfg().key}&vsn=1.0.0`);
+      O.ws = ws;
+      const send = (event, payload, tp = topic) => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: tp, event, payload, ref: String(++ref), join_ref: '1' })); };
+      ws.onopen = () => {
+        tries = 0;
+        send('phx_join', { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: 'INSERT', schema: 'public', table: 'messages', filter: 'user_id=eq.' + O.auth().user.id }] }, access_token: tk });
+        clearInterval(beat);
+        beat = setInterval(async () => { send('heartbeat', {}, 'phoenix'); const t2 = await token(); if (t2 && t2 !== O.wsToken) { O.wsToken = t2; send('access_token', { access_token: t2 }); } }, 25000);
+        O.wsToken = tk;
+      };
+      ws.onmessage = e => {
+        let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        if (m.event !== 'postgres_changes' || !m.payload || !m.payload.data) return;
+        const rec = m.payload.data.record;
+        if (!rec || O.inbox.some(x => x.id === rec.id)) return;
+        O.inbox.unshift(rec);
+        HX.Sound.play('relic');
+        if (HX.Play.G && HX.Play.toast) HX.Play.toast(t('msg.new')); else HX.UI.flash(t('msg.new'));
+        HX.UI.wallet();
+      };
+      ws.onclose = () => { clearInterval(beat); O.ws = null; setTimeout(() => { if (!O.ws) open(); }, Math.min(60000, 2000 * Math.pow(2, tries++))); };
+      ws.onerror = () => { try { ws.close(); } catch (x) { } };
+    };
+    open();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !O.ws) open(); });
+  };
   O.update = null;
   O.lost = function () {
     if (HX.Play.G) { O.reloadAfter = true; HX.UI.flash(t('on.lostrun')); return; }

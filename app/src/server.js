@@ -127,12 +127,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const grant = id => { save.grants = save.grants || []; if (!save.grants.includes(id)) save.grants.push(id); };
     if (HX.BETA) grant('beta');
     if (uid === HX.ADMIN) grant('dev');
-    if (action === 'read') { for (const m of save.inbox || []) m.read = true; return commit({}); }
+    if (action === 'read') { await io.markRead(uid); return { inbox: await io.getMessages(uid) }; }
     if (action === 'admin') {
       if (uid !== HX.ADMIN && uid !== 'mock') return fail('admin', 403);
       const op = String(body.op || '');
       const edit = async (id, fn) => { for (let k = 0; k < 4; k++) { const r = await io.loadSave(id); if (!r) return false; const d = M().fix(r.data); fn(d); if (await io.saveSave(id, d, r.rev)) return true; } return false; };
-      const mail = (d, m) => { d.inbox = (d.inbox || []).concat([Object.assign({ id: Date.now() + Math.floor(Math.random() * 1000), at: now.toISOString ? now.toISOString() : new Date().toISOString(), read: false }, m)]).slice(-30); };
       if (op === 'list') {
         const rows = await io.listPlayers();
         return { players: rows.map(r => ({ id: r.id, name: r.name || '?', updated: r.updated || null, credits: Math.round((r.data || {}).credits || 0), stars: r.data ? M().totalStars(r.data) : 0, keys: (r.data || {}).keys || [], title: (r.data || {}).title || 'rookie', runs: ((r.data || {}).stats || {}).runs || 0 })) };
@@ -140,20 +139,21 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (op === 'give') {
         const g = { credits: Math.max(0, Math.floor(+body.credits || 0)), void: Math.max(0, Math.floor(+body.void || 0)), keys: [0, 1, 2, 3].map(i => Math.max(0, Math.floor(+((body.keys || [])[i]) || 0))), gems: { credits: Math.max(0, Math.floor(+((body.gems || {}).credits) || 0)), loot: Math.max(0, Math.floor(+((body.gems || {}).loot) || 0)) }, title: HX.GRANT_TITLES.includes(body.title) ? body.title : null };
         const text = String(body.text || '').trim().slice(0, 500);
-        const okk = await edit(String(body.target), d => { d.credits += g.credits; d.void += g.void; g.keys.forEach((q, i) => d.keys[i] = (d.keys[i] || 0) + q); d.gems.credits += g.gems.credits; d.gems.loot += g.gems.loot; if (g.title) { d.grants = d.grants || []; if (!d.grants.includes(g.title)) d.grants.push(g.title); } mail(d, { text, gift: g }); });
-        return okk ? { ok: true } : fail('target');
+        const okk = await edit(String(body.target), d => { d.credits += g.credits; d.void += g.void; g.keys.forEach((q, i) => d.keys[i] = (d.keys[i] || 0) + q); d.gems.credits += g.gems.credits; d.gems.loot += g.gems.loot; if (g.title) { d.grants = d.grants || []; if (!d.grants.includes(g.title)) d.grants.push(g.title); } });
+        if (!okk) return fail('target');
+        await io.addMessages([{ uid: String(body.target), text, gift: g }]);
+        return { ok: true };
       }
       if (op === 'msg') {
         const text = String(body.text || '').trim().slice(0, 500);
         if (text.length < 2) return fail('msg');
         const ids = body.target === 'all' ? (await io.listPlayers()).map(r => r.id) : [String(body.target)];
-        let n = 0;
-        for (const id of ids) if (await edit(id, d => mail(d, { text }))) n++;
-        return { ok: true, n };
+        await io.addMessages(ids.map(id => ({ uid: id, text })));
+        return { ok: true, n: ids.length };
       }
       return fail('op');
     }
-    if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null }); }
+    if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: io.getMessages ? await io.getMessages(uid) : [] }); }
     if (action === 'name') {
       const name = String(body.name || '').trim();
       if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return fail('name');
@@ -215,6 +215,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
       async openRuns(uid) { return Object.values(db.runs).filter(r => r.user === uid && !r.done).map(r => JSON.parse(JSON.stringify(r))); },
       async getRun(uid, id) { const r = db.runs[id]; return r && r.user === uid ? JSON.parse(JSON.stringify(r)) : null; },
       async putRun(uid, run) { if (!run.id) run.id = 'r' + Date.now().toString(36) + (n++); run.user = uid; db.runs[run.id] = JSON.parse(JSON.stringify(run)); return run.id; },
+      async addMessages(list) { db.messages = db.messages || []; for (const m of list) db.messages.push({ id: (db.msgSeq = (db.msgSeq || 0) + 1), user_id: m.uid, text: m.text || '', gift: m.gift || null, read: false, created_at: new Date().toISOString() }); },
+      async getMessages(uid) { return (db.messages || []).filter(m => m.user_id === uid).slice(-30).reverse().map(m => Object.assign({}, m)); },
+      async markRead(uid) { for (const m of db.messages || []) if (m.user_id === uid) m.read = true; },
       async listPlayers() { return Object.keys(db.saves).map(id => ({ id, name: (db.profiles[id] || {}).name, data: db.saves[id].data, updated: null })); },
       async addReport(uid, r) { db.reports.unshift(Object.assign({ id: Date.now() + Math.random(), user_id: uid, created_at: new Date().toISOString() }, r)); },
       async lastReport(uid) { const r = db.reports.find(x => x.user_id === uid); return r ? r.created_at : null; },

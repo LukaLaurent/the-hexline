@@ -171,11 +171,13 @@ async function play(start) {
   const cb = io.db.saves[uid].data.credits, kb = io.db.saves[uid].data.keys[3];
   r = await acall('admin', { op: 'give', target: uid, credits: 5000, keys: [0, 0, 0, 2], title: 'dev', text: 'Thanks for testing' });
   const gs = io.db.saves[uid].data;
-  ok('admin gift reaches the player', !r.error && gs.credits === cb + 5000 && gs.keys[3] === kb + 2 && gs.grants.includes('dev') && gs.inbox.some(m => m.gift && m.text === 'Thanks for testing' && !m.read), r.error || '');
+  ok('admin gift reaches the player', !r.error && gs.credits === cb + 5000 && gs.keys[3] === kb + 2 && gs.grants.includes('dev') && io.db.messages.some(m => m.user_id === uid && m.gift && m.text === 'Thanks for testing' && !m.read), r.error || '');
   r = await acall('admin', { op: 'msg', target: 'all', text: 'Server maintenance tonight' });
-  ok('admin message to everyone', !r.error && r.n >= 2 && io.db.saves[uid].data.inbox.some(m => m.text === 'Server maintenance tonight'), JSON.stringify(r));
+  ok('admin message to everyone', !r.error && r.n >= 2 && io.db.messages.filter(m => m.text === 'Server maintenance tonight').length === r.n, JSON.stringify(r));
+  r = await call('load');
+  ok('messages come with load', r.inbox.length >= 2 && r.inbox.some(m => !m.read));
   r = await call('read');
-  ok('player marks messages read', !r.error && r.save.inbox.every(m => m.read));
+  ok('player marks messages read', !r.error && r.inbox.every(m => m.read));
   r = await S.route(uid, 'load', { version: '0.0.1' }, io);
   ok('old version refused', r.error === 'version');
 })();

@@ -67,6 +67,9 @@ const io = {
   },
   async addReport(uid: string, r: any) { await db('reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: uid, kind: r.kind, text: r.text, version: r.version, info: r.info }) }); },
   async lastReport(uid: string) { const r = await db(`reports?user_id=eq.${uid}&select=created_at&order=created_at.desc&limit=1`); const rows = r.ok ? await r.json() : []; return rows[0] ? rows[0].created_at : null; },
+  async addMessages(list: any[]) { if (list.length) await db('messages', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(list.map(m => ({ user_id: m.uid, text: m.text || '', gift: m.gift || null }))) }); },
+  async getMessages(uid: string) { const r = await db(`messages?user_id=eq.${uid}&select=id,text,gift,read,created_at&order=id.desc&limit=30`); return r.ok ? await r.json() : []; },
+  async markRead(uid: string) { await db(`messages?user_id=eq.${uid}&read=eq.false`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ read: true }) }); },
   async listPlayers() {
     const r = await db('saves?select=user_id,data,updated_at&order=updated_at.desc&limit=500');
     const rows = r.ok ? await r.json() : [];

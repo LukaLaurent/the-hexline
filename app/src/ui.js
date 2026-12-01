@@ -31,7 +31,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('pageTitle').textContent = t('tab.' + U.tab);
     document.documentElement.lang = HX.lang;
     document.body.classList.toggle('nomotion', !S().opt.motion);
-    const N = U.notes(), unread = (S().inbox || []).filter(m => !m.read).length, bn = unread + (N.fresh ? 1 : 0);
+    const N = U.notes(), unread = HX.Online.inbox.filter(m => !m.read).length, bn = unread + (N.fresh ? 1 : 0);
     $('bellN').textContent = bn; $('bellN').classList.toggle('hidden', !bn);
     $('nav').querySelector('[data-tab="player"]').classList.toggle('pin', U.rpNew());
     $('nav').querySelector('[data-tab="research"]').classList.toggle('pin', N.research > 0);
@@ -741,7 +741,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('gGo').disabled = true;
       const x = await HX.Online.call('admin', body);
       if (x.error) { U.flash(t('rk.fail')); $('gGo').disabled = false; return; }
-      HX.Sound.play('relic'); U.flash(t('adm.done', { n: p.name })); U.closeSheet(); await HX.Online.call('daily'); U.wallet(); if (U.sub === 'admin') U.adminPanel();
+      HX.Sound.play('relic'); U.flash(t('adm.done', { n: p.name })); U.closeSheet(); await HX.Online.call('load'); U.wallet(); if (U.sub === 'admin') U.adminPanel();
     };
     U.openSheet();
   };
@@ -788,9 +788,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.rpNew = () => HX.Online.isAdmin() && (HX.Online.rpLatest || 0) > (S().seen.rp || 0);
   const giftTxt = g => [g.credits ? HX.fmt(g.credits) + ' ' + t('credits') : '', g.void ? g.void + ' ' + t('void') : '', ...(g.keys || []).map((q, i) => q ? q + ' x ' + t('key.' + i) : ''), g.gems && g.gems.credits ? g.gems.credits + ' x ' + t('gem.credits') : '', g.gems && g.gems.loot ? g.gems.loot + ' x ' + t('gem.loot') : '', g.title ? t('pl.gives', { x: t('ttl.' + g.title) }) : ''].filter(Boolean).join(', ');
   U.notesSheet = function () {
-    const s = S(), N = U.notes(), inbox = (s.inbox || []).slice().reverse(), unread = inbox.some(m => !m.read);
+    const s = S(), N = U.notes(), inbox = HX.Online.inbox.slice(), unread = inbox.some(m => !m.read);
     $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('notes')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
-      ${inbox.length ? `<h4>${t('msg.title')}</h4><div class="inbox">${inbox.map(m => `<div class="msg ${m.read ? '' : 'new'}"><div class="mh">${HX.appIcon}<b>${t('msg.from')}</b><small>${new Date(m.at).toLocaleString(HX.lang)}</small></div>${m.text ? '<p></p>' : ''}${m.gift ? `<div class="mg">${I().chest}<span>${giftTxt(m.gift)}</span></div>` : ''}</div>`).join('')}</div>` : ''}
+      ${inbox.length ? `<h4>${t('msg.title')}</h4><div class="inbox">${inbox.map(m => `<div class="msg ${m.read ? '' : 'new'}"><div class="mh">${HX.appIcon}<b>${t('msg.from')}</b><small>${new Date(m.created_at || m.at).toLocaleString(HX.lang)}</small></div>${m.text ? '<p></p>' : ''}${m.gift ? `<div class="mg">${I().chest}<span>${giftTxt(m.gift)}</span></div>` : ''}</div>`).join('')}</div>` : ''}
       <h4>${t('whatsnew')}</h4>${HX.NEWS.map(n => `<div class="news ${N.fresh && n === HX.NEWS[0] ? 'new' : ''}"><b>${t('version', { v: n.v })}</b><ul>${n.items.map(k => `<li>${t(k)}</li>`).join('')}</ul></div>`).join('')}`;
     $('shClose').onclick = U.closeSheet;
     $('sheet').querySelectorAll('.msg').forEach((el, i) => { const p = el.querySelector('p'); if (p) p.textContent = inbox[i].text; });
