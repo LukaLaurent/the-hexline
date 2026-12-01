@@ -80,6 +80,7 @@ const io = {
   async getDuel(id: string) { if (!/^[0-9a-f-]{36}$/.test(String(id))) return null; const r = await db(`duels?id=eq.${id}&select=*`); const rows = r.ok ? await r.json() : []; return rows[0] || null; },
   async duelsFor(uid: string) { const r = await db(`duels?or=(from_id.eq.${uid},to_id.eq.${uid})&select=*&order=created_at.desc&limit=30`); return r.ok ? await r.json() : []; },
   async patchDuel(id: string, p: any, cond: string | null) { const r = await db(`duels?id=eq.${id}${cond ? '&status=eq.' + cond : ''}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(p) }); return r.ok && (await r.json()).length === 1; },
+  async getScore(uid: string, board: string) { const r = await db(`scores?user_id=eq.${uid}&board=eq.${encodeURIComponent(board)}&select=score`); const rows = r.ok ? await r.json() : []; return rows[0] ? rows[0].score : null; },
   async findProfile(name: string) { if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return null; const r = await db(`profiles?name=ilike.${encodeURIComponent(name.replace(/_/g, '\\_'))}&select=id,name&limit=5`); const rows = r.ok ? await r.json() : []; return rows.find((x: any) => x.name.toLowerCase() === name.toLowerCase()) || null; },
   async markRead(uid: string) { await db(`messages?user_id=eq.${uid}&read=eq.false`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ read: true }) }); },
   async listPlayers() {

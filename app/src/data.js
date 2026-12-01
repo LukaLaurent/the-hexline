@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121q';
+HX.VERSION = '1.26121r';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -192,6 +192,8 @@ HX.SECTORS = [
   }
   HX.LEVELS = levels;
 })();
+HX.DUEL_MAP = { id: 'D-1', sector: 2, duel: true, main: 'drone', mix: ['dart', 'bulwark', 'glider', 'splitter', 'mender', 'brute'], boss: 'colossus', diff: 2, waves: 30, path: [[1, 0], [1, 15], [9, 15], [9, 2], [3, 2], [3, 13], [7, 13], [7, 4], [5, 4], [5, 10]], deposits: [[2, 8], [8, 9], [0, 12], [10, 5], [4, 11]] };
+HX.levelDef = i => i === -1 ? HX.DUEL_MAP : HX.LEVELS[i];
 
 HX.MODS = {
   overdrive: { credits: .25, loot: .1 },
@@ -239,6 +241,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26121r', items: ['news.126121ba', 'news.126121bb', 'news.126121bc'] },
   { v: '1.26121q', items: ['news.126121ay', 'news.126121az'] },
   { v: '1.26121p', items: ['news.126121ax'] },
   { v: '1.26121o', items: ['news.126121aw'] },
@@ -265,7 +268,7 @@ HX.NEWS = [
   { v: '0.6.0', items: ['news.600a', 'news.600b', 'news.600c', 'news.600d', 'news.600e'] }
 ];
 HX.THREAT = { max: 50, cap: 500 };
-HX.DUEL = { min: 25, max: 100, hours: 48, chatCd: 3, chatLen: 200, online: 10, maxOpen: 5 };
+HX.DUEL = { min: 25, max: 100, hours: 48, chatCd: 3, chatLen: 200, online: 10, maxOpen: 5, tiles: 3 };
 HX.threatHp = t => 1 + .06 * Math.pow(t, 1.1);
 HX.threatCredits = t => 1 + .1 * Math.pow(t, .9);
 HX.threatDrop = t => 1 + .05 * Math.pow(t, .8);

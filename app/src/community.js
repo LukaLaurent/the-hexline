@@ -8,7 +8,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const hm = iso => new Date(iso).toLocaleTimeString(HX.lang, { hour: '2-digit', minute: '2-digit' });
   const meId = () => { const a = O().auth(); return a && a.user ? a.user.id : null; };
   C.esc = esc;
-  C.chips = o => `<div class="dchips"><span>${I().map}${esc(o.lvl || o.level)}  ${esc(t('lv.' + (o.lvl || o.level)))}</span><span class="${o.hell ? 'hot' : ''}">${o.hell ? I().flame + t('du.hell') : I().wave + t('du.normal')}</span>${o.hell ? '' : `<span>${t('du.threat')} ${o.threat || 0}</span>`}<span>${I().tiles}${t(o.tiles ? 'du.tileson' : 'du.tilesoff')}</span><span class="stake">${I().credit}${o.pct}%</span></div>`;
+  const lvl = id => !id || id === HX.DUEL_MAP.id ? t('lv.' + HX.DUEL_MAP.id) : `${id}  ${t('lv.' + id)}`;
+  C.lvl = lvl;
+  C.chips = o => { const id = o.lvl || o.level, arena = !id || id === HX.DUEL_MAP.id; return `<div class="dchips"><span>${I().map}${esc(lvl(id))}</span>${arena ? `<span class="${o.upg ? '' : 'off'}">${I().lab}${t(o.upg ? 'du.upgon' : 'du.upgoff')}</span>` : `<span class="${o.hell ? 'hot' : ''}">${o.hell ? I().flame + t('du.hell') : I().wave + t('du.normal')}</span>`}${o.hell ? '' : `<span>${I().flame}${t('du.threat')} ${o.threat || 0}</span>`}<span class="${o.tiles ? '' : 'off'}">${I().tiles}${t(o.tiles ? 'du.tileson' : 'du.tilesoff')}</span><span class="stake">${I().credit}${o.pct}%</span></div>`; };
+  C.arenaSvg = (w = 88) => { const M = HX.DUEL_MAP, L = HX.Engine.layout(M), cells = []; for (let r = 0; r < HX.ROWS; r++) for (let c = 0; c < HX.COLS; c++) cells.push(`<rect x="${c + .08}" y="${r + .08}" width=".84" height=".84" rx=".18" class="${L.road.has(c + ',' + r) ? 'rd' : M.deposits.some(([x, y]) => x === c && y === r) ? 'dp' : 'fr'}"/>`); const z = L.core; return `<svg class="arena" viewBox="0 0 ${HX.COLS} ${HX.ROWS}" width="${w}" height="${Math.round(w * HX.ROWS / HX.COLS)}">${cells.join('')}<polyline points="${L.pts.map(p => p.join(',')).join(' ')}" class="ln"/><circle cx="${z[0]}" cy="${z[1]}" r=".62" class="cr"/></svg>`; };
   C.todo = () => (C.duels || []).filter(d => (d.status === 'open' && d.side === 'to') || (d.status === 'live' && !d.played)).length;
 
   C.show = function (sc) {
@@ -63,10 +66,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
   C.row = function (m) {
     const x = m.meta || {}, mine = m.user_id && m.user_id === meId(), adm = O().isAdmin();
     const del = adm ? `<button class="cdel" data-del="${m.id}" title="">${I().close}</button>` : '';
-    if (x.t === 'dres') return `<div class="csys">${I().trophy}<span>${esc(t('du.chatres', { w: x.w, l: x.l, v: x.lvl }))}</span>${del}</div>`;
-    const head = `<div class="cmh"><b class="cname" ${mine ? '' : `data-ch="${esc(m.name)}"`}>${esc(m.name)}</b>${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
-    const body = x.t === 'duel' ? `<div class="dcard"><div class="dct">${I().duel}<span>${t('du.opened')}</span></div>${C.chips(x)}${mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${t('du.accept')}</button>`}</div>` : `<p>${esc(m.text)}</p>`;
-    return `<div class="cmsg ${mine ? 'me' : ''}">${U().avatar(m.name, m.frame, 34)}<div class="cbd">${head}${body}</div></div>`;
+    if (x.t === 'dres') return `<div class="csys">${I().trophy}<span>${esc(t('du.chatres', { w: x.w, l: x.l, v: lvl(x.lvl) }))}</span>${del}</div>`;
+    const head = `<div class="cmh"><b class="cname" data-pl="${esc(m.user_id)}">${esc(m.name)}</b>${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
+    const body = x.t === 'duel' ? `<div class="dcard"><div class="dct">${I().duel}<span>${t('du.opened')}</span></div>${C.chips(x)}${x.st && x.st !== 'open' ? `<small class="muted">${x.by ? esc(t('du.takenby', { n: x.by })) : t('du.s.' + x.st)}</small>` : mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${I().play} ${t('du.take')}</button>`}</div>` : `<p>${esc(m.text)}</p>`;
+    return `<div class="cmsg ${mine ? 'me' : ''}"><button class="cav" data-pl="${esc(m.user_id)}">${U().avatar(m.name, m.frame, 34)}</button><div class="cbd">${head}${body}</div></div>`;
   };
   C.render = function () {
     const list = $('cList');
@@ -74,8 +77,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if ($('cOnl')) $('cOnl').textContent = C.online;
     const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
     list.innerHTML = C.chat.length ? C.chat.map(C.row).join('') : `<p class="muted cempty">${t('cm.empty')}</p>`;
-    list.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { const n = b.dataset.ch; U().confirm(t('du.challq', { n }), () => C.newDuel(n)); });
-    list.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => C.act('accept', b.dataset.acc));
+    list.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); C.playerSheet(b.dataset.pl); });
+    list.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => C.act('take', b.dataset.acc));
     list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => U().confirm(t('cm.del'), async () => { const r = await O().call('chat', { op: 'del', id: +b.dataset.del }); if (!r.error) { C.chat = C.chat.filter(m => m.id !== +b.dataset.del); C.render(); } }));
     if (stick) list.scrollTop = list.scrollHeight;
   };
@@ -133,7 +136,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (a === 'play') {
       const d = (C.duels || []).find(x => x.id === id);
       if (!d) return;
-      const idx = HX.LEVELS.findIndex(L => L.id === d.opts.level);
+      const lv = d.opts.level, idx = !lv || lv === HX.DUEL_MAP.id ? -1 : HX.LEVELS.findIndex(L => L.id === lv);
       HX.Play.start(idx, { duel: id });
       return;
     }
@@ -141,40 +144,37 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const ok = await new Promise(res => U().confirm(t(a === 'end' ? 'du.endq' : a === 'cancel' ? 'du.cancelq' : 'du.declineq'), () => res(true), () => res(false)));
       if (!ok) return;
     }
-    const r = await O().call('duel', { op: a === 'decline' ? 'cancel' : a, id });
-    if (r.error) { U().flash(t(r.error === 'locked' ? 'du.locked' : r.error === 'name' ? 'cm.noname' : a === 'accept' ? 'du.gone' : 'rk.fail')); return; }
+    const r = await O().call('duel', { op: a === 'decline' ? 'cancel' : a === 'take' ? 'accept' : a, id });
+    if (r.error) { U().flash(t(r.error === 'locked' ? 'du.nolevel' : r.error === 'name' ? 'cm.noname' : a === 'accept' || a === 'take' ? 'du.gone' : 'rk.fail')); if (a === 'take') C.load(); return; }
+    if (a === 'take') { C.duels = null; HX.Play.start(-1, { duel: id }); return; }
     if (a === 'accept') { U().flash(t('du.accepted')); C.sub = 'duels'; if (U().tab === 'community') C.show($('screen')); }
     await C.loadDuels();
   };
 
   C.newDuel = function (target) {
-    const s = HX.save, lv = HX.LEVELS.map((L, i) => ({ L, i })).filter(x => !x.L.tutorial && HX.Meta.unlocked(s, x.i));
-    if (!lv.length) { U().flash(t('du.nolevel')); return; }
-    const st = { hell: false, pct: 50, to: target ? 'p' : 'chat' };
+    const s = HX.save;
+    if (!HX.LEVELS.some((L, i) => !L.tutorial && HX.Meta.unlocked(s, i))) { U().flash(t('du.nolevel')); return; }
+    const st = { pct: 50, to: target ? 'p' : 'chat' };
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('cm.duels')}</small><h2>${t('du.new')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
-      <p class="muted dhow">${t('du.how')}</p>
-      <h4>${t('du.level')}</h4><select class="namein dsel" id="dLv">${lv.map((x, k) => `<option value="${x.L.id}" ${k === lv.length - 1 ? 'selected' : ''}>${x.L.id}  ${esc(t('lv.' + x.L.id))}</option>`).join('')}</select>
-      <h4>${t('du.mode')}</h4><div class="seg dseg" id="dMode"><button data-m="0" class="on">${I().wave} ${t('du.normal')}</button><button data-m="1">${I().flame} ${t('du.hell')}</button></div><small class="muted dsm" id="dModeD">${t('du.normald')}</small>
-      <div id="dThrW"><h4>${t('du.threat')} <b id="dThrV">0</b></h4><input type="range" class="drange" id="dThr" min="0" max="${HX.THREAT.max}" step="5" value="0"></div>
-      <label class="tg srow" id="dTiles"><span>${t('du.tiles')}</span><input type="checkbox"><i></i></label>
+      <div class="arenacard">${C.arenaSvg(84)}<div><b>${t('lv.' + HX.DUEL_MAP.id)}</b><p class="muted">${t('du.arenad')}</p></div></div>
+      ${['upg', 'tiles'].map(k => `<label class="tg srow" id="d_${k}"><span><b>${t('du.' + k)}</b><small>${t('du.' + k + 'd')}</small></span><input type="checkbox" ${k === 'upg' ? 'checked' : ''}><i></i></label>`).join('')}
+      <h4>${t('du.threat')} <b id="dThrV">0</b></h4><input type="range" class="drange" id="dThr" min="0" max="${HX.THREAT.max}" step="5" value="0"><small class="muted dsm">${t('du.threatd')}</small>
       <h4>${t('du.stake')} <b id="dPctV">50%</b></h4><input type="range" class="drange" id="dPct" min="${HX.DUEL.min}" max="${HX.DUEL.max}" step="5" value="50"><small class="muted dsm" id="dPctD"></small>
       <h4>${t('du.to')}</h4><div class="seg dseg" id="dTo"><button data-t="chat">${I().chat} ${t('du.tochat')}</button><button data-t="p">${I().user} ${t('du.toplayer')}</button></div>
+      <small class="muted dsm" id="dToD"></small>
       <input class="namein hidden" id="dName" maxlength="16" placeholder="${t('du.nameph')}">
       <small class="gerr" id="dErr"></small>
       <div class="sh-actions"><button class="btn primary big" id="dGo">${I().duel} ${t('du.create')}</button></div>`;
     $('shClose').onclick = U().closeSheet;
     const sync = () => {
-      $('dMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.m === '1') === st.hell));
-      $('dModeD').textContent = t(st.hell ? 'du.helld' : 'du.normald');
-      $('dThrW').classList.toggle('hidden', st.hell);
       $('dThrV').textContent = $('dThr').value;
       st.pct = +$('dPct').value;
       $('dPctV').textContent = st.pct + '%';
       $('dPctD').textContent = t('du.staked', { p: st.pct });
       $('dTo').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === st.to));
       $('dName').classList.toggle('hidden', st.to !== 'p');
+      $('dToD').textContent = t(st.to === 'p' ? 'du.topd' : 'du.tochatd');
     };
-    $('dMode').querySelectorAll('button').forEach(b => b.onclick = () => { st.hell = b.dataset.m === '1'; HX.Sound.play('ui'); sync(); });
     $('dTo').querySelectorAll('button').forEach(b => b.onclick = () => { st.to = b.dataset.t; HX.Sound.play('ui'); sync(); if (st.to === 'p') $('dName').focus(); });
     $('dThr').oninput = sync; $('dPct').oninput = sync;
     if (target) $('dName').value = target;
@@ -183,10 +183,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const to = st.to === 'p' ? $('dName').value.trim() : null;
       if (st.to === 'p' && !/^[A-Za-z0-9 _-]{3,16}$/.test(to || '')) { $('dErr').textContent = t('du.notarget'); return; }
       $('dGo').disabled = true;
-      const r = await O().call('duel', { op: 'new', level: $('dLv').value, hell: st.hell, tiles: $('dTiles').querySelector('input').checked, threat: +$('dThr').value, pct: st.pct, to });
+      const r = await O().call('duel', { op: 'new', upg: $('d_upg').querySelector('input').checked, tiles: $('d_tiles').querySelector('input').checked, threat: +$('dThr').value, pct: st.pct, to });
       if (!$('dGo')) return;
       $('dGo').disabled = false;
-      if (r.error) { $('dErr').textContent = t({ target: 'du.notarget', many: 'du.many', name: 'cm.noname', locked: 'du.locked' }[r.error] || 'rk.fail'); return; }
+      if (r.error) { $('dErr').textContent = t({ target: 'du.notarget', many: 'du.many', name: 'cm.noname', locked: 'du.nolevel' }[r.error] || 'rk.fail'); return; }
       U().closeSheet();
       HX.Sound.play('relic');
       U().flash(t('du.created'));
@@ -197,6 +197,24 @@ var HX = globalThis.HX || (globalThis.HX = {});
     U().openSheet();
   };
 
+  C.playerSheet = async function (id) {
+    if (!id || id === 'null') return;
+    $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('pl.profile')}</small><h2>&nbsp;</h2></div><button class="x" id="shClose">${I().close}</button></div><div class="spinwrap"><div class="spin"></div></div>`;
+    $('shClose').onclick = U().closeSheet;
+    U().openSheet();
+    const r = await O().call('player', { id });
+    if (!$('shClose')) return;
+    if (r.error || !r.player) { U().closeSheet(); U().flash(t('rk.fail')); return; }
+    const p = r.player, self = id === meId() || (O().mock && id === 'mock');
+    const stat = (ic, label, v) => `<div class="pst">${ic}<span><small>${label}</small><b>${v}</b></span></div>`;
+    $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('pl.profile')}</small><h2>${esc(p.name)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+      <div class="pcard">${U().avatar(p.name, p.frame, 64)}<div><small class="muted">${t('trar.' + (HX.TITLE_RAR[p.title] || 0))}</small>${U().ttl(p.title)}</div></div>
+      <div class="pstats">${stat(I().trophy, t('pp.rank'), p.rank ? '#' + HX.fmt(p.rank) : '-')}${stat(I().map, t('pp.best'), p.best ? esc(p.best) + '  ' + esc(t('lv.' + p.best)) : '-')}${stat(I().star, t('stars'), p.stars)}${stat(I().flame, t('pp.hell'), p.hell ? t('wave') + ' ' + p.hell : '-')}${stat(I().duel, t('pp.duels'), p.duelW)}${stat(I().wave, t('pl.runs'), HX.fmt(p.runs))}</div>
+      ${self ? '' : `<div class="sh-actions"><button class="btn primary big" id="ppDuel">${I().duel} ${t('pp.duel')}</button></div>`}`;
+    $('shClose').onclick = U().closeSheet;
+    if ($('ppDuel')) $('ppDuel').onclick = () => { HX.Sound.play('ui'); C.newDuel(p.name); };
+  };
+
   C.resultHtml = function (d) {
     if (!d) return '';
     if (d.status !== 'done') return `<div class="dbox wait">${I().duel}<span><b>${t('du.saved')}</b><small>${esc(t('du.waitfor', { n: d.vs || t('du.anyone') }))}</small></span></div>`;
@@ -205,8 +223,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   C.msgText = function (m) {
     const x = m.meta;
     if (!x) return m.text;
-    if (x.t === 'inv') return t('du.m.inv', { n: x.from, l: x.lvl, p: x.pct });
-    if (x.t === 'acc') return t('du.m.acc', { n: x.from, l: x.lvl });
+    if (x.t === 'inv') return t('du.m.inv', { n: x.from, l: lvl(x.lvl), p: x.pct });
+    if (x.t === 'acc') return t('du.m.acc', { n: x.from, l: lvl(x.lvl) });
     if (x.t === 'dres') return x.r === 'draw' ? t('du.m.draw', { n: x.vs }) : t(x.r === 'win' ? 'du.m.win' : 'du.m.lose', { n: x.vs, c: HX.fmt(x.c || 0), p: x.pct });
     return m.text || '';
   };

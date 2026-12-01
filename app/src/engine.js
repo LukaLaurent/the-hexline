@@ -40,7 +40,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.diff = (G, w) => G.mul * (1 + ((G.rdiff || G.def.diff || 1) - 1) * (.3 + .7 * Math.min(1, (w - 1) / 15)));
 
   E.create = function (levelIdx, opt = {}) {
-    const def = HX.LEVELS[levelIdx];
+    const def = HX.levelDef(levelIdx);
     const rk = opt.ranked || null, hell = !!rk && rk.mode !== 'f';
     const B = hell ? E.defaultBuffs() : (opt.buffs || E.defaultBuffs());
     if (hell) for (const k in B.lvlMax) B.lvlMax[k] = HX.RANKED.lvlMax;
@@ -79,7 +79,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   E.restore = function (str) {
     const o = JSON.parse(str), G = o;
-    G.def = HX.LEVELS[o.idx]; G.L = E.layout(G.def);
+    G.def = HX.levelDef(o.idx); G.L = E.layout(G.def);
     G.maxW = o.maxW === -1 ? Infinity : o.maxW;
     G.deposits = new Set(o.deposits);
     G.fx = []; G.ev = [];

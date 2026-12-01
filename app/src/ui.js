@@ -420,7 +420,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const s = S(), tree = treeOf(n), el = $('nodeCard'), st = M().nodeState(s, tree, n), miss = M().missing(s, tree, n);
     if (n.root) { el.classList.add('hidden'); return; }
     const col = HX.BRANCH_COLOR[n.b], maxed = st === 'owned', lv = tree === 'star' ? 0 : M().lvl(s, n), cap = tree === 'star' ? 1 : M().labCap(n), multi = !n.inf && cap > 1, gate = tree === 'lab' && M().gate(s, n);
-    const line = (ic, name, have, need, hint, mat) => `<div class="cl ${have >= need || maxed ? '' : 'bad'}" title="${name}">${ic}<span>${mat ? '' : name}${have < need && !maxed && hint ? `<small>${hint}</small>` : ''}</span><b>${HX.fmt(have)} / ${HX.fmt(need)}</b></div>`;
+    const line = (ic, name, have, need, hint) => `<div class="cl ${have >= need || maxed ? '' : 'bad'}">${ic}<span><em>${name}</em>${have < need && !maxed && hint ? `<small>${hint}</small>` : ''}</span><b>${HX.fmt(have)} / ${HX.fmt(need)}</b></div>`;
     let cost = '';
     if (tree === 'star') cost = line(I().star, t('stars'), M().freeStars(s), n.cost);
     else if (!maxed) {
