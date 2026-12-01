@@ -204,7 +204,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const r = S.act(save, action, body);
       if (r.error) return r;
       const prof = await io.getProfile(uid);
-      if (prof) await io.setProfile(uid, Object.assign({}, prof, r.profile));
+      if (prof) { r.profile = Object.assign({}, prof, r.profile); await io.setProfile(uid, r.profile); }
       return commit(r);
     }
     if (action === 'resetSave') { Object.assign(save, S.fresh()); for (const k of Object.keys(save)) if (!(k in S.fresh())) delete save[k]; return commit({}); }

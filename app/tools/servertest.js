@@ -66,6 +66,7 @@ async function play(start) {
   ok('cannot equip a locked title', r.error === 'title');
   r = await call('equip', { title: 'defender' });
   ok('equip unlocked title', !r.error && r.save.title === 'defender', r.error || '');
+  ok('equip keeps the player name', r.profile && r.profile.name === 'Tester_1' && r.profile.title === 'defender', JSON.stringify(r.profile));
   io.db.saves[uid].data.keys[0] = 7;
   r = await call('chest', { rar: 0, all: true });
   ok('open all keys at once', !r.error && r.n === 7 && r.save.keys[0] === 0 && r.items.length > 0, `items ${r.items && r.items.length}`);

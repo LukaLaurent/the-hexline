@@ -71,7 +71,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     chain = p.catch(() => { });
     return p.then(r => {
       if (r && r.save) HX.save = HX.Meta.merge(r.save);
-      if (r && r.profile) O.profile = r.profile;
+      if (r && r.profile) O.profile = Object.assign({}, O.profile || {}, r.profile);
       if (r && r.inbox) { O.inbox = r.inbox; if (HX.UI.wallet) HX.UI.wallet(); }
       if (r && r.error === 'version') O.updateReady('?');
       else if (r && (r.error === 'offline' || r.error === 'server' || r.error === 'engine')) O.lost();
