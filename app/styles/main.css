@@ -1196,3 +1196,14 @@ body.nomotion svg.arena .ln { animation: none; }
 .pst b { overflow-wrap: anywhere; }
 #d_upg, #d_tiles { flex-wrap: nowrap; gap: 14px; align-items: center; }
 #d_upg > span, #d_tiles > span { flex: 1 1 auto; }
+
+.node-card > .nc-body { touch-action: pan-y; }
+.dmini { margin-top: 6px; width: fit-content; max-width: 100%; min-width: 180px; padding: 10px 12px; border-radius: 12px; border: 1px solid #ff6b3d55; background: linear-gradient(135deg, #ff6b3d14, #b46bff10); display: flex; flex-direction: column; gap: 8px; }
+.dkv { display: grid; grid-template-columns: auto auto; gap: 3px 16px; margin: 0; font-size: 13.5px; }
+.dkv dt { color: var(--mute); }
+.dkv dd { margin: 0; font-weight: 700; text-align: right; }
+.dkv dd.y { color: var(--green); }
+.dkv dd.n { color: var(--mute); }
+.dkv dd.g { color: var(--gold); }
+.dmini .btn { align-self: stretch; }
+.dmul { color: var(--gold); font-weight: 600; }

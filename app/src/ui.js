@@ -401,7 +401,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     };
     wrap.onpointerup = up; wrap.onpointercancel = up;
     const zoomAt = (sx, sy, f) => { const z = Math.max(.12, Math.min(2.5, view.z * f)); view.x = sx - (sx - view.x) * z / view.z; view.y = sy - (sy - view.y) * z / view.z; view.z = z; apply(); };
-    wrap.onwheel = e => { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); };
+    wrap.onwheel = e => { if (e.target.closest('.node-card:not(.hidden),.tree-tools')) return; e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); };
   };
 
   U.coreCard = function (k) {

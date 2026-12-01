@@ -11,6 +11,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const lvl = id => !id || id === HX.DUEL_MAP.id ? t('lv.' + HX.DUEL_MAP.id) : `${id}  ${t('lv.' + id)}`;
   C.lvl = lvl;
   C.chips = o => { const id = o.lvl || o.level, arena = !id || id === HX.DUEL_MAP.id; return `<div class="dchips"><span>${I().map}${esc(lvl(id))}</span>${arena ? `<span class="${o.upg ? '' : 'off'}">${I().lab}${t(o.upg ? 'du.upgon' : 'du.upgoff')}</span>` : `<span class="${o.hell ? 'hot' : ''}">${o.hell ? I().flame + t('du.hell') : I().wave + t('du.normal')}</span>`}${o.hell ? '' : `<span>${I().flame}${t('du.threat')} ${o.threat || 0}</span>`}<span class="${o.tiles ? '' : 'off'}">${I().tiles}${t(o.tiles ? 'du.tileson' : 'du.tilesoff')}</span><span class="stake">${I().credit}${o.pct}%</span></div>`; };
+  C.mult = th => ({ c: HX.fmtx(HX.threatCredits(th || 0)), l: HX.fmtx(HX.threatDrop(th || 0)) });
+  C.kv = o => { const id = o.lvl || o.level, arena = !id || id === HX.DUEL_MAP.id, m = C.mult(o.threat), yn = v => `<dd class="${v ? 'y' : 'n'}">${t(v ? 'du.yes' : 'du.no')}</dd>`; return `<dl class="dkv">${arena ? '' : `<dt>${t('du.level')}</dt><dd>${esc(id)}</dd>`}${o.hell ? `<dt>${t('du.hell')}</dt>${yn(true)}` : ''}${arena ? `<dt>${t('du.k.upg')}</dt>${yn(o.upg)}` : ''}<dt>${t('du.k.tiles')}</dt>${yn(o.tiles)}<dt>${t('du.threat')}</dt><dd>${o.threat || 0}</dd><dt>${t('du.stake')}</dt><dd class="g">${o.pct}%</dd><dt>${t('du.k.credits')}</dt><dd>x${m.c}</dd><dt>${t('du.k.loot')}</dt><dd>x${m.l}</dd></dl>`; };
   C.arenaSvg = (w = 88) => { const M = HX.DUEL_MAP, L = HX.Engine.layout(M), cells = []; for (let r = 0; r < HX.ROWS; r++) for (let c = 0; c < HX.COLS; c++) cells.push(`<rect x="${c + .08}" y="${r + .08}" width=".84" height=".84" rx=".18" class="${L.road.has(c + ',' + r) ? 'rd' : M.deposits.some(([x, y]) => x === c && y === r) ? 'dp' : 'fr'}"/>`); const z = L.core; return `<svg class="arena" viewBox="0 0 ${HX.COLS} ${HX.ROWS}" width="${w}" height="${Math.round(w * HX.ROWS / HX.COLS)}">${cells.join('')}<polyline points="${L.pts.map(p => p.join(',')).join(' ')}" class="ln"/><circle cx="${z[0]}" cy="${z[1]}" r=".62" class="cr"/></svg>`; };
   C.todo = () => (C.duels || []).filter(d => (d.status === 'open' && d.side === 'to') || (d.status === 'live' && !d.played)).length;
 
@@ -68,7 +70,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const del = adm ? `<button class="cdel" data-del="${m.id}" title="">${I().close}</button>` : '';
     if (x.t === 'dres') return `<div class="csys">${I().trophy}<span>${esc(t('du.chatres', { w: x.w, l: x.l, v: lvl(x.lvl) }))}</span>${del}</div>`;
     const head = `<div class="cmh"><b class="cname" data-pl="${esc(m.user_id)}">${esc(m.name)}</b>${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
-    const body = x.t === 'duel' ? `<div class="dcard"><div class="dct">${I().duel}<span>${t('du.opened')}</span></div>${C.chips(x)}${x.st && x.st !== 'open' ? `<small class="muted">${x.by ? esc(t('du.takenby', { n: x.by })) : t('du.s.' + x.st)}</small>` : mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${I().play} ${t('du.take')}</button>`}</div>` : `<p>${esc(m.text)}</p>`;
+    const body = x.t === 'duel' ? `<div class="dmini"><div class="dct">${I().duel}<span>${t('du.open1')}</span></div>${C.kv(x)}${x.st && x.st !== 'open' ? `<small class="muted">${x.by ? esc(t('du.takenby', { n: x.by })) : t('du.s.' + x.st)}</small>` : mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${I().play} ${t('du.take')}</button>`}</div>` : `<p>${esc(m.text)}</p>`;
     return `<div class="cmsg ${mine ? 'me' : ''}"><button class="cav" data-pl="${esc(m.user_id)}">${U().avatar(m.name, m.frame, 34)}</button><div class="cbd">${head}${body}</div></div>`;
   };
   C.render = function () {
@@ -158,7 +160,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('cm.duels')}</small><h2>${t('du.new')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="arenacard">${C.arenaSvg(84)}<div><b>${t('lv.' + HX.DUEL_MAP.id)}</b><p class="muted">${t('du.arenad')}</p></div></div>
       ${['upg', 'tiles'].map(k => `<label class="tg srow" id="d_${k}"><span><b>${t('du.' + k)}</b><small>${t('du.' + k + 'd')}</small></span><input type="checkbox" ${k === 'upg' ? 'checked' : ''}><i></i></label>`).join('')}
-      <h4>${t('du.threat')} <b id="dThrV">0</b></h4><input type="range" class="drange" id="dThr" min="0" max="${HX.THREAT.max}" step="5" value="0"><small class="muted dsm">${t('du.threatd')}</small>
+      <h4>${t('du.threat')} <b id="dThrV">0</b></h4><input type="range" class="drange" id="dThr" min="0" max="${HX.THREAT.max}" step="5" value="0"><small class="muted dsm">${t('du.threatd')}</small><small class="dsm dmul" id="dMul"></small>
       <h4>${t('du.stake')} <b id="dPctV">50%</b></h4><input type="range" class="drange" id="dPct" min="${HX.DUEL.min}" max="${HX.DUEL.max}" step="5" value="50"><small class="muted dsm" id="dPctD"></small>
       <h4>${t('du.to')}</h4><div class="seg dseg" id="dTo"><button data-t="chat">${I().chat} ${t('du.tochat')}</button><button data-t="p">${I().user} ${t('du.toplayer')}</button></div>
       <small class="muted dsm" id="dToD"></small>
@@ -168,6 +170,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('shClose').onclick = U().closeSheet;
     const sync = () => {
       $('dThrV').textContent = $('dThr').value;
+      const m = C.mult(+$('dThr').value);
+      $('dMul').textContent = t('du.mult', { c: m.c, l: m.l });
       st.pct = +$('dPct').value;
       $('dPctV').textContent = st.pct + '%';
       $('dPctD').textContent = t('du.staked', { p: st.pct });
