@@ -63,7 +63,7 @@ function create() {
   setInterval(() => { if (win) flush(); }, 30000);
   win.webContents.on('did-finish-load', () => setTimeout(() => { if (win) flush(); }, 4000));
   win.on('closed', () => { win = null; stopServer(); });
-  win.loadURL(START);
+  win.webContents.session.clearCache().catch(() => { }).finally(() => { if (win) win.loadURL(START); });
 }
 
 ipcMain.on('retry', () => { if (win) win.loadURL(START); });
