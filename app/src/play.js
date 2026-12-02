@@ -101,7 +101,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : res && res.error === 'duel' ? 'du.gone' : 'rk.fail')); if (opt.duel) HX.Community.loadDuels(); return; }
     const run = res.run;
     const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, surge: run.surge || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
+    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, surge: run.surge || undefined, cx2: !!run.cx2, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
     Object.assign(P.G, { log: [], run: run.id, sent: 0, li: 0, q: [] });
     if (run.kind === 'ranked') opt.ranked = HX.Ranked.board(run.board);
     P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null, duel: opt.duel || null, vs: run.vs || null };

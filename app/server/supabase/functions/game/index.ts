@@ -108,6 +108,12 @@ const io = {
     const r = await db('payouts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id }) });
     return r.ok;
   },
+  async deleteUser(id: string) {
+    if (!/^[0-9a-f-]{36}$/.test(String(id))) return;
+    for (const [t, f] of [['runs', 'user_id'], ['scores', 'user_id'], ['messages', 'user_id'], ['chat', 'user_id'], ['reports', 'user_id'], ['saves', 'user_id'], ['profiles', 'id']]) await db(`${t}?${f}=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await db(`duels?or=(from_id.eq.${id},to_id.eq.${id})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await fetch(`${URL_}/auth/v1/admin/users/${id}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+  },
   async sumLevels(uid: string) {
     const r = await db(`scores?user_id=eq.${uid}&board=like.l:*&select=wave`);
     const rows = r.ok ? await r.json() : [];

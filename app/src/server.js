@@ -29,7 +29,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       mods.threat = Math.max(0, Math.min(cap, Math.floor(+body.mods.threat || 0)));
     }
     const seed = 1 + Math.floor(Math.random() * 2147483000);
-    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, surge: L.tutorial ? null : HX.surgeAt(now && now.getTime ? now.getTime() : Date.now()), auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
+    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, cx2: !L.tutorial && (save.cx2 || 0) > (now && now.getTime ? now.getTime() : Date.now()), surge: L.tutorial ? null : HX.surgeAt(now && now.getTime ? now.getTime() : Date.now()), auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
   };
   S.tileInv = save => (save.tiles || []).map(x => ({ id: x.id, k: x.k, r: x.r }));
   S.duelEv = run => ({ id: 'duel', kind: 'duel', level: run.level, seed: run.seed, mods: {}, ramp: HX.RANKED.ramp, mode: 'h', open: true });
@@ -132,7 +132,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   S.createGame = function (run) {
     if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B, { tileInv: [], fixed: run.opts.fixed });
     const idx = run.level === HX.DUEL_MAP.id ? -1 : HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
-    return E().create(idx, { surge: o.surge || undefined, duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
+    return E().create(idx, { cx2: !!o.cx2, surge: o.surge || undefined, duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
   };
   S.stepRun = function (save, run, body) {
     if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
@@ -199,6 +199,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (action === 'tilesell' || action === 'tilemerge') return Object.prototype.hasOwnProperty.call(HX.TILES, b.k) && int(b.r, 0, HX.TILE_RAR.length - 1);
     if (action === 'slot' || action === 'enchant') return HX.LEVELS.some(L => L.id === b.level && !L.tutorial);
     if (action === 'chest') return int(b.rar | 0, 0, HX.KEYS.length - 1);
+    if (action === 'spin') return true;
     if (action === 'buykey') return Object.prototype.hasOwnProperty.call(HX.KEY_PRICE, b.rar | 0);
     if (action === 'buy') return b.tree === 'star' || b.tree === 'lab';
     if (action === 'ui') {
@@ -225,6 +226,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (action === 'resetStars') M().resetStars(save);
     else if (action === 'craft') { const n = M().craft(save, b.type, b.key, b.tier | 0, Math.min(9999, b.times | 0 || 1), b.target === undefined || b.target === null ? undefined : b.target | 0); if (!n) return fail('craft'); out.n = n; }
     else if (action === 'sell') { const cr = M().sell(save, b.type, b.key, b.tier | 0, Math.max(1, b.q | 0)); if (!cr) return fail('sell'); out.cr = cr; }
+    else if (action === 'spin') { const r = M().spin(save); if (!r) return fail('spin'); out.spin = r; }
     else if (action === 'buykey') { const rar = b.rar | 0, p = HX.KEY_PRICE[rar]; if (!p || save.credits < p) return fail('buykey'); save.credits -= p; save.keys[rar] = (save.keys[rar] || 0) + 1; out.ok = true; }
     else if (action === 'chest') { const rar = b.rar | 0, n = b.all ? Math.min(HX.OPEN_ALL, save.keys[rar] || 0) : 1; const r = n > 0 && M().openChests(save, rar, n); if (!r) return fail('chest'); save.stats.chests = (save.stats.chests || 0) + n; out.items = r; out.n = n; }
     else if (action === 'qclaim') { const r = M().claimQuick(save, b.i | 0); if (!r) return fail('qclaim'); out.reward = r; }
@@ -276,7 +278,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const prof = await io.getProfile(uid);
       if (!prof || !prof.name) return fail('name');
       if (prof.muted_until && new Date(prof.muted_until) > now) return Object.assign(fail('muted', 403), { until: prof.muted_until });
-      const text = String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, HX.DUEL.chatLen);
+      const text = S.clean(String(body.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, HX.DUEL.chatLen));
       if (!text) return fail('chat');
       const last = await io.lastChat(uid), wait = last ? HX.DUEL.chatCd * 1000 - (now - new Date(last)) : 0;
       if (wait > 0) return fail('slow', 429);
@@ -315,6 +317,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (uid === HX.ADMIN) grant('dev');
     const edit = async (id, fn) => { for (let k = 0; k < 4; k++) { const r = await io.loadSave(id); if (!r) return false; const d = M().fix(r.data); fn(d); if (await io.saveSave(id, d, r.rev)) return true; } return false; };
     const closeRun = async old => { const G = old.state ? E().restore(old.state) : S.createGame(old); if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; } await io.putRun(uid, old); return r; };
+    if (action === 'deleteMe') { if (!io.deleteUser || body.confirm !== 'DELETE') return fail('delete'); await io.deleteUser(uid); await S.refreshGlobal(io); return { deleted: true }; }
     if (action === 'read') { await io.markRead(uid); return { inbox: await io.getMessages(uid) }; }
     if (action === 'duel') {
       const op = String(body.op || 'list'), expired = d => now - new Date(d.created_at) > HX.DUEL.hours * 3600e3;
@@ -374,14 +377,21 @@ var HX = globalThis.HX || (globalThis.HX = {});
         return { players: rows.map(r => ({ id: r.id, name: r.name || '?', updated: r.updated || null, credits: Math.round((r.data || {}).credits || 0), stars: r.data ? M().totalStars(r.data) : 0, keys: (r.data || {}).keys || [], title: (r.data || {}).title || 'rookie', runs: ((r.data || {}).stats || {}).runs || 0 })) };
       }
       if (op === 'give') {
-        const g = { credits: Math.max(0, Math.floor(+body.credits || 0)), void: Math.max(0, Math.floor(+body.void || 0)), keys: [0, 1, 2, 3].map(i => Math.max(0, Math.floor(+((body.keys || [])[i]) || 0))), gems: { credits: Math.max(0, Math.floor(+((body.gems || {}).credits) || 0)), loot: Math.max(0, Math.floor(+((body.gems || {}).loot) || 0)) }, title: HX.GRANT_TITLES.includes(body.title) ? body.title : null };
+        const g = { tickets: Math.max(0, Math.min(1000, Math.floor(+body.tickets || 0))), credits: Math.max(0, Math.floor(+body.credits || 0)), void: Math.max(0, Math.floor(+body.void || 0)), keys: [0, 1, 2, 3].map(i => Math.max(0, Math.floor(+((body.keys || [])[i]) || 0))), gems: { credits: Math.max(0, Math.floor(+((body.gems || {}).credits) || 0)), loot: Math.max(0, Math.floor(+((body.gems || {}).loot) || 0)) }, title: HX.GRANT_TITLES.includes(body.title) ? body.title : null };
         const text = String(body.text || '').trim().slice(0, 500);
         if (body.target !== 'all' && !/^[0-9A-Za-z-]{1,40}$/.test(String(body.target))) return fail('target');
       const ids = body.target === 'all' ? (await io.listPlayers()).map(r => r.id) : [String(body.target)], done = [];
-        for (const id of ids) if (await edit(id, d => { d.credits += g.credits; d.void += g.void; g.keys.forEach((q, i) => d.keys[i] = (d.keys[i] || 0) + q); d.gems.credits += g.gems.credits; d.gems.loot += g.gems.loot; if (g.title) { d.grants = d.grants || []; if (!d.grants.includes(g.title)) d.grants.push(g.title); } })) done.push(id);
+        for (const id of ids) if (await edit(id, d => { d.credits += g.credits; d.void += g.void; g.keys.forEach((q, i) => d.keys[i] = (d.keys[i] || 0) + q); d.gems.credits += g.gems.credits; d.gems.loot += g.gems.loot; d.tickets = (d.tickets || 0) + g.tickets; if (g.title) { d.grants = d.grants || []; if (!d.grants.includes(g.title)) d.grants.push(g.title); } })) done.push(id);
         if (!done.length) return fail('target');
         await io.addMessages(done.map(id => ({ uid: id, text, gift: g })));
         return { ok: true, n: done.length };
+      }
+      if (op === 'stats') return { stats: await S.stats(io, now) };
+      if (op === 'delete') {
+        const id = String(body.target || '');
+        if (!/^[0-9A-Za-z-]{1,40}$/.test(id) || id === uid || !io.deleteUser) return fail('target');
+        await io.deleteUser(id); await S.refreshGlobal(io);
+        return { ok: true };
       }
       if (op === 'msg') {
         const text = String(body.text || '').trim().slice(0, 500);
@@ -423,7 +433,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const id = await io.putRun(uid, Object.assign({ step: 0, state: null, done: false }, st.run));
       if (duel) await io.patchDuel(duel.id, { [side + '_run']: id }, null);
       const o = st.run.opts;
-      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, surge: o.surge || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
+      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, surge: o.surge || null, cx2: !!o.cx2, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
     }
     if (action === 'step') {
       const run = await io.getRun(uid, body.id);
@@ -467,6 +477,33 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   const G_QUIT = r => !r.result || r.result.waves <= 0;
+  S.BAD = ['fuck', 'motherfuck', 'shit', 'bitch', 'cunt', 'asshole', 'pussy', 'bastard', 'nigg', 'fagg', 'whore', 'slut', 'wanker', 'encul', 'niqu', 'connar', 'connass', 'salop', 'putain', 'merde', 'batard', 'pede', 'tapette', 'fdp', 'ntm', 'nique'];
+  S.BAD1 = ['dick', 'cock', 'twat', 'fag', 'pute', 'putes', 'con', 'cons', 'conne', 'pd', 'tg', 'chier', 'couille', 'couilles', 'salaud', 'bougnoule', 'negro', 'enfoire', 'cul', 'stfu', 'kys'];
+  S.norm = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(.)\1+/g, '$1').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/\$/g, 's');
+  S.clean = text => { let prev = ''; return text.replace(/[\p{L}\p{N}$]+/gu, w => { const n = S.norm(w), bad = S.BAD.some(b => n.startsWith(S.norm(b))) || S.BAD1.includes(n) || (n === 'gueule' && prev === 'ta'); prev = n; return bad ? '*'.repeat(w.length) : w; }); };
+  S.stats = async function (io, now) {
+    const rows = (await io.listPlayers()).filter(r => r.data), t = now.getTime ? now.getTime() : Date.now(), n = rows.length || 1, sum = f => rows.reduce((a, r) => a + (+f(r.data) || 0), 0);
+    const use = {}, lv = {}, reach = {}, sect = {}, lab = {}, keys = [0, 0, 0, 0];
+    for (const r of rows) {
+      const d = r.data, st = d.stats || {};
+      for (const k in d.usage || {}) use[k] = (use[k] || 0) + d.usage[k];
+      for (const k in st.lv || {}) lv[k] = (lv[k] || 0) + st.lv[k];
+      for (const k in d.levels || {}) if ((d.levels[k].best || 0) > 0 || d.levels[k].done) reach[k] = (reach[k] || 0) + 1;
+      const sc = M().topSector(d); sect[sc] = (sect[sc] || 0) + 1;
+      for (const k in d.lab || {}) if (d.lab[k]) lab[k] = (lab[k] || 0) + 1;
+      (d.keys || []).forEach((q, i) => { if (i < 4) keys[i] += q || 0; });
+    }
+    const sc = io.levelScores ? await io.levelScores() : [], mode = m => { const x = sc.filter(s => s.board.endsWith(':' + m)), w = x.map(s => Math.floor(s.score / 1000)); return { n: x.length, avg: w.length ? +(w.reduce((a, b) => a + b, 0) / w.length).toFixed(1) : 0, max: w.length ? Math.max(...w) : 0 }; };
+    const runs = sum(d => (d.stats || {}).runs), cr = sum(d => (d.stats || {}).cr), crRuns = rows.filter(r => (r.data.stats || {}).cr).reduce((a, r) => a + (r.data.stats.runs || 0), 0);
+    const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k);
+    return {
+      players: rows.length, act1: rows.filter(r => r.updated && t - Date.parse(r.updated) < 864e5).length, act7: rows.filter(r => r.updated && t - Date.parse(r.updated) < 7 * 864e5).length,
+      runs, avgRuns: +(runs / n).toFixed(1), avgCr: crRuns ? Math.round(cr / crRuns) : 0, avgCredits: Math.round(sum(d => d.credits) / n), avgTime: +(sum(d => (d.stats || {}).time) / n / 3600).toFixed(1),
+      avgStars: +(sum(d => M().totalStars(d)) / n).toFixed(1), avgLab: +(sum(d => Object.keys(d.lab || {}).length) / n).toFixed(1), chests: sum(d => (d.stats || {}).chests), avgChests: +(sum(d => (d.stats || {}).chests) / n).toFixed(1),
+      keys, gems: [sum(d => (d.gems || {}).credits), sum(d => (d.gems || {}).loot)], tickets: sum(d => d.tickets), spins: sum(d => (d.stats || {}).spins), duelW: sum(d => (d.stats || {}).duelW), evRuns: sum(d => (d.stats || {}).ev),
+      hellBest: +(sum(d => (d.stats || {}).hell) / n).toFixed(1), use, lv: top(lv, 12), reach: top(reach, 12), sect, lab: top(lab, 10), h: mode('h'), f: mode('f')
+    };
+  };
   S.gPts = rank => Math.round(100 / Math.sqrt(rank));
   S.refreshGlobal = async function (io) {
     if (!io.levelScores || !io.setGlobal) return null;
@@ -546,6 +583,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       async levelScores() { return Object.values(db.scores).filter(x => x.board.startsWith('l:')).map(x => ({ uid: x.uid, board: x.board, score: x.score })); },
       async setGlobal(list) { for (const x of list) db.scores[x.uid + '|g:all'] = { uid: x.uid, board: 'g:all', score: x.score, wave: x.score, lives: 0, kills: 0 }; },
       async claimPayout(id) { db.payouts = db.payouts || {}; if (db.payouts[id]) return false; db.payouts[id] = new Date().toISOString(); return true; },
+      async deleteUser(id) { delete db.saves[id]; delete db.profiles[id]; for (const k of Object.keys(db.scores)) if (k.startsWith(id + '|')) delete db.scores[k]; for (const k of Object.keys(db.runs)) if (db.runs[k].user === id) delete db.runs[k]; db.messages = (db.messages || []).filter(m => m.user_id !== id); db.chat = (db.chat || []).filter(m => m.user_id !== id); db.reports = db.reports.filter(r => r.user_id !== id); for (const k of Object.keys(db.duels || {})) if (db.duels[k].from_id === id || db.duels[k].to_id === id) delete db.duels[k]; },
       async sumLevels(uid) { return Object.values(db.scores).filter(x => x.uid === uid && x.board.startsWith('l:')).reduce((a, x) => a + x.wave, 0); },
       async rank(board, score) { return 1 + Object.values(db.scores).filter(x => x.board === board && x.score > score).length; },
       async top(board, lim) { return Object.values(db.scores).filter(x => x.board === board).sort((a, b) => b.score - a.score).slice(0, lim).map(x => Object.assign({ user_id: x.uid }, x, db.profiles[x.uid] || {})); }

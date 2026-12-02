@@ -33,7 +33,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.defaultBuffs = function () {
     const per = v => Object.fromEntries(HX.TOWER_KINDS.map(k => [k, v]));
-    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), tiers: per(0), vaultMax: 0, bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
+    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), tiers: per(0), vaultMax: 0, relicDrop: 1, bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
   };
 
   E.hpMul = w => (1 + .1 * (w - 1)) * Math.pow(1.058, w - 1);
@@ -60,7 +60,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
       dmgBy: {}, dmgBoss: {}, abil: { barrage: def.tutorial ? 0 : HX.ABILITIES.barrage.start, halt: def.tutorial ? 0 : HX.ABILITIES.halt.start, harvest: 0 }, harvestNext: 0, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0, exCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
-      rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
+      rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, cx2: !rk && !!opt.cx2, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
     G.depMin = {};
     for (const f of opt.fixed || []) if (HX.TILES[f.k]) { const key = `${f.c},${f.r}`; G.tiles[key] = { k: f.k, r: f.rar, fixed: true, ch: f.ch }; E.tileDeposit(G, key, f.k); }
@@ -281,7 +281,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (e.boss && !e.child) {
       G.bossKills++;
       if (G.rnd() < HX.CORES.chance * Math.sqrt(m)) { const ck = HX.ATTACK_KINDS[Math.floor(G.rnd() * 4)]; G.loot.cores[ck] = (G.loot.cores[ck] || 0) + 1; G.ev.push({ type: 'core', k: ck, x: e.x, y: e.y }); }
-      if (G.rnd() < Math.min(1, HX.LOOT.relic * Math.sqrt(m))) {
+      if (G.rnd() < Math.min(1, HX.LOOT.relic * m * (G.B.relicDrop || 1))) {
         G.loot.relics[e.k] = (G.loot.relics[e.k] || 0) + 1;
         G.ev.push({ type: 'drop', relic: e.k, x: e.x, y: e.y });
       }

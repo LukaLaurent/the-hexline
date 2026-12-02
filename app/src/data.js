@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122l';
+HX.VERSION = '1.26122m';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -246,6 +246,12 @@ HX.CHEST_LOOT = [
   [{ t: 'core', n: 2 }, { t: 'tile', n: 2, rar: [[2, .65], [3, .35]] }, { t: 'void', q: () => [15, 30] }, { t: 'dust', tier: 2, n: 2, q: () => [2, 4] }, { t: 'ingot', tier: 2, q: () => [3, 6] }, { t: 'relic', q: () => [3, 4] }, { t: 'mineral', q: () => [20, 35] }, { t: 'credits', q: c => [18000 * c.rw, 32000 * c.rw] }, { t: 'gem', key: 'credits' }, { t: 'gem', key: 'loot' }]
 ];
 HX.VAULT_MAX = 3;
+HX.WHEEL = [
+  { k: 'credits', q: 1500, w: 18, c: '#5ef0c8' }, { k: 'key', r: 0, q: 2, w: 14, c: '#b9c3dc' }, { k: 'dust', w: 14, c: '#ff4fa3' }, { k: 'key', r: 1, q: 1, w: 10, c: '#4da3ff' },
+  { k: 'credits', q: 6000, w: 8, c: '#3dff9a' }, { k: 'gem', g: 'credits', w: 7, c: '#5ef0c8' }, { k: 'mineral', w: 9, c: '#35e0ff' }, { k: 'gem', g: 'loot', w: 7, c: '#ffd23f' },
+  { k: 'tile', w: 5, c: '#b46bff' }, { k: 'cx2', w: 5, c: '#ff9a3c' }, { k: 'key', r: 2, q: 1, w: 2.5, c: '#ffd23f' }, { k: 'key', r: 3, q: 1, w: .5, c: '#ff4fd8', jackpot: true }
+];
+HX.CX2_MIN = 30;
 HX.POISON = { dur: 4, max: .3, boss: .2 };
 HX.KEY_PRICE = { 2: 100000, 3: 1000000 };
 HX.SURGE = { hours: 4, mults: [1.5, 2, 2.5, 3] };
@@ -265,6 +271,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122m', items: ['news.126122zr', 'news.126122zs', 'news.126122zt', 'news.126122zu', 'news.126122zv', 'news.126122zw', 'news.126122zx'] },
   { v: '1.26122l', items: ['news.126122zq'] },
   { v: '1.26122k', items: ['news.126122zm', 'news.126122zn', 'news.126122zo', 'news.126122zp'] },
   { v: '1.26122j', items: ['news.126122zi', 'news.126122zj', 'news.126122zk', 'news.126122zl'] },
@@ -317,9 +324,9 @@ HX.DUEL = { min: 25, max: 100, hours: 48, chatCd: 3, chatLen: 200, online: 10, m
 HX.threatHp = t => 1 + .06 * Math.pow(t, 1.1);
 HX.threatCredits = t => 1 + .1 * Math.pow(t, .9);
 HX.threatDrop = t => 1 + .05 * Math.pow(t, .8);
-HX.XP = { base: 30, growth: 1.6, dmg: .1, rate: .03, range: .01, yield: .08, mine: .06, start: 5, cap: 15 };
+HX.XP = { base: 30, growth: 1.6, dmg: .1, rate: .03, range: .01, yield: .08, mine: .06, start: 5, cap: 25 };
 HX.BOOST = { credits: 1.5, loot: 1.5, maxCredits: 3, maxLoot: 2, hours: 4, dust: 2, mineral: 2, maxDrop: 3, kinds: ['credits', 'dust', 'mineral'] };
-HX.LOOT = { relic: .3, bossRolls: 4, killCredits: .1 };
+HX.LOOT = { relic: .15, bossRolls: 4, killCredits: .1 };
 
 HX.ABILITIES = {
   barrage: { cd: 55, radius: 1.1, dmg: 30, start: 25 },
@@ -418,7 +425,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
         }
         const [t, k] = special[b][sIdx];
         const [ex, ey] = at(d + .35 + 5 * .95, side * 1.35);
-        lnodes.push({ id: `l-${b}-${i}inf`, b, x: ex, y: ey, parent: sp, dp: i + 5, cost: cost(b, i + 5, true), eff: [[infVal[t][0], k || b, infVal[t][1]]], inf: t === 'speedMax' ? 2 : t === 'lvlMax' || t === 'boostCredits' || t === 'boostLoot' ? 10 : t === 'threatCap' ? 90 : true, tier: 3, special: t });
+        lnodes.push({ id: `l-${b}-${i}inf`, b, x: ex, y: ey, parent: sp, dp: i + 5, cost: cost(b, i + 5, true), eff: [[infVal[t][0], k || b, infVal[t][1]]], inf: t === 'speedMax' ? 2 : t === 'lvlMax' ? 18 : t === 'boostCredits' || t === 'boostLoot' ? 10 : t === 'threatCap' ? 90 : true, tier: 3, special: t });
       }
     }
     const [ix, iy] = at(1.7 + 13 * 1.15 + .2, 0);
@@ -448,6 +455,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     if (!n.inf && n.special !== 'tiers' && n.special !== 'vmax') n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
     if (HX.ATTACK_KINDS.includes(n.b) && n.dp >= 3) n.req = [n.b, Math.round(40 * Math.pow(1.55, n.dp - 3) * { pulse: 1, burst: .6, stasis: 2.5, needle: .25 }[n.b] / 10) * 10];
   }
+  for (const n of lnodes) if (!n.root && n.eff[0] && n.eff[0][0] === 'drop' && !n.inf) n.eff.push(['relicDrop', null, .15]);
   HX.LAB_TREE = lnodes;
   HX.LAB_CAP = 10;
 })();

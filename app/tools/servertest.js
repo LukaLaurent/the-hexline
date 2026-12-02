@@ -294,6 +294,28 @@ async function play(start, who = uid, stopW = 25) {
   r = await call('chat', { op: 'send', text: 'hello there @rival and @Tester_1 and @nobody' });
   const rs = await call('chat', { op: 'send', text: 'too fast' });
   ok('chat sends and slows spam', r.ok && rs.error === 'slow');
+  {
+    const io2 = S.memoryIO(), c9 = (a, b = {}) => S.route('u9', a, Object.assign({ version: V }, b), io2), ad = (a, b = {}) => S.route('mock', a, Object.assign({ version: V }, b), io2);
+    await c9('load'); await c9('name', { name: 'Gamma' }); await ad('load');
+    let x = await c9('spin');
+    ok('spin needs a ticket', x.error === 'spin');
+    x = await ad('admin', { op: 'give', target: 'u9', tickets: 2, text: 'hi' });
+    ok('admin gives wheel tickets', x.ok && io2.db.saves.u9.data.tickets === 2);
+    x = await c9('spin');
+    ok('spin uses a ticket and pays out', x.spin && x.spin.i >= 0 && x.save.tickets === 1, JSON.stringify(x.spin));
+    const st = await ad('admin', { op: 'stats' });
+    ok('admin stats', st.stats && st.stats.players >= 2 && st.stats.spins === 1, JSON.stringify(st.stats && { p: st.stats.players, s: st.stats.spins }));
+    ok('stats are admin only', (await c9('admin', { op: 'stats' })).error === 'admin');
+    await c9('chat', { op: 'send', text: 'putain de merde' });
+    ok('bad words are hidden in chat', io2.db.chat.some(m => m.text === '****** de *****'), JSON.stringify((io2.db.chat || []).map(m => m.text)));
+    x = await c9('deleteMe', { confirm: 'nope' });
+    ok('delete needs confirmation', x.error === 'delete' && io2.db.saves.u9);
+    x = await c9('deleteMe', { confirm: 'DELETE' });
+    ok('player deletes own account and data', x.deleted && !io2.db.saves.u9 && !io2.db.profiles.u9 && !io2.db.chat.some(m => m.user_id === 'u9'));
+    await S.route('u8', 'load', { version: V }, io2);
+    x = await ad('admin', { op: 'delete', target: 'u8' });
+    ok('admin deletes an account', x.ok && !io2.db.saves.u8);
+  }
   ok('mention sends a message to the named player only', r.ment === 1 && (io.db.messages || []).some(m => m.user_id === 'u2' && m.meta && m.meta.t === 'ment' && m.meta.from === 'Tester_1') && !(io.db.messages || []).some(m => m.user_id === uid && m.meta && m.meta.t === 'ment'), 'ment ' + r.ment);
   r = await c2('chat', { op: 'list' });
   ok('chat list and online count', r.chat.some(c => c.text.startsWith('hello there') && c.name === 'Tester_1') && r.online >= 2, 'online ' + r.online);
