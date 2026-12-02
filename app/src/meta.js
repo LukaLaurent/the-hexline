@@ -435,6 +435,22 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return cr;
   };
 
+  M.rankFinish = function (s, G, mult) {
+    const win = G.over === 'win', waves = Math.max(0, win ? G.w : G.w - 1), secF = HX.SECTORS[G.def.sector].reward;
+    const credits = Math.round(((waves * 6 + G.runCredits) * secF * M.creditMult(s, G.mods) + (G.enCredits || 0)) * mult);
+    s.credits += credits;
+    M.addLoot(s, G.loot);
+    G.loot.keys.forEach((q, i) => s.keys[i] += q);
+    for (const k in G.loot.cores) s.cores[k] = (s.cores[k] || 0) + G.loot.cores[k];
+    s.stats.time = (s.stats.time || 0) + G.step / 60;
+    M.dailyProgress(s, G, win, waves);
+    for (const k in G.usage) s.usage[k] = (s.usage[k] || 0) + G.usage[k];
+    s.stats.kills += G.kills;
+    s.stats.runs++;
+    if (win) s.stats.wins++;
+    M.save(s);
+    return { win, obj: [false, false, false], stars: 0, newStars: 0, waves, credits, first: false, evx: mult > 1 ? mult : 0, vault: 0, loot: G.loot, used: {}, badges: [] };
+  };
   M.finish = function (s, G) {
     const L = G.def, rec = s.levels[L.id] || (s.levels[L.id] = { obj: [false, false, false], stars: 0, best: 0, endless: 0 });
     const win = G.over === 'win';

@@ -483,36 +483,25 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('rCont').onclick = () => { P.exit(); HX.UI.show('sectors'); };
       return;
     }
-    if (G.ranked && !P.opt.duel) { P.finishRanked(res); return; }
-    const r = res.result;
+    const rk = G.ranked && !P.opt.duel ? G.ranked : null, r = res.result;
     HX.Sound.play(r.win ? 'win' : 'lose');
-    const title = G.quit ? t('quitT') : G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
+    const title = rk ? t('rk.over') : G.quit ? t('quitT') : G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
     const rec = HX.Meta.rec(HX.save, G.def.id);
-    const objs = G.def.tutorial || G.endless ? '' : `<div class="robj">${[t('obj.0', { n: G.maxW }), t('obj.1'), t('obj.2', { n: G.bossTotal })].map((x, i) => `<div class="${r.obj[i] ? 'ok' : rec.obj[i] ? 'had' : ''}"><i>${r.obj[i] || rec.obj[i] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`;
+    const objs = rk ? `<div class="rscore"><span><small>${t('rk.score')}</small><b>${HX.fmt(res.ranked.score)}</b></span><span><small>${t('rk.rank')}</small><b>#${res.rank}</b></span>${res.best === res.ranked.score && res.ranked.score > 0 ? `<em>${I().star} ${t('rk.best')}</em>` : ''}</div>` : G.def.tutorial || G.endless ? '' : `<div class="robj">${[t('obj.0', { n: G.maxW }), t('obj.1'), t('obj.2', { n: G.bossTotal })].map((x, i) => `<div class="${r.obj[i] ? 'ok' : rec.obj[i] ? 'had' : ''}"><i>${r.obj[i] || rec.obj[i] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`;
     ov.innerHTML = `<div class="card result split ${r.win ? 'win' : 'lose'}">
-      <div class="cl-l"><small class="rlvl">${G.def.id}  ${t('lv.' + G.def.id)}${G.endless ? '  ·  ' + t('endless') : ''}</small>
+      <div class="cl-l"><small class="rlvl">${rk ? t('ev.' + rk.kind) + '  ·  ' + t('mode.' + rk.mode) + '  ·  ' : ''}${G.def.id}  ${t('lv.' + G.def.id)}${G.endless && !rk ? '  ·  ' + t('endless') : ''}</small>
       <h2>${title}</h2>
       ${objs}
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
-      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs" data-n="${Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))}">${Art().towerImg('extractor', 1, null, 22)}<span>${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</span></small>` : ''}</div></div>
+      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.evx ? `<small class="ns">${t('ev.firstx', { n: r.evx })}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs" data-n="${Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))}">${Art().towerImg('extractor', 1, null, 22)}<span>${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</span></small>` : ''}</div></div>
       <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgBtn(G)}
       ${G.def.tutorial || P.opt.duel || (!r.credits && lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
     ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') { ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); const ex = ov.querySelector('.exs'); if (ex && ex.dataset.n) ex.lastChild.textContent = t('exearned', { n: HX.fmt(+ex.dataset.n * 2) }); } else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
-    $('rCont').onclick = () => P.exit();
-  };
-  P.finishRanked = function (out) {
-    const G = P.G, ev = G.ranked, res = out.ranked, ov = $('ov');
-    HX.Sound.play(res.wave >= G.maxW ? 'win' : 'lose');
-    ov.innerHTML = `<div class="card result ranked"><small class="rlvl">${t('ev.' + ev.kind)}  ·  ${t('mode.' + ev.mode)}  ·  ${ev.level}  ${t('lv.' + ev.level)}</small><h2>${t('rk.over')}</h2>
-      <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.rank')}</small><b>#${out.rank}</b></div></div>
-      <div class="rkstat ok">${I().check} ${t('rk.ok', { s: HX.fmt(res.score) })}${out.best === res.score ? '  ·  ' + t('rk.best') : ''}${Array.isArray(out.key) ? out.key.map(([k, q]) => '  ·  ' + t('key.' + k) + ' +' + q).join('') : ''}</div>${out.bonus ? `<div class="credits">${I().credit}<b>+${HX.fmt(out.bonus)}</b><small>${t('ev.firstx', { n: HX.EV_FIRST })}</small></div>` : ''}
-      ${P.dmgBtn(G)}<div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
-    $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
-    $('rCont').onclick = () => { P.exit(); HX.UI.show('events'); };
+    $('rCont').onclick = () => { P.exit(); if (rk) HX.UI.show('events'); };
   };
   P.dmgBtn = function (G) {
     const h = P.dmgHtml(G);

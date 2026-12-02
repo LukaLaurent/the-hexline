@@ -217,10 +217,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     box.querySelectorAll('.lvn').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); const i = +gn.dataset.i; if (!M().unlocked(S(), i)) { U.flash(t('locked')); return; } U.levelSheet(i); });
     box.querySelectorAll('.xev').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); U.eventSheet(gn.dataset.ev); });
   };
+  U.prizeHtml = kind => `<div class="prz"><h5>${I().trophy} ${t(kind === 'global' ? 'ev.prg' : 'ev.pre')}</h5><div class="pzs">${HX.EV_PRIZE[kind].map((p, i) => `<div class="pz p${i + 1}"><em>#${i + 1}</em>${p.map(([k, q]) => `<span>${Art().keyImg(k, 24)}${q > 1 ? `<b>x${q}</b>` : ''}</span>`).join('')}</div>`).join('')}</div></div>`;
   U.eventSheet = function (base) {
     const s = S(), R = HX.Ranked, ev = R.board(base + ':h'), L = HX.LEVELS.find(x => x.id === ev.level), first = !(s.evDone || {})[base];
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('ev.' + ev.kind)}</small><h2>${ev.level}  ${t('lv.' + ev.level)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
-      <div class="mhero">${Art().enemyImg(L.main, 64)}<div>${first ? `<span class="evx big">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span><small class="evfirst">${t('ev.plus')} ${HX.EV_KEYS[ev.kind].map(([k, q]) => (q > 1 ? q + ' x ' : '') + t('key.' + k)).join(', ')}</small>` : `<small class="muted">${t('ev.done1')}</small>`}</div></div>
+      <div class="mhero">${Art().enemyImg(L.main, 64)}<div>${first ? `<span class="evx big">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span>` : `<small class="muted">${t('ev.done1')}</small>`}</div></div>
+      ${U.prizeHtml(ev.kind)}
       ${Object.keys(ev.mods).filter(k => k !== 'threat').length ? `<h4>${t('modifiers')}</h4><div class="modl">${Object.keys(ev.mods).filter(k => k !== 'threat').map(k => `<div class="modr"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></div>`).join('')}</div><p class="muted modn">${t('ev.modsnote')}</p>` : ''}
       <div class="evc">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${m}">${I().play}</button></div>`).join('')}</div>`;
     $('shClose').onclick = U.closeSheet;
@@ -407,6 +409,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     };
     const centerOn = (n, z) => { view.z = z; view.x = wrap.clientWidth / 2 - n.x * G * z; view.y = 25 + wrap.clientHeight / 2 - n.y * G * z; apply(); };
     U.fitTree = () => focus(nodes);
+    U.treeFocus = id => { const n = byId[id]; if (!n) return; centerOn(n, .9); const card = $('nodeCard'); if (card && !card.classList.contains('hidden')) { view.y -= card.offsetHeight / 2; apply(); } plane.querySelectorAll('.node').forEach(o => o.classList.toggle('sel', o.dataset.id === id)); };
     wrap.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); centerOn(byId[b.dataset.jump], .8); });
     if (!view.z) requestAnimationFrame(() => focus(nodes)); else apply();
     plane.querySelectorAll('.node').forEach(b => b.onclick = e => { e.stopPropagation(); if (U.dragged) return; if (b.dataset.core) U.coreCard(b.dataset.core); else U.nodeCard(byId[b.dataset.id]); plane.querySelectorAll('.node').forEach(o => o.classList.toggle('sel', o === b)); HX.Sound.play('ui'); });
@@ -481,6 +484,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const effNow = multi && lv ? `<br><small>${t('lvl', { n: lv })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv)])).join(', ')}</small>` : '';
     const effNext = multi && lv && !maxed ? `<br><small>${t('lvl', { n: lv + 1 })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv + 1)])).join(', ')}</small>` : '';
     el.innerHTML = `<button class="x" id="ncClose">${I().close}</button><div class="nc-body"><small style="color:${col}">${head}</small><h3>${U.nodeName(tree, n)}</h3>${lvlHtml}<p>${n.eff.map(U.effText).join(', ')}${effNow}${effNext}${n.inf && lv ? `<br><small>${t('lvl', { n: lv })}: ${U.effText([n.eff[0][0], n.eff[0][1], n.eff[0][2] * lv])}</small>` : ''}</p>${gateHtml}${cost ? `<h4>${t('cost')}</h4><div class="costs">${cost}</div>` : ''}</div>${action}`;
+    if ($('rList')) { el.querySelector('.nc-body').insertAdjacentHTML('beforeend', `<button class="btn ghost sm intree" id="ncTree">${I().lab} ${t('rl.intree')}</button>`); $('ncTree').onclick = () => { HX.Sound.play('ui'); U.rmode = 'tree'; U.research($('screen')); requestAnimationFrame(() => { U.nodeCard(n); U.treeFocus(n.id); }); }; }
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
     if ($('ncBuy')) $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('buy', { tree, id: n.id }); if (r.error) { U.flash(t('rk.fail')); $('ncBuy').disabled = false; return; } HX.Sound.play('upgrade'); U.wallet(); const v = Object.assign({}, U.view), sy = $('rList') ? $('rList').scrollTop : 0; U.research($('screen')); Object.assign(U.view, v); if ($('rList')) $('rList').scrollTop = sy; U.nodeCard(n); document.querySelector(`.node[data-id="${n.id}"]`)?.classList.add('sel'); };
@@ -682,7 +686,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const evCard = base => {
       const ev = R.board(base + ':h'), L = HX.LEVELS.find(x => x.id === ev.level);
       return `<div class="evc ev-${ev.kind}"><div class="evh"><small>${t('ev.' + ev.kind)}</small><span class="evt">${I().wave} ${left(R.ends(ev.kind) - Date.now())}</span></div>
-        <div class="evl">${Art().enemyImg(L.main, 44)}<div><b>${ev.level}  ${t('lv.' + ev.level)}</b><div class="evm">${U.modsHtml(ev.mods)}</div></div>${!(s.evDone || {})[base] ? `<span class="evx">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span><span class="evrw">${HX.EV_KEYS[ev.kind].map(([k, q]) => `<span>${Art().keyImg(k, 26)}${q > 1 ? `<em>x${q}</em>` : ''}</span>`).join('')}</span>` : ''}</div>
+        <div class="evl">${Art().enemyImg(L.main, 44)}<div><b>${ev.level}  ${t('lv.' + ev.level)}</b><div class="evm">${U.modsHtml(ev.mods)}</div></div>${!(s.evDone || {})[base] ? `<span class="evx">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span>` : ''}<span class="evrw" title="${t('ev.top5')}">${I().trophy}${HX.EV_PRIZE[ev.kind][0].map(([k, q]) => `<span>${Art().keyImg(k, 26)}${q > 1 ? `<em>x${q}</em>` : ''}</span>`).join('')}</span></div>
         ${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${base}" data-mode="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${base}:${m}">${I().play}</button></div>`).join('')}</div>`;
     };
     const lv = HX.LEVELS.filter((L, i) => !L.tutorial && M().unlocked(s, i));
@@ -692,7 +696,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="dsec"><h3 class="ttl">${t('daily')}</h3>
       <div class="dailies">${D.list.map((c, i) => { const r = M().dailyReward(s, c); return `<div class="daily ${c.claimed ? 'claimed' : c.done ? 'ready' : ''}"><span class="dt-ic">${c.type === 'kill' ? Art().towerImg(c.k, 1, null, 34) : c.type === 'mine' ? Art().mineralImg(0, 34) : c.type === 'energized' ? Art().keyImg(0, 34) : c.type === 'boss' ? Art().enemyImg('monolith', 34) : `<i>${c.type === 'endless' ? I().inf : c.type === 'win' ? I().star : I().wave}</i>`}</span><span class="dt-tx"><b>${t('dl.' + c.type, { n: HX.fmt(c.need), k: c.k ? t('t.' + c.k) : '' })}</b><span class="xpb"><i style="width:${c.have / c.need * 100}%"></i></span><small>${HX.fmt(c.have)} / ${HX.fmt(c.need)}</small></span><span class="dt-rw">${Art().keyImg(r.key, 26)}<small>${I().credit}${HX.fmt(r.credits)}</small></span>${c.claimed ? `<em>${I().check}</em>` : `<button class="btn ${c.done ? 'primary' : 'ghost'} sm" data-claim="${i}" ${c.done ? '' : 'disabled'}>${t('claim')}</button>`}</div>`; }).join('')}</div></div>
       <div class="evgrid">${evCard(cur.daily)}${evCard(cur.weekly)}</div>
-      <div id="globalBox"><div class="evc global"><div class="evh"><small>${t('ev.global')}</small></div><div class="gtop" id="gTop"></div><div class="evmode">${I().trophy}<small id="gMine">${t('ev.loading')}</small><button class="btn ghost sm" id="gBoard">${I().trophy}</button></div></div></div></div>`;
+      <div id="globalBox"><div class="evc global"><div class="evh"><small>${t('ev.global')}</small><span class="evt">${I().wave} ${left(R.ends('weekly') - Date.now())}</span></div><div class="gtop" id="gTop"></div>${U.prizeHtml('global')}<div class="evmode">${I().trophy}<small id="gMine">${t('ev.loading')}</small><button class="btn ghost sm" id="gBoard">${I().trophy}</button></div></div></div></div>`;
     $('gBoard').onclick = () => { HX.Sound.play('ui'); U.globalSheet(); };
     const tick = () => { const el = $('qLeft'); if (!el) { clearInterval(U.qTimer); return; } const ms = Q.ends - Date.now(); if (ms <= 0) { clearInterval(U.qTimer); HX.Online.call('daily').then(() => { if (U.tab === 'events') U.events(sc); }); return; } el.textContent = t('qleft', { m: Math.floor(ms / 60000), s: String(Math.floor(ms / 1000) % 60).padStart(2, '0') }); };
     clearInterval(U.qTimer); U.qTimer = setInterval(tick, 1000); tick();
@@ -701,7 +705,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     O.top('g:all', 5).then(rows => {
       const el = $('gTop');
       if (!el || !rows || !rows.length) return;
-      el.innerHTML = rows.map((r, i) => `<div class="gp p${i + 1}"><em>${i + 1}</em>${U.avatar(r.name, r.frame, i === 0 ? 44 : 34)}<span class="gn"><b></b><small></small></span><strong>${HX.fmt(r.wave)}<small>${t('ev.waves')}</small></strong></div>`).join('');
+      el.innerHTML = rows.map((r, i) => `<div class="gp p${i + 1}"><em>${i + 1}</em>${U.avatar(r.name, r.frame, i === 0 ? 44 : 34)}<span class="gn"><b></b><small></small></span><strong>${HX.fmt(r.wave)}<small>${t('ev.pts')}</small></strong></div>`).join('');
       el.querySelectorAll('.gp').forEach((g, i) => { g.querySelector('.gn b').textContent = rows[i].name || '?'; U.ttlEl(g.querySelector('.gn small'), rows[i].title); });
     }).catch(() => { });
     O.mine('g:all').then(m => { const el = $('gMine'); if (el) el.textContent = m ? t('ev.gmine', { w: m.wave, r: m.rank }) : t('ev.gnone'); }).catch(() => { });
@@ -736,7 +740,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const rows = await O.top('g:all', 50), me = O.auth().user.id, mine = await O.mine('g:all');
       const list = rows.map((r, i) => Object.assign({ rank: i + 1 }, r));
       if (mine && mine.rank > rows.length) list.push(Object.assign({ rank: mine.rank, user_id: me, name: O.profile && O.profile.name, title: O.profile && O.profile.title, frame: O.profile && O.profile.frame }, mine));
-      $('boardList').innerHTML = list.length ? list.map(r => `<div class="brow ${r.user_id === me ? 'me' : ''} ${r.rank <= 3 ? 'p' + r.rank : ''}"><em>#${r.rank}</em>${U.avatar(r.name, r.frame, 34)}<span class="bn"><b></b><small></small></span><span>${HX.fmt(r.wave)} ${t('ev.waves')}</span></div>`).join('') : `<p class="muted">${t('ev.empty')}</p>`;
+      $('boardList').innerHTML = list.length ? list.map(r => `<div class="brow ${r.user_id === me ? 'me' : ''} ${r.rank <= 3 ? 'p' + r.rank : ''}"><em>#${r.rank}</em>${U.avatar(r.name, r.frame, 34)}<span class="bn"><b></b><small></small></span><span>${HX.fmt(r.wave)} ${t('ev.pts')}</span></div>`).join('') : `<p class="muted">${t('ev.empty')}</p>`;
       $('boardList').querySelectorAll('.brow').forEach((el, i) => { el.querySelector('.bn b').textContent = list[i].name || ''; U.ttlEl(el.querySelector('.bn small'), list[i].title); });
     } catch (e) { $('boardList').innerHTML = `<p class="muted">${t('rk.fail')}</p>`; }
   };

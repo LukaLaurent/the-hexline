@@ -156,16 +156,18 @@ var HX = globalThis.HX || (globalThis.HX = {});
     run.state = null;
     if (run.kind === 'ranked') {
       const res = R().result(G), ev = R().board(run.board), sp = R().split(run.board);
-      let key = null, bonus = 0;
+      let first = false;
       if (ev.kind !== 'level') {
         save.stats.events = save.stats.events || {};
         if (ev.kind === 'daily') save.stats.events[ev.key] = true;
-        if (!save.evDone[sp.base]) { save.evDone[sp.base] = true; key = HX.EV_KEYS[ev.kind]; for (const [k, q] of key) save.keys[k] += q; const Lv = HX.LEVELS.find(x => x.id === ev.level); bonus = Math.round(HX.EV_FIRST * (res.wave * 6 + (G.runCredits || 0)) * HX.SECTORS[Lv.sector].reward * M().creditMult(save, {})); save.credits += bonus; }
+        if (!save.evDone[sp.base] && res.wave > 0) { save.evDone[sp.base] = true; first = true; }
       }
       if (ev.mode === 'h') save.stats.hell = Math.max(save.stats.hell || 0, res.wave);
+      const r = M().rankFinish(save, G, first ? HX.EV_FIRST : 1);
+      save.lastRun = { credits: r.credits, loot: r.loot, used: {} };
       const got = P().check(save);
-      run.result = { ranked: res, key, ach: got, bonus };
-      return { done: true, ranked: res, key, ach: got, ev, bonus };
+      run.result = { ranked: res, result: r, ach: got };
+      return { done: true, ranked: res, result: r, ach: got, ev };
     }
     const duel = run.kind === 'duel', arena = run.level === HX.DUEL_MAP.id, keep = duel && !arena && !run.opts.tilesOn && save.fixedTiles ? save.fixedTiles[run.level] : undefined;
     const r = M().finish(save, G);
@@ -395,7 +397,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       return fail('op');
     }
-    if (action === 'load') { const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: io.getMessages ? await io.getMessages(uid) : [] }); }
+    if (action === 'load') { await S.settle(uid, save, io, edit, now); const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: io.getMessages ? await io.getMessages(uid) : [] }); }
     if (action === 'name') {
       const name = String(body.name || '').trim();
       if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return fail('name');
@@ -428,7 +430,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         const best = await io.putScore(uid, run.board, Object.assign({ ver: HX.VERSION }, r.ranked));
         const rank = await io.rank(run.board, best);
         const got = S.rankAch(save, r.ev, rank);
-        if (r.ev.kind === 'level' && io.sumLevels) { const total = await io.sumLevels(uid); await io.putScore(uid, 'g:all', { ver: HX.VERSION, score: total, wave: total, lives: 0, kills: 0 }); r.global = await io.rank('g:all', total); }
+        if (r.ev.kind === 'level') { const pts = await S.refreshGlobal(io); if (pts && pts[uid]) r.global = await io.rank('g:all', pts[uid]); }
         r.ach = (r.ach || []).concat(got); r.best = best; r.rank = rank;
         run.result = Object.assign(run.result || {}, { best, rank, ach: r.ach });
         delete r.ev;
@@ -438,7 +440,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         const board = 'l:' + run.level + ':f';
         r.best = await io.putScore(uid, board, Object.assign({ ver: HX.VERSION }, r.score));
         r.rank = await io.rank(board, r.best);
-        if (io.sumLevels) { const total = await io.sumLevels(uid); await io.putScore(uid, 'g:all', { ver: HX.VERSION, score: total, wave: total, lives: 0, kills: 0 }); }
+        await S.refreshGlobal(io);
       }
       delete r.score;
       if (r.done) delete r.duelRes;
@@ -460,6 +462,47 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   const G_QUIT = r => !r.result || r.result.waves <= 0;
+  S.gPts = rank => Math.round(100 / Math.sqrt(rank));
+  S.refreshGlobal = async function (io) {
+    if (!io.levelScores || !io.setGlobal) return null;
+    const by = {}, pts = {};
+    for (const x of await io.levelScores()) (by[x.board] = by[x.board] || []).push(x);
+    for (const b in by) {
+      const list = by[b].sort((a, c) => c.score - a.score);
+      list.forEach((x, i) => { x.rank = i && x.score === list[i - 1].score ? list[i - 1].rank : i + 1; pts[x.uid] = (pts[x.uid] || 0) + S.gPts(x.rank); });
+    }
+    await io.setGlobal(Object.entries(pts).map(([uid, score]) => ({ uid, score })));
+    return pts;
+  };
+  S.PAY_FROM = Date.UTC(2026, 11, 2, 20);
+  S.PAY_GRACE = 3600e3;
+  S.paid = new Set();
+  S.payJobs = function (now) {
+    const t = now.getTime(), out = [];
+    for (const back of [1, 2]) { const y = new Date(t - back * 86400000); out.push(['daily', 'd:' + R().day(y), R().ends('daily', y)]); }
+    const lw = new Date(t - 7 * 86400000);
+    out.push(['weekly', 'w:' + R().week(lw), R().ends('weekly', lw)], ['global', 'g:' + R().week(lw), R().ends('weekly', lw)]);
+    return out.filter(([, id, end]) => end > S.PAY_FROM && t >= end + S.PAY_GRACE && !S.paid.has(id));
+  };
+  S.settle = async function (uid, save, io, edit, now) {
+    if (!io.claimPayout || !io.top || !io.addMessages) return;
+    for (const [kind, id] of S.payJobs(now)) {
+      S.paid.add(id);
+      if (!(await io.claimPayout(id))) continue;
+      const ev = kind === 'global' ? null : R().base(id, now);
+      const boards = kind === 'global' ? [['g:all', null]] : [[id + ':h', 'h'], [id + ':f', 'f']], msgs = [];
+      for (const [board, m] of boards) {
+        const top = await io.top(board, 5);
+        for (let i = 0; i < top.length && i < 5; i++) {
+          const who = top[i].user_id, prize = HX.EV_PRIZE[kind][i];
+          const give = s => { for (const [k, q] of prize) s.keys[k] += q; };
+          if (who === uid) give(save); else if (!(await edit(who, give))) continue;
+          msgs.push({ uid: who, text: '', meta: { t: 'evrw', k: kind, m, r: i + 1, keys: prize, lvl: ev ? ev.level : null } });
+        }
+      }
+      if (msgs.length) await io.addMessages(msgs);
+    }
+  };
   S.REPORT_CD = 5 * 60 * 1000;
   S.memoryIO = function (store) {
     const db = store || { saves: {}, runs: {}, profiles: {}, scores: {} };
@@ -494,6 +537,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
       async addReport(uid, r) { db.reports.unshift(Object.assign({ id: Date.now() + Math.random(), user_id: uid, created_at: new Date().toISOString() }, r)); },
       async lastReport(uid) { const r = db.reports.find(x => x.user_id === uid); return r ? r.created_at : null; },
       async putScore(uid, board, res) { const k = uid + '|' + board, p = db.scores[k]; if (!p || res.score > p.score) db.scores[k] = Object.assign({ uid, board }, res); return Math.max(p ? p.score : 0, res.score); },
+      async levelScores() { return Object.values(db.scores).filter(x => x.board.startsWith('l:')).map(x => ({ uid: x.uid, board: x.board, score: x.score })); },
+      async setGlobal(list) { for (const x of list) db.scores[x.uid + '|g:all'] = { uid: x.uid, board: 'g:all', score: x.score, wave: x.score, lives: 0, kills: 0 }; },
+      async claimPayout(id) { db.payouts = db.payouts || {}; if (db.payouts[id]) return false; db.payouts[id] = new Date().toISOString(); return true; },
       async sumLevels(uid) { return Object.values(db.scores).filter(x => x.uid === uid && x.board.startsWith('l:')).reduce((a, x) => a + x.wave, 0); },
       async rank(board, score) { return 1 + Object.values(db.scores).filter(x => x.board === board && x.score > score).length; },
       async top(board, lim) { return Object.values(db.scores).filter(x => x.board === board).sort((a, b) => b.score - a.score).slice(0, lim).map(x => Object.assign({ user_id: x.uid }, x, db.profiles[x.uid] || {})); }

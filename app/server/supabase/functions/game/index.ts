@@ -91,6 +91,23 @@ const io = {
     const names = p.ok ? await p.json() : [];
     return rows.map((x: any) => ({ id: x.user_id, name: (names.find((n: any) => n.id === x.user_id) || {}).name, data: x.data, updated: x.updated_at }));
   },
+  async levelScores() {
+    const r = await db('scores?board=like.l:*&select=user_id,board,score&limit=50000');
+    const rows = r.ok ? await r.json() : [];
+    return rows.map((x: any) => ({ uid: x.user_id, board: x.board, score: x.score }));
+  },
+  async setGlobal(list: any[]) {
+    if (!list.length) return;
+    await db('scores?on_conflict=user_id,board', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(list.map(x => ({ user_id: x.uid, board: 'g:all', score: x.score | 0, wave: x.score | 0, lives: 0, kills: 0, version: 'global' }))) });
+  },
+  async top(board: string, lim: number) {
+    const r = await db(`scores?board=eq.${encodeURIComponent(board)}&select=user_id,score,wave&order=score.desc,created_at.asc&limit=${lim | 0}`);
+    return r.ok ? await r.json() : [];
+  },
+  async claimPayout(id: string) {
+    const r = await db('payouts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ id }) });
+    return r.ok;
+  },
   async sumLevels(uid: string) {
     const r = await db(`scores?user_id=eq.${uid}&board=like.l:*&select=wave`);
     const rows = r.ok ? await r.json() : [];

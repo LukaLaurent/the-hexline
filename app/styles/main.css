@@ -1454,3 +1454,25 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .rrow.done { opacity: .62; }
 .rrow.lock { opacity: .45; }
 .rrow.sel { outline: 2px solid var(--c); }
+
+.prz { margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--line); }
+.prz h5 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); font-weight: 700; }
+.prz h5 .si { width: 14px; height: 14px; color: var(--gold); }
+.pzs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pz { --c: var(--violet); display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); background: color-mix(in srgb, var(--c) 10%, transparent); }
+.pz em { font-style: normal; font-weight: 900; font-size: 12px; color: var(--c); min-width: 22px; text-align: center; }
+.pz span { display: inline-flex; align-items: center; gap: 1px; }
+.pz b { font-size: 11px; color: var(--ink); }
+.pz.p1 { --c: var(--gold); } .pz.p2 { --c: #cfd8ee; } .pz.p3 { --c: #e39a5c; }
+.evrw > .si { width: 16px; height: 16px; color: var(--gold); }
+.rscore { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 14%, transparent), transparent); border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent); }
+.rscore span { display: flex; flex-direction: column; }
+.rscore span small { font-size: 12px; color: var(--mute); }
+.rscore span b { font-size: 24px; font-weight: 900; color: var(--cyan); line-height: 1.1; }
+.rscore span + span { padding-left: 12px; border-left: 1px solid var(--line2); }
+.rscore span + span b { color: var(--ink); }
+.rscore em { margin-left: auto; font-style: normal; font-weight: 800; color: var(--gold); display: inline-flex; align-items: center; gap: 4px; }
+.rscore em .si { width: 16px; height: 16px; }
+
+.node-card .intree { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; }
+.node-card .intree .si { width: 16px; height: 16px; }

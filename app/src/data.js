@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122b';
+HX.VERSION = '1.26122c';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -242,10 +242,15 @@ HX.CHEST_LOOT = [
   [{ t: 'dust', tier: 2 }, { t: 'ingot', tier: 2 }, { t: 'mineral', q: () => [6, 11] }, { t: 'credits', q: c => [1500 * c.rw, 3000 * c.rw] }, { t: 'relic', q: () => [1, 2] }, { t: 'gem' }, { t: 'tile', p: .7, rar: [[1, .6], [2, .33], [3, .07]] }, { t: 'core', p: .35 }, { t: 'void', q: () => [1, 2], need: 'void' }],
   [{ t: 'core', n: 2 }, { t: 'tile', n: 2, rar: [[2, .65], [3, .35]] }, { t: 'void', q: () => [15, 30] }, { t: 'dust', tier: 2, n: 2, q: () => [2, 4] }, { t: 'ingot', tier: 2, q: () => [3, 6] }, { t: 'relic', q: () => [3, 4] }, { t: 'mineral', q: () => [20, 35] }, { t: 'credits', q: c => [8000 * c.rw, 16000 * c.rw] }, { t: 'gem', key: 'credits' }, { t: 'gem', key: 'loot' }]
 ];
-HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
+HX.EV_PRIZE = {
+  daily: [[[2, 2]], [[2, 1], [1, 1]], [[2, 1]], [[1, 2]], [[1, 1]]],
+  weekly: [[[3, 1], [2, 2]], [[2, 3]], [[2, 2]], [[2, 1], [1, 1]], [[2, 1]]],
+  global: [[[3, 2], [2, 3]], [[3, 1], [2, 2]], [[3, 1], [2, 1]], [[2, 2]], [[2, 1]]]
+};
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122c', items: ['news.126122l', 'news.126122m', 'news.126122n', 'news.126122o', 'news.126122p'] },
   { v: '1.26122b', items: ['news.126122f', 'news.126122g', 'news.126122h', 'news.126122i', 'news.126122j', 'news.126122k'] },
   { v: '1.26122a', items: ['news.126122a', 'news.126122b', 'news.126122c', 'news.126122d', 'news.126122e'] },
   { v: '1.26122', items: ['news.126121bv', 'news.126121bw', 'news.126121bx', 'news.126121by'] },
