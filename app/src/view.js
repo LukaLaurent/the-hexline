@@ -2,7 +2,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
 (function () {
   const V = { cam: { s: 40, a: 0, ox: 0, oy: 0 }, fitS: 40, pops: [], sel: null, hover: null, preview: null, castMode: null, pad: { t: 124, b: 96, l: 10, r: 10 } };
-  let cv, ctx, dpr = 1, W = 0, H = 0, board = null, boardFor = null;
+  let cv, ctx, dpr = 1, W = 0, H = 0, board = null, boardFor = null, boardDep = -1;
   const A = () => HX.Art;
   const PX = 72;
 
@@ -116,7 +116,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       A().circle(c, q * PX + PX / 2, r * PX + PX / 2, 1.6); A().fs(c, '#26345c');
     }
     for (const key of G.deposits) {
-      const [q, r] = key.split(',').map(Number), col = HX.MINERALS[Math.max(0, G.def.sector - 1)].color, x = q * PX, y = r * PX;
+      const [q, r] = key.split(',').map(Number), col = HX.MINERALS[G.depMin && G.depMin[key] !== undefined ? G.depMin[key] : Math.max(0, G.def.sector - 1)].color, x = q * PX, y = r * PX;
       A().rr(c, x + 3, y + 3, PX - 6, PX - 6, 9); A().fs(c, '#141a2e', col + '88', 2);
       for (const [dx, dy, s] of [[24, 44, 1], [44, 40, .8], [34, 26, .7]]) {
         c.save(); c.translate(x + dx, y + dy); c.scale(s, s);
@@ -174,7 +174,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#070b16'; ctx.fillRect(0, 0, W, H);
     if (!G) return;
-    if (boardFor !== G) { board = buildBoard(G); boardFor = G; }
+    if (boardFor !== G || boardDep !== G.deposits.size) { board = buildBoard(G); boardFor = G; boardDep = G.deposits.size; }
     const { s, a, ox, oy } = V.cam, c = Math.cos(a), n = Math.sin(a);
     ctx.setTransform(dpr * s * c, dpr * s * n, -dpr * s * n, dpr * s * c, dpr * ox, dpr * oy);
     ctx.drawImage(board, -.5, -1.5, HX.COLS + 1, HX.ROWS + 2);

@@ -62,7 +62,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
-    for (const f of opt.fixed || []) if (HX.TILES[f.k]) G.tiles[`${f.c},${f.r}`] = { k: f.k, r: f.rar, fixed: true, ch: f.ch };
+    G.depMin = {};
+    for (const f of opt.fixed || []) if (HX.TILES[f.k]) { const key = `${f.c},${f.r}`; G.tiles[key] = { k: f.k, r: f.rar, fixed: true, ch: f.ch }; E.tileDeposit(G, key, f.k); }
     G.rnd = rng(G);
     return G;
   };
@@ -98,6 +99,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
   E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < HX.COLS && r < HX.ROWS && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
 
+  E.tileDeposit = (G, key, k) => { const d = HX.TILES[k]; if (!d || d.mi === undefined || G.L.road.has(key)) return; G.deposits.add(key); G.depMin = G.depMin || {}; G.depMin[key] = d.mi; };
   E.vaultMax = G => HX.VAULT_MAX + (G.B.vaultMax || 0);
   E.vaultFull = G => E.count(G, 'vault') >= E.vaultMax(G);
   E.build = function (G, kind, c, r) {
@@ -147,7 +149,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (s.mine) s.mine *= B.mine;
     if (s.cps) s.cps *= B.mine;
     const tl = G.tiles && G.tiles[t.key];
-    if (tl) { const v = E.tileVal(tl); if (tl.k === 'dmg') s.dmg *= 1 + v; else if (tl.k === 'range') s.range *= 1 + v; else if (tl.k === 'rate') s.rate *= 1 + v; else if (tl.k === 'crit' && s.crit !== undefined) s.crit += v; else if (tl.k === 'mine') { if (s.mine) s.mine *= 1 + v; if (s.cps) s.cps *= 1 + v; } }
+    if (tl) { const v = E.tileVal(tl); if (tl.k === 'dmg') s.dmg *= 1 + v; else if (tl.k === 'range') s.range *= 1 + v; else if (tl.k === 'rate') s.rate *= 1 + v; else if (tl.k === 'crit' && s.crit !== undefined) s.crit += v; else if (HX.TILES[tl.k] && HX.TILES[tl.k].mi !== undefined) { if (s.mine) s.mine *= 1 + v; if (s.cps) s.cps *= 1 + v; } }
     const cl = B.core[k] || 0;
     if (cl) {
       if (k === 'pulse') { s.chain = (s.chain || 0) + Math.ceil(cl / 2); s.dmg *= 1 + .03 * cl; }
@@ -190,8 +192,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.endless && !G.ranked && G.w > 1 && (G.w - 1) % 10 === 0) {
       const m = G.w - 1, mi = Math.max(0, G.def.sector - 1);
       G.loot.mineral[mi] += 2 + Math.floor(m / 10);
-      const kr = m % 50 === 0 ? 2 : m % 30 === 0 ? 1 : 0;
-      G.loot.keys[kr]++;
+      if (m % 20 === 0) G.loot.keys[m % 100 === 0 ? 2 : m % 60 === 0 ? 1 : 0]++;
       G.runCredits += 30 * m;
       if (m % 50 === 0) { const ck = HX.ATTACK_KINDS[Math.floor(G.rnd() * 4)]; G.loot.cores[ck] = (G.loot.cores[ck] || 0) + 1; }
       G.ev.push({ type: 'milestone', w: m });
@@ -267,7 +268,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (e.en) {
       const [lo, hi] = HX.ENERGY.credits, cr = Math.round((lo + G.rnd() * (hi - lo)) * G.B.enCredits);
       G.enCredits += cr; G.ev.push({ type: 'credit', n: cr, x: e.x, y: e.y });
-      if (G.rnd() < HX.ENERGY.key) { const r = G.rnd(), rar = r < HX.ENERGY.epic + .001 * e.w ? 2 : r < HX.ENERGY.rare + .003 * e.w ? 1 : 0; G.loot.keys[rar]++; G.ev.push({ type: 'drop', key: rar, x: e.x, y: e.y }); }
+      if (G.rnd() < HX.ENERGY.key) { const r = G.rnd(), rar = r < HX.ENERGY.epic + .0004 * e.w ? 2 : r < HX.ENERGY.rare + .0015 * e.w ? 1 : 0; G.loot.keys[rar]++; G.ev.push({ type: 'drop', key: rar, x: e.x, y: e.y }); }
     }
     const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
     const coin = e.child ? Math.max(1, Math.round(base.coin * .3)) : base.coin;
@@ -289,7 +290,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const q = G.rnd() / (1 + e.w / 200);
       let rr = 0, acc = 1;
       for (let i = HX.TILE_RAR.length - 1; i > 0; i--) { if (q < HX.TILE_RAR[i].w * (1 + e.w / 60)) { rr = i; break; } }
-      const tk = HX.TILE_KINDS[Math.floor(G.rnd() * HX.TILE_KINDS.length)];
+      const tk = HX.tilePick(G.rnd, G.def.sector);
       G.loot.tiles.push({ k: tk, r: rr });
       G.ev.push({ type: 'drop', tile: tk, tr: rr, x: e.x, y: e.y });
     }
@@ -378,6 +379,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (i < 0 || Object.keys(G.tiles).length >= G.tileCap || c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false;
       const tl = G.tileInv.splice(i, 1)[0];
       G.tiles[key] = { k: tl.k, r: tl.r, id: tl.id };
+      E.tileDeposit(G, key, tl.k);
       G.tileUsed.push(tl.id);
       return true;
     }
@@ -470,7 +472,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         t.mt += dt * s.mine * G.boost.loot * (G.boost.mineral || 1);
         if (t.mt >= 1) {
           t.mt -= 1;
-          const mi = Math.max(0, G.def.sector - 1);
+          const mi = G.depMin && G.depMin[t.key] !== undefined ? G.depMin[t.key] : Math.max(0, G.def.sector - 1);
           G.loot.mineral[mi]++; t.earned++; G.mined++;
           gainXp(G, t, 8);
           G.ev.push({ type: 'drop', mineral: mi, x: t.x, y: t.y - .3 });

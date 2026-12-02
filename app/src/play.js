@@ -383,9 +383,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     V().preview = s.range ? { x: tw.x, y: tw.y, r: s.range, col: T.color } : null;
     const brs = Object.keys(T.br);
     const ups = !E().canUpgrade(tw, G) ? [] : [...(E().canTier(tw, G) ? [[null, E().upgradeCost(G, tw, null)]] : []), ...(E().canBranch(tw, G) ? brs.map(b => [b, E().upgradeCost(G, tw, b)]) : [])];
-    const sig = [tw.tier, tw.br, tw.target, ...ups.map(u => G.coins >= u[1]), HX.lang, Math.round(tw.earned), tw.lvl].join('|');
+    const sig = [tw.tier, tw.br, tw.target, ...ups.map(u => G.coins >= u[1]), HX.lang, tw.lvl].join('|');
     const el = $('tpanel');
-    if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k && T.eco !== true) k.textContent = `${tw.kills} ${t('kills')}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
+    if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k) k.textContent = tw.kind === 'miner' ? t('mined', { n: tw.earned }) : T.eco ? t(tw.kind === 'vault' ? 'earnedc' : 'earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`; const sv = el.querySelector('#tpSell em'); if (sv) sv.innerHTML = `${I().coin}${HX.fmt(E().sellValue(tw, G))}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
     P.panelSig = sig;
     const statRow = tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward * HX.EXTRACT[G.def.sector]) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
     if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);

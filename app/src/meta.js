@@ -37,6 +37,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (lab === undefined && from === 0) delete s.lab[n.id];
   };
   M.fix = function (s) {
+    if (!s.fx2) {
+      s.fx2 = true;
+      const back = (r, en) => { s.credits += (HX.TILE_RAR[r] || HX.TILE_RAR[0]).sell; if (en && HX.TILE_ENCHANT[r]) { s.credits += HX.TILE_ENCHANT[r].cr; s.void = (s.void || 0) + HX.TILE_ENCHANT[r].v; } };
+      if (Array.isArray(s.tiles)) s.tiles = s.tiles.filter(x => { if (x && x.k === 'mine') { back(x.r, false); return false; } return true; });
+      for (const lv in s.fixedTiles || {}) if (Array.isArray(s.fixedTiles[lv])) s.fixedTiles[lv] = s.fixedTiles[lv].filter(x => { if (x && x.k === 'mine') { back(x.rar, x.ch === undefined); return false; } return true; });
+    }
     if (!s.fx1 && s.lab) {
       s.fx1 = true;
       for (const [id, dp, max] of [['l-eco-vmax', 6, 2], ['l-eco-vmax2', 15, 3]]) { const l = Math.min(max, s.lab[id] || 0); if (l > 0 && HX.labCost) M.refundLab(s, { id, b: 'eco', dp, cost: HX.labCost('eco', dp), eff: [] }, 0, l); else delete s.lab[id]; }
@@ -322,7 +328,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         else if (e.t === 'relic') add('relic', boss(), q);
         else if (e.t === 'gem') add('gem', e.key || (R() < .5 ? 'credits' : 'loot'), q);
         else if (e.t === 'core') add('core', pick(HX.ATTACK_KINDS), q);
-        else if (e.t === 'tile') add('tile', pick(HX.TILE_KINDS), q, wpick(e.rar));
+        else if (e.t === 'tile') add('tile', HX.tilePick(R, sec), q, wpick(e.rar));
         else add(e.t, null, q);
       }
     }
@@ -372,12 +378,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (c.have >= c.need) c.done = true;
     }
   };
-  M.dailyReward = (s, c) => ({ key: HX.DAILY_KEYS[c.slot] || 0, credits: Math.round(260 * HX.SECTORS[M.topSector(s)].reward * (c.slot + 1) / 10) * 10 });
+  M.dailyReward = (s, c) => { const key = HX.DAILY_KEYS[c.slot] === undefined ? -1 : HX.DAILY_KEYS[c.slot]; return { key, credits: Math.round(260 * HX.SECTORS[M.topSector(s)].reward * (c.slot + 1) * (key < 0 ? 1.8 : 1) / 10) * 10 }; };
   M.claimDaily = function (s, i) {
     const c = M.daily(s).list[i];
     if (!c || !c.done || c.claimed) return null;
     const r = M.dailyReward(s, c);
-    c.claimed = true; s.keys[r.key]++; s.credits += r.credits;
+    c.claimed = true; if (r.key >= 0) s.keys[r.key]++; s.credits += r.credits;
     M.save(s);
     return r;
   };
@@ -395,7 +401,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.quickReward = function (s, c) {
     const sec = M.topSector(s), rw = HX.SECTORS[sec].reward;
     const kind = (HX.LEVELS.filter((L, i) => !L.tutorial && M.unlocked(s, i)).pop() || HX.LEVELS.find(L => !L.tutorial)).main;
-    return [{ type: 'credits', q: Math.round(120 * rw / 10) * 10 }, { type: 'dust', k: kind, q: Math.round(12 * (1 + .3 * sec)) }, { type: 'key', q: 1 }][c.slot];
+    return [{ type: 'credits', q: Math.round(120 * rw / 10) * 10 }, { type: 'dust', k: kind, q: Math.round(12 * (1 + .3 * sec)) }, { type: 'credits', q: Math.round(260 * rw / 10) * 10 }][c.slot];
   };
   M.claimQuick = function (s, i) {
     const c = M.quick(s).list[i];

@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122h';
+HX.VERSION = '1.26122i';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -216,10 +216,12 @@ HX.TILES = {
   rate: { color: '#ffd23f', val: [.35, .7, 1.2, 2] },
   crit: { color: '#ff9a3c', val: [.1, .2, .35, .5] },
   gold: { color: '#f5c542', val: [.5, 1, 1.8, 3] },
-  mine: { color: '#e9e4ff', val: [.5, 1, 1.8, 3] },
   xp: { color: '#3dff9a', val: [.5, 1, 1.8, 3] }
 };
+HX.MINERALS.forEach((m, i) => { HX.TILES['m' + i] = { color: m.color, val: [.25, .5, 1, 2], mi: i }; });
 HX.TILE_KINDS = Object.keys(HX.TILES);
+HX.TILE_BASE = ['dmg', 'range', 'rate', 'crit', 'gold', 'xp', 'dep'];
+HX.tilePick = (rnd, sec) => { const k = HX.TILE_BASE[Math.floor(rnd() * HX.TILE_BASE.length)]; if (k !== 'dep') return k; const home = Math.max(0, Math.min(4, sec - 1)), r = rnd(); return 'm' + (r < .7 ? home : Math.floor((r - .7) / .3 * 5)); };
 HX.TILE_RAR = [{ key: 'c', color: '#b9c3dc', runs: 1, w: .8, sell: 300 }, { key: 'r', color: '#4da3ff', runs: 3, w: .17, sell: 2000 }, { key: 'e', color: '#b46bff', runs: 10, w: .028, sell: 12000 }, { key: 'l', color: '#ffd23f', runs: 25, w: .002, sell: 80000 }];
 HX.TILE_MERGE = 5;
 HX.TILE_FIXED_MAX = 3;
@@ -230,18 +232,18 @@ HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.roun
 HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
 HX.DAILY = ['kill', 'waves', 'win', 'energized', 'boss', 'mine', 'endless'];
 HX.DAILY_N = 5;
-HX.DAILY_KEYS = [0, 0, 1, 1, 2];
+HX.DAILY_KEYS = [-1, 0, -1, 0, 1];
 HX.QUICK = { every: 15 * 60 * 1000, n: 3, types: ['kills', 'waves', 'energized', 'boss', 'mine'] };
 HX.CALL_GAP = 4;
 HX.LVL_STEP = .4;
-HX.ENERGY = { chance: .35, credits: [25, 150], key: .12, from: 3, hp: 2.5, rare: .17, epic: .03 };
+HX.ENERGY = { chance: .35, credits: [25, 150], key: .05, from: 3, hp: 2.5, rare: .08, epic: .01 };
 HX.KEYS = [{ key: 'c', color: '#b9c3dc' }, { key: 'r', color: '#4da3ff' }, { key: 'v', color: '#ffd23f' }, { key: 'p', color: '#ff4fd8' }];
 HX.OPEN_ALL = 100;
 HX.CHEST_LOOT = [
-  [{ t: 'dust', tier: 0, q: c => [15 * (1 + .3 * c.sec), 35 * (1 + .3 * c.sec)] }, { t: 'ingot', tier: 0, q: c => [2 + c.sec, 6 + c.sec] }, { t: 'credits', q: c => [100 * c.rw, 200 * c.rw] }, { t: 'tile', p: .1, rar: [[0, 1]] }, { t: 'gem', p: .06 }],
-  [{ t: 'dust', tier: 1, q: () => [2, 5] }, { t: 'ingot', tier: 1, q: () => [1, 3] }, { t: 'mineral', q: () => [2, 5] }, { t: 'credits', q: c => [400 * c.rw, 800 * c.rw] }, { t: 'tile', p: .3, rar: [[0, .6], [1, .4]] }, { t: 'gem', p: .25 }, { t: 'relic', p: .15 }, { t: 'core', p: .08 }],
-  [{ t: 'dust', tier: 2 }, { t: 'ingot', tier: 2 }, { t: 'mineral', q: () => [6, 11] }, { t: 'credits', q: c => [1500 * c.rw, 3000 * c.rw] }, { t: 'relic', q: () => [1, 2] }, { t: 'gem' }, { t: 'tile', p: .7, rar: [[1, .6], [2, .33], [3, .07]] }, { t: 'core', p: .35 }, { t: 'void', q: () => [1, 2], need: 'void' }],
-  [{ t: 'core', n: 2 }, { t: 'tile', n: 2, rar: [[2, .65], [3, .35]] }, { t: 'void', q: () => [15, 30] }, { t: 'dust', tier: 2, n: 2, q: () => [2, 4] }, { t: 'ingot', tier: 2, q: () => [3, 6] }, { t: 'relic', q: () => [3, 4] }, { t: 'mineral', q: () => [20, 35] }, { t: 'credits', q: c => [8000 * c.rw, 16000 * c.rw] }, { t: 'gem', key: 'credits' }, { t: 'gem', key: 'loot' }]
+  [{ t: 'dust', tier: 0, q: c => [15 * (1 + .3 * c.sec), 35 * (1 + .3 * c.sec)] }, { t: 'ingot', tier: 0, q: c => [2 + c.sec, 6 + c.sec] }, { t: 'credits', q: c => [250 * c.rw, 450 * c.rw] }, { t: 'tile', p: .1, rar: [[0, 1]] }, { t: 'gem', p: .06 }],
+  [{ t: 'dust', tier: 1, q: () => [2, 5] }, { t: 'ingot', tier: 1, q: () => [1, 3] }, { t: 'mineral', q: () => [2, 5] }, { t: 'credits', q: c => [1000 * c.rw, 1800 * c.rw] }, { t: 'tile', p: .3, rar: [[0, .6], [1, .4]] }, { t: 'gem', p: .25 }, { t: 'relic', p: .15 }, { t: 'core', p: .08 }],
+  [{ t: 'dust', tier: 2 }, { t: 'ingot', tier: 2 }, { t: 'mineral', q: () => [6, 11] }, { t: 'credits', q: c => [3500 * c.rw, 6500 * c.rw] }, { t: 'relic', q: () => [1, 2] }, { t: 'gem' }, { t: 'tile', p: .7, rar: [[1, .6], [2, .33], [3, .07]] }, { t: 'core', p: .35 }, { t: 'void', q: () => [1, 2], need: 'void' }],
+  [{ t: 'core', n: 2 }, { t: 'tile', n: 2, rar: [[2, .65], [3, .35]] }, { t: 'void', q: () => [15, 30] }, { t: 'dust', tier: 2, n: 2, q: () => [2, 4] }, { t: 'ingot', tier: 2, q: () => [3, 6] }, { t: 'relic', q: () => [3, 4] }, { t: 'mineral', q: () => [20, 35] }, { t: 'credits', q: c => [18000 * c.rw, 32000 * c.rw] }, { t: 'gem', key: 'credits' }, { t: 'gem', key: 'loot' }]
 ];
 HX.VAULT_MAX = 3;
 HX.EV_REST = { daily: [[0, 1]], weekly: [[1, 1]] };
@@ -253,6 +255,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122i', items: ['news.126122ze', 'news.126122zf', 'news.126122zg', 'news.126122zh'] },
   { v: '1.26122h', items: ['news.126122zc', 'news.126122zd'] },
   { v: '1.26122g', items: ['news.126122zb'] },
   { v: '1.26122f', items: ['news.126122y', 'news.126122z', 'news.126122za'] },

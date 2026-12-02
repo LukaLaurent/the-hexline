@@ -177,9 +177,9 @@ async function play(start, who = uid, stopW = 25) {
   ok('too short report refused', r.error === 'report');
   const sq = io.db.saves[uid].data;
   ok('five daily contracts and three quick missions', sq.daily.list.length === 5 && sq.quick.list.length === 3, sq.daily.list.map(c => c.type).join(',') + ' | ' + sq.quick.list.map(c => c.type).join(','));
-  sq.quick.list[2].done = true; const k0q = sq.keys[0];
+  sq.quick.list[2].done = true; const k0q = sq.credits;
   r = await call('qclaim', { i: 2 });
-  ok('claim a quick mission', !r.error && r.reward.type === 'key' && r.save.keys[0] === k0q + 1, r.error || '');
+  ok('claim a quick mission gives credits', !r.error && r.reward.type === 'credits' && r.save.credits === k0q + r.reward.q, r.error || '');
   r = await call('qclaim', { i: 2 });
   ok('cannot claim a quick mission twice', r.error === 'qclaim');
   Object.assign(io.db.saves[uid].data.quick.list[0], { done: false, have: 0 });
