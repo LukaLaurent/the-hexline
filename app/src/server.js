@@ -168,7 +168,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const r = M().finish(save, G);
     if (keep) save.fixedTiles[run.level] = keep;
     if (arena) { if (save.fixedTiles) delete save.fixedTiles[run.level]; delete save.levels[run.level]; }
-    save.lastRun = { credits: r.credits, loot: r.loot, used: {} };
+    save.lastRun = duel ? null : { credits: r.credits, loot: r.loot, used: {} };
     const got = P().check(save);
     const duelRes = duel ? Object.assign(R().result(G), { credits: r.credits, loot: S.lootPart(G.loot) }) : undefined;
     run.result = { result: r, ach: got, duelRes };

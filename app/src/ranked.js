@@ -2,7 +2,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
 (function () {
   const R = {};
-  HX.RANKED = { coins: 650, gap: 12, ramp: 1.5, maxW: 40, fullMaxW: 100, fullRamp: 4, diff: 1, lvlMax: 10, maxSteps: 60 * 60 * 25, maxLog: 20000 };
+  HX.RANKED = { coins: 650, gap: 12, ramp: 1.5, maxW: 40, fullMaxW: Infinity, fullRamp: 4, diff: 1, lvlMax: 10, maxSteps: 60 * 60 * 25, maxLog: 20000 };
   R.hash = function (str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) || 1; };
   const levels = () => HX.LEVELS.filter(L => !L.tutorial);
   const pad = n => String(n).padStart(2, '0');

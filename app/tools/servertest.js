@@ -213,6 +213,9 @@ async function play(start, who = uid, stopW = 25) {
   io.db.duels[did].opts.pct = 60;
   const a = await play({ duel: did });
   ok('creator duel run waits for the rival', a.res && a.res.done && a.res.duel && a.res.duel.status === 'wait', JSON.stringify(a.res && a.res.duel));
+  io.db.saves[uid].data.gems.credits = 3;
+  r = await call('gem', { kind: 'credits' });
+  ok('gems do not work on duel runs', r.error === 'gem');
   r = await call('start', { duel: did });
   ok('a duel can only be played once', r.error === 'duel');
   r = await c2('duel', { op: 'list' });
@@ -226,6 +229,7 @@ async function play(start, who = uid, stopW = 25) {
   const hA = dd.from_res.held.credits, hB = dd.to_res.held.credits;
   const exp1 = cr1 + (win1 > 0 ? hA + hB : win1 === 0 ? hA : 0), exp2 = cr2 + dd.to_res.credits - hB + (win1 < 0 ? hA + hB : win1 === 0 ? hB : 0);
   ok('winner takes the stake set aside from the loser', win1 === 0 || (x === hB && hB === Math.floor(loserRes.credits * .6) && n1 === exp1 && n2 === exp2), `cmp ${win1} held ${hA}/${hB} u1 ${cr1}>${n1} u2 ${cr2}>${n2}`);
+  ok('the loser does not keep the stake', win1 === 0 || (win1 > 0 ? n2 === cr2 + dd.to_res.credits - hB : n1 === cr1), `u2 ${cr2}+${dd.to_res.credits}-${hB} = ${n2}`);
   ok('both players get a result message', ['u1', 'u2'].every(id => io.db.messages.some(m => m.user_id === id && m.meta && m.meta.t === 'dres' && m.meta.d === did)));
   r = await call('duel', { op: 'list' });
   ok('scores visible once done', r.duels[0].status === 'done' && r.duels[0].their && r.duels[0].result, JSON.stringify(r.duels[0].result));

@@ -58,7 +58,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       loot: { dust: {}, relics: {}, ingot: [0, 0, 0], mineral: [0, 0, 0, 0, 0], void: 0, keys: [0, 0, 0], cores: {}, tiles: [] },
       tiles: {}, tileInv: (opt.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })), tileUsed: [], tileCap: opt.tileCap | 0,
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
-      dmgBy: {}, dmgBoss: {}, abil: { barrage: def.tutorial ? 0 : HX.ABILITIES.barrage.start, halt: def.tutorial ? 0 : HX.ABILITIES.halt.start, harvest: 0 }, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0, exCredits: 0,
+      dmgBy: {}, dmgBoss: {}, abil: { barrage: def.tutorial ? 0 : HX.ABILITIES.barrage.start, halt: def.tutorial ? 0 : HX.ABILITIES.halt.start, harvest: 0 }, harvestNext: 0, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0, exCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
@@ -377,7 +377,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (type === 'a') { G.autoCall = !!p1; return true; }
     return false;
   };
-  E.abilityReady = (G, k) => !G.mods.silence && G.abil[k] <= 0 && !G.over;
+  E.abilityReady = (G, k) => !G.mods.silence && G.abil[k] <= 0 && !G.over && !(HX.ABILITIES[k] && HX.ABILITIES[k].passive);
+  E.harvestCd = G => { const A = HX.ABILITIES.harvest; return Math.max(A.minCd, A.cd * G.B.abilCd); };
+  E.harvestDur = G => { const A = HX.ABILITIES.harvest; return Math.min(A.maxDur, A.dur + G.B.harvestDur); };
   E.cast = function (G, k, x, y) {
     if (!E.abilityReady(G, k)) return false;
     const A = HX.ABILITIES[k], B = G.B;
@@ -405,6 +407,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     while (G.queue.length && G.queue[0].t <= G.time) { const q = G.queue.shift(), e = spawn(G, q.k, q.boss, q.w); if (q.en) { e.en = true; e.hp *= HX.ENERGY.hp; e.max = e.hp; e.xpv *= 2; G.ev.push({ type: 'energy', x: e.x, y: e.y }); } }
     for (const k in G.abil) if (G.abil[k] > 0) G.abil[k] = Math.max(0, G.abil[k] - dt);
     if (G.harvestT > 0) G.harvestT -= dt;
+    if (G.running && !G.mods.silence && !G.def.tutorial) {
+      if (!G.harvestNext) G.harvestNext = G.time + E.harvestCd(G);
+      if (G.time >= G.harvestNext) { G.harvestT = E.harvestDur(G); G.harvestNext = G.time + E.harvestCd(G); G.ev.push({ type: 'cast', k: 'harvest' }); }
+    }
     for (let i = G.strikes.length - 1; i >= 0; i--) {
       const s = G.strikes[i];
       if (s.t <= G.time) { explode(G, s.x, s.y, s.r, s.dmg, null, true); G.strikes.splice(i, 1); }

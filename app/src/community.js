@@ -46,6 +46,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if ($('cSend')) $('cSend').disabled = false;
       if (r.error) { U().flash(r.error === 'muted' ? t('cm.muted', { t: new Date(r.until).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) }) : t(r.error === 'slow' ? 'cm.slow' : r.error === 'name' ? 'cm.noname' : 'rk.fail')); return; }
       if ($('cTxt')) $('cTxt').value = '';
+      C.stick = true;
       if (O().mock || !O().ws) C.load();
     };
     C.render();
@@ -77,12 +78,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const list = $('cList');
     if (!list) return;
     if ($('cOnl')) $('cOnl').textContent = C.online;
-    const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+    if (!list.dataset.bound) { list.dataset.bound = '1'; C.stick = true; list.addEventListener('scroll', () => { C.stick = list.scrollHeight - list.scrollTop - list.clientHeight < 60; }, { passive: true }); }
+    const stick = C.stick !== false, keep = list.scrollTop;
     list.innerHTML = C.chat.length ? C.chat.map(C.row).join('') : `<p class="muted cempty">${t('cm.empty')}</p>`;
     list.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); C.playerSheet(b.dataset.pl); });
     list.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => C.act('take', b.dataset.acc));
     list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => U().confirm(t('cm.del'), async () => { const r = await O().call('chat', { op: 'del', id: +b.dataset.del }); if (!r.error) { C.chat = C.chat.filter(m => m.id !== +b.dataset.del); C.render(); } }));
-    if (stick) list.scrollTop = list.scrollHeight;
+    const toEnd = () => { if (stick) list.scrollTop = list.scrollHeight; else list.scrollTop = keep; };
+    toEnd();
+    requestAnimationFrame(toEnd);
   };
   C.incoming = function (rec) {
     if (!rec || C.chat.some(m => m.id === rec.id)) return;
@@ -118,7 +122,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else {
       let s;
       if (d.status === 'open' && d.side === 'to') { s = t('du.s.invite', { n: d.from }); acts = btn('accept', t('du.accept'), 'primary') + btn('decline', t('du.decline')); }
-      else if (d.played) s = d.opPlayed ? t('du.s.settling') : vs ? t('du.s.waitp', { n: vs }) : t('du.s.waito');
+      else if (d.played) s = (d.opPlayed ? t('du.s.settling') : vs ? t('du.s.waitp', { n: vs }) : t('du.s.waito')) + (d.my ? '  ·  ' + t('du.mywave', { w: d.my.wave, l: d.my.lives }) : '');
       else if (d.started) { s = t('du.s.started'); acts = btn('end', t('du.end')); }
       else { s = d.status === 'open' ? (d.chat ? t('du.s.inchat') : t('du.s.sent', { n: vs })) : t('du.s.go'); acts = btn('play', `${I().play} ${t('du.play')}`, 'primary'); }
       if (d.status === 'open' && d.side === 'from') acts += btn('cancel', t('du.cancel'));

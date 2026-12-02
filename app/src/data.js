@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26121z';
+HX.VERSION = '1.26122';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -241,6 +241,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122', items: ['news.126121bv', 'news.126121bw', 'news.126121bx', 'news.126121by'] },
   { v: '1.26121z', items: ['news.126121bs', 'news.126121bt', 'news.126121bu'] },
   { v: '1.26121y', items: ['news.126121bp', 'news.126121bq', 'news.126121br'] },
   { v: '1.26121x', items: ['news.126121bo'] },
@@ -287,7 +288,7 @@ HX.LOOT = { relic: .3, bossRolls: 4, killCredits: .1 };
 HX.ABILITIES = {
   barrage: { cd: 55, radius: 1.1, dmg: 30, start: 25 },
   halt: { cd: 50, radius: 1.3, dur: 1.8, start: 25 },
-  harvest: { cd: 50, dur: 10 }
+  harvest: { cd: 60, dur: 5, minCd: 45, maxDur: 15, passive: true }
 };
 
 HX.BRANCH_ANGLE = { pulse: -90, burst: -30, stasis: 30, needle: 90, eco: 150, ability: -150 };

@@ -252,7 +252,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
       nb.querySelector('small').textContent = done ? '' : t('next');
     }
     for (const b of document.querySelectorAll('.ab')) {
-      const k = b.dataset.ab, cd = G.abil[k], max = HX.ABILITIES[k].cd * G.B.abilCd;
+      const k = b.dataset.ab;
+      if (HX.ABILITIES[k].passive) {
+        const max = E().harvestCd(G), on = G.harvestT > 0, left = G.running && G.harvestNext ? Math.max(0, G.harvestNext - G.time) : max;
+        b.classList.add('passive');
+        b.style.setProperty('--cd', on ? '0deg' : (left / max * 360) + 'deg');
+        b.querySelector('span').textContent = on ? 'x2' : G.mods.silence || G.def.tutorial ? '' : Math.ceil(left);
+        b.classList.toggle('ready', on);
+        continue;
+      }
+      const cd = G.abil[k], max = HX.ABILITIES[k].cd * G.B.abilCd;
       b.style.setProperty('--cd', cd > 0 ? (cd / max * 360) + 'deg' : '0deg');
       b.querySelector('span').textContent = cd > 0 ? Math.ceil(cd) : '';
       b.classList.toggle('ready', cd <= 0 && !G.mods.silence);
@@ -265,8 +274,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   P.abHint = function (k) {
     const el = $('abHint');
     if (!k) { el.classList.add('hidden'); return; }
-    const G = P.G, cd = G ? HX.ABILITIES[k].cd * G.B.abilCd : HX.ABILITIES[k].cd;
-    el.innerHTML = `<b class="${k}">${t('a.' + k)}</b><span>${t('ad.' + k)}</span><small>${Math.round(cd)} s</small>`;
+    const G = P.G, A = HX.ABILITIES[k], cd = A.passive ? (G ? E().harvestCd(G) : A.cd) : G ? A.cd * G.B.abilCd : A.cd;
+    el.innerHTML = A.passive ? `<b class="${k}">${t('a.' + k)}</b><span>${t('ad.harvestp', { d: Math.round(G ? E().harvestDur(G) : A.dur), c: Math.round(cd) })}</span><small>${t('passive')}</small>` : `<b class="${k}">${t('a.' + k)}</b><span>${t('ad.' + k)}</span><small>${Math.round(cd)} s</small>`;
     el.classList.remove('hidden');
   };
 
@@ -391,6 +400,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const G = P.G;
     if (!G || G.over || P.tipOpen) return;
     if (G.mods.silence) return;
+    if (HX.ABILITIES[k].passive) { P.abHint(k); clearTimeout(P.abT); P.abT = setTimeout(() => P.abHint(V().castMode), 2200); return; }
     if (!E().abilityReady(G, k)) { P.abHint(k); clearTimeout(P.abT); P.abT = setTimeout(() => P.abHint(V().castMode), 1600); return; }
     P.closeAll();
     if (k === 'harvest') { P.act('c', k, 0, 0); P.abHint(null); P.refresh(true); return; }
@@ -486,7 +496,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs">${Art().towerImg('extractor', 1, null, 22)}${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</small>` : ''}</div></div>
       <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgHtml(G)}
-      ${G.def.tutorial || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
+      ${G.def.tutorial || P.opt.duel || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
@@ -527,7 +537,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (e.key === 'n' || e.key === 'N') $('bNext').click();
     else if (e.key === '1') P.ability('barrage');
     else if (e.key === '2') P.ability('halt');
-    else if (e.key === '3') P.ability('harvest');
   };
 
   HX.Play = P;

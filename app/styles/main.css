@@ -1350,3 +1350,22 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .apgo { width: 100%; height: 46px; border-radius: 12px; font-weight: 800; font-size: 16px; color: #0a0f1d; background: linear-gradient(90deg, #35e0ff, #a78bff); box-shadow: 0 8px 24px #35e0ff44; }
 .apgo:hover { filter: brightness(1.06); }
 .nomotion .apill, .nomotion .apill .aph .si, .nomotion .apphone, .nomotion .aphero .spark, .nomotion .apcard { animation: none; }
+
+.sheet .objl { gap: 4px; }
+.sheet .objl div { padding: 5px 10px; gap: 8px; font-size: 13.5px; }
+.sheet .objl i .si { width: 16px; height: 16px; }
+.sheet .duo { gap: 8px; margin: 10px 0; }
+.sheet .box { padding: 8px 10px; }
+.sheet .box > small { font-size: 11.5px; }
+.sheet .ent { gap: 8px; margin-top: 4px; }
+.sheet .ent b { font-size: 15px; }
+.sheet .ent p { font-size: 12px; line-height: 1.3; }
+.sheet .lvrank .evmode { padding: 4px 0; }
+.sheet .dt { padding: 6px 4px; gap: 2px; }
+.sheet .dt > :first-child { width: 30px; height: 30px; }
+.sheet .drops { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
+
+.clist > * { flex-shrink: 0; }
+.ab.passive { cursor: help; border-style: dashed; }
+.ab.passive:not(.ready) { opacity: .85; }
+.ab.passive.ready { box-shadow: 0 0 18px #ffd23f88; }
