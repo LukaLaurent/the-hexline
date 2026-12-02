@@ -321,7 +321,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   function pickTarget(G, t, s) {
     let best = null, bv = -Infinity;
-    const mode = t.br === 'hunter' ? 'strong' : t.target;
+    const mode = t.target;
     for (const e of G.enemies) {
       if (e.dead || !canHit(t.kind, e) || !inRange(t, e, s.range)) continue;
       const v = mode === 'first' ? e.d : mode === 'last' ? -e.d : mode === 'strong' ? e.hp : mode === 'weak' ? -e.hp : -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);

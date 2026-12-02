@@ -393,13 +393,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const tlh = E().tileAt(G, tw.key);
     if (tlh) statRow.push([t('tile.' + tlh.k), '+' + Math.round(E().tileVal(tlh) * 100) + '%  ·  ' + (tlh.fixed && tlh.ch === undefined ? t('tileen') : (n => t(n === 1 ? 'tileruns1' : 'tileruns', { n }))(tlh.fixed ? tlh.ch : HX.TILE_RAR[tlh.r].runs))]);
     const name = tw.br ? t('br.' + tw.br) : t('t.' + tw.kind);
-    const showTarget = !T.eco && !s.nova && tw.kind !== 'stasis' && tw.br !== 'hunter';
+    const showTarget = !T.eco && !s.nova && tw.kind !== 'stasis';
     const maxL = E().maxLvl(G, tw);
     el.innerHTML = `
       <div class="tp-lvl"><b>${t('lvlS', { n: tw.lvl })}</b><small>/ ${maxL}</small><span class="xpb"><i style="width:${xpPct(tw)}%"></i></span></div>
       <div class="tp-head">${Art().towerImg(tw.kind, Math.min(3, tw.tier), tw.br, 52)}<div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) + (tw.tier > 3 ? '  ·  ' + t('tierN', { n: tw.tier }) : '') : T.eco ? t('td.' + tw.kind) + (tw.tier > 1 ? '  ·  ' + t('tierN', { n: tw.tier }) : '') : t('tierN', { n: tw.tier })}</small><small class="kills">${tw.kind === 'miner' ? t('mined', { n: tw.earned }) : T.eco ? t(tw.kind === 'vault' ? 'earnedc' : 'earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
       <div class="tp-stats">${statRow.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
-      ${showTarget ? `<div class="tp-target">${['first', 'last', 'strong', 'weak', 'close'].map(m => `<button data-t="${m}" class="${tw.target === m ? 'on' : ''}">${t('tg.' + m)}</button>`).join('')}</div>` : ''}
+      ${s.nova && !T.eco ? `<div class="tp-note">${t('tg.nova')}</div>` : ''}${showTarget ? `<div class="tp-target">${['first', 'last', 'strong', 'weak', 'close'].map(m => `<button data-t="${m}" class="${tw.target === m ? 'on' : ''}">${t('tg.' + m)}</button>`).join('')}</div>` : ''}
       <div class="tp-up">${ups.length === 0 ? `<div class="maxed">${t('maxed')}</div>` : ups.map(([b, cost]) => `<button class="up ${G.coins < cost ? 'poor' : ''}" data-b="${b || ''}">${b ? Art().towerImg(tw.kind, 3, b, 38) : ''}<span><b>${b ? t('br.' + b) : t('upgrade')}</b><small>${b ? t('brd.' + b) : t('tierN', { n: tw.tier + 1 })}</small></span><em>${I().coin}${HX.fmt(cost)}</em></button>`).join('')}</div>
       <button class="sell" id="tpSell">${t('sell')} <em>${I().coin}${HX.fmt(E().sellValue(tw, G))}</em></button>`;
     el.classList.remove('hidden');

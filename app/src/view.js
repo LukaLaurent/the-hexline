@@ -205,8 +205,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const t = G.towers[k];
       ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1 / PX, 1 / PX);
       const vt = Math.min(3, t.tier);
-      ctx.drawImage(sprite('t' + t.kind + vt + t.br, 50, dpr * V.cam.s / PX, c => A().towerBase(c, t.kind, vt, t.br)), -50, -50, 100, 100);
-      A().turret(ctx, t.kind, vt, t.br, t.ang, t.fireT); ctx.restore();
+      const big = t.tier > 3;
+      ctx.drawImage(sprite('t' + t.kind + vt + t.br + (big ? 'n' : ''), 50, dpr * V.cam.s / PX, c => A().towerBase(c, t.kind, vt, t.br, !big)), -50, -50, 100, 100);
+      A().turret(ctx, t.kind, vt, t.br, t.ang, t.fireT);
+      if (big) { ctx.translate(0, 26); ctx.rotate(-V.cam.a); const col = HX.TOWERS[t.kind].color; ctx.beginPath(); ctx.roundRect(-15, -10, 30, 20, 6); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = col; ctx.font = '800 16px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('T' + t.tier, 0, .5); }
+      ctx.restore();
       if (t.lvl > 1) { ctx.save(); ctx.translate(t.x + .3, t.y - .3); ctx.rotate(-V.cam.a); ctx.beginPath(); ctx.arc(0, 0, .15, 0, Math.PI * 2); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = .03; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.font = '800 .17px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.lvl, 0, .01); ctx.restore(); }
     }
     for (const e of G.enemies) {

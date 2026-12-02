@@ -32,12 +32,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     c.globalAlpha = a;
   };
 
-  function base(c, col, tier, br) {
+  function base(c, col, tier, br, pips = true) {
     if (tier >= 3) A.glow(c, 0, 0, 46, col, .35);
     rr(c, -29, -29, 58, 58, 11); c.globalAlpha = 1; fs(c, '#162042');
     c.save(); c.globalAlpha = .5; rr(c, -29, -29, 58, 58, 11); fs(c, null, col, 2); c.restore();
     rr(c, -23, -23, 46, 46, 8); fs(c, '#0f1730');
-    for (let i = 0; i < tier; i++) { rr(c, -3 - (tier - 1) * 4 + i * 8, 22, 6, 3, 1.5); fs(c, col); }
+    if (pips) for (let i = 0; i < tier; i++) { rr(c, -3 - (tier - 1) * 4 + i * 8, 22, 6, 3, 1.5); fs(c, col); }
     if (br) { c.beginPath(); c.moveTo(21, -27); c.lineTo(27, -21); c.lineTo(21, -15); c.lineTo(15, -21); c.closePath(); fs(c, col); }
   }
   const TURRET = {
@@ -88,7 +88,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       else { circle(c, 0, 0, 3.5); fs(c, col); }
     }
   };
-  A.towerBase = (c, kind, tier, br) => base(c, HX.TOWERS[kind].color, tier, br);
+  A.towerBase = (c, kind, tier, br, pips) => base(c, HX.TOWERS[kind].color, tier, br, pips !== false);
   A.turret = function (c, kind, tier, br, ang = -Math.PI / 2, fire = 0) {
     const col = HX.TOWERS[kind].color;
     c.save();
