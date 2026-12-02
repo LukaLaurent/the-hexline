@@ -291,11 +291,12 @@ async function play(start, who = uid, stopW = 25) {
   ok('player card shows rank, best level and stars', r.player && r.player.name === 'Tester_1' && 'best' in r.player && r.player.stars >= 0 && 'rank' in r.player, JSON.stringify(r.player && { best: r.player.best, rank: r.player.rank, stars: r.player.stars }));
   r = await c2('player', { id: 'x&or=(a.eq.1)' });
   ok('player card refuses odd ids', r.error === 'player');
-  r = await call('chat', { op: 'send', text: 'hello there' });
+  r = await call('chat', { op: 'send', text: 'hello there @rival and @Tester_1 and @nobody' });
   const rs = await call('chat', { op: 'send', text: 'too fast' });
   ok('chat sends and slows spam', r.ok && rs.error === 'slow');
+  ok('mention sends a message to the named player only', r.ment === 1 && (io.db.messages || []).some(m => m.user_id === 'u2' && m.meta && m.meta.t === 'ment' && m.meta.from === 'Tester_1') && !(io.db.messages || []).some(m => m.user_id === uid && m.meta && m.meta.t === 'ment'), 'ment ' + r.ment);
   r = await c2('chat', { op: 'list' });
-  ok('chat list and online count', r.chat.some(c => c.text === 'hello there' && c.name === 'Tester_1') && r.online >= 2, 'online ' + r.online);
+  ok('chat list and online count', r.chat.some(c => c.text.startsWith('hello there') && c.name === 'Tester_1') && r.online >= 2, 'online ' + r.online);
   r = await c2('online');
   ok('online list only for the admin', r.n >= 2 && r.list === undefined);
   r = await S.route(HX.ADMIN, 'admin', { version: V, op: 'mute', target: u2, minutes: 60 }, io);

@@ -281,7 +281,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const last = await io.lastChat(uid), wait = last ? HX.DUEL.chatCd * 1000 - (now - new Date(last)) : 0;
       if (wait > 0) return fail('slow', 429);
       await io.addChat({ user_id: uid, name: prof.name, title: prof.title || 'rookie', frame: prof.frame || 'basic', text });
-      return { ok: true };
+      const names = [...new Set((text.match(/@([A-Za-z0-9_-]{3,16})/g) || []).map(x => x.slice(1).toLowerCase()))].slice(0, 3), ment = [];
+      if (io.findProfile && io.addMessages) for (const n of names) { const p = (await io.findProfile(n)) || (n.includes('_') ? await io.findProfile(n.replace(/_/g, ' ')) : null); if (p && p.id !== uid) ment.push({ uid: p.id, text: '', meta: { t: 'ment', from: prof.name, text: text.slice(0, 140) } }); }
+      if (ment.length) await io.addMessages(ment);
+      return { ok: true, ment: ment.length };
     }
     if (action === 'report') {
       const text = String(body.text || '').trim().slice(0, 1000), kind = ['idea', 'review'].includes(body.kind) ? body.kind : 'bug';

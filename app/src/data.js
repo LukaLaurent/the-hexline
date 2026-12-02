@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122j';
+HX.VERSION = '1.26122k';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -28,8 +28,8 @@ HX.TOWERS = {
   },
   stasis: {
     cost: 100, color: '#a78bff', air: true, up: [80, 140],
-    tiers: [{ dmg: 8, rate: 1, range: 1.7, slow: .22 }, { dmg: 13, rate: 1, range: 1.9, slow: .29 }, { dmg: 18, rate: 1, range: 2.1, slow: .35 }],
-    br: { well: { cost: 300, dmg: 22, rate: 1, range: 2.3, slow: .4, stun: 1.2 }, shatter: { cost: 300, dmg: 22, rate: 1, range: 2.3, slow: .4, vuln: .4 } }
+    tiers: [{ dmg: 5, rate: 1, range: 1.7, slow: .22 }, { dmg: 8, rate: 1, range: 1.9, slow: .29 }, { dmg: 12, rate: 1, range: 2.1, slow: .35 }],
+    br: { well: { cost: 300, dmg: 15, rate: 1, range: 2.3, slow: .4, stun: 1.2 }, shatter: { cost: 300, dmg: 15, rate: 1, range: 2.3, slow: .4, vuln: .4 } }
   },
   needle: {
     cost: 130, color: '#ff4fa3', air: true, up: [120, 200],
@@ -246,7 +246,7 @@ HX.CHEST_LOOT = [
   [{ t: 'core', n: 2 }, { t: 'tile', n: 2, rar: [[2, .65], [3, .35]] }, { t: 'void', q: () => [15, 30] }, { t: 'dust', tier: 2, n: 2, q: () => [2, 4] }, { t: 'ingot', tier: 2, q: () => [3, 6] }, { t: 'relic', q: () => [3, 4] }, { t: 'mineral', q: () => [20, 35] }, { t: 'credits', q: c => [18000 * c.rw, 32000 * c.rw] }, { t: 'gem', key: 'credits' }, { t: 'gem', key: 'loot' }]
 ];
 HX.VAULT_MAX = 3;
-HX.POISON = { dur: 4, max: .5, boss: .25 };
+HX.POISON = { dur: 4, max: .3, boss: .2 };
 HX.KEY_PRICE = { 2: 100000, 3: 1000000 };
 HX.SURGE = { hours: 4, mults: [1.5, 2, 2.5, 3] };
 HX.surgeAt = t => {
@@ -265,6 +265,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122k', items: ['news.126122zm', 'news.126122zn', 'news.126122zo', 'news.126122zp'] },
   { v: '1.26122j', items: ['news.126122zi', 'news.126122zj', 'news.126122zk', 'news.126122zl'] },
   { v: '1.26122i', items: ['news.126122ze', 'news.126122zf', 'news.126122zg', 'news.126122zh'] },
   { v: '1.26122h', items: ['news.126122zc', 'news.126122zd'] },

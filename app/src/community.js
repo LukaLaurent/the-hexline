@@ -14,10 +14,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
   C.mult = th => ({ c: HX.fmtx(HX.threatCredits(th || 0)), l: HX.fmtx(HX.threatDrop(th || 0)) });
   C.kv = o => { const id = o.lvl || o.level, arena = !id || id === HX.DUEL_MAP.id, m = C.mult(o.threat), yn = v => `<dd class="${v ? 'y' : 'n'}">${t(v ? 'du.yes' : 'du.no')}</dd>`; return `<dl class="dkv">${arena ? '' : `<dt>${t('du.level')}</dt><dd>${esc(id)}</dd>`}${o.hell ? `<dt>${t('du.hell')}</dt>${yn(true)}` : ''}${arena ? `<dt>${t('du.k.upg')}</dt>${yn(o.upg)}` : ''}<dt>${t('du.k.tiles')}</dt>${yn(o.tiles)}<dt>${t('du.threat')}</dt><dd>${o.threat || 0}</dd><dt>${t('du.stake')}</dt><dd class="g">${o.pct}%</dd><dt>${t('du.k.credits')}</dt><dd>x${m.c}</dd><dt>${t('du.k.loot')}</dt><dd>x${m.l}</dd></dl>`; };
   C.arenaSvg = (w = 88) => { const M = HX.DUEL_MAP, L = HX.Engine.layout(M), cells = []; for (let r = 0; r < HX.ROWS; r++) for (let c = 0; c < HX.COLS; c++) cells.push(`<rect x="${c + .08}" y="${r + .08}" width=".84" height=".84" rx=".18" class="${L.road.has(c + ',' + r) ? 'rd' : M.deposits.some(([x, y]) => x === c && y === r) ? 'dp' : 'fr'}"/>`); const z = L.core; return `<svg class="arena" viewBox="0 0 ${HX.COLS} ${HX.ROWS}" width="${w}" height="${Math.round(w * HX.ROWS / HX.COLS)}">${cells.join('')}<polyline points="${L.pts.map(p => p.join(',')).join(' ')}" class="ln"/><circle cx="${z[0]}" cy="${z[1]}" r=".62" class="cr"/></svg>`; };
+  C.mentions = () => { const s = HX.save, at = (s && s.seen && s.seen.ment) || 0; return (O().inbox || []).filter(m => m.meta && m.meta.t === 'ment' && Date.parse(m.created_at) > at).length; };
+  C.mtext = (m, mine) => { const me = (O().profile && O().profile.name || '').toLowerCase().replace(/ /g, '_'); return esc(m.text).replace(/@([A-Za-z0-9_-]{3,16})/g, (a, n) => `<b class="ment ${n.toLowerCase() === me ? 'me' : ''}">@${n}</b>`); };
   C.todo = () => (C.duels || []).filter(d => (d.status === 'open' && d.side === 'to') || (d.status === 'live' && !d.played)).length;
 
   C.show = function (sc) {
     clearInterval(C.timer);
+    const sv = HX.save; if (sv && sv.seen && C.mentions()) { sv.seen.ment = Date.now(); HX.Meta.save(sv); setTimeout(() => U().wallet(), 0); }
     const sub = C.sub;
     sc.innerHTML = `<div class="comm"><div class="subtabs seg">${[['chat', 'chat', 'cm.chat'], ['duels', 'duel', 'cm.duels']].map(([k, ic, l]) => `<button data-cs="${k}" class="${sub === k ? 'on' : ''}">${I()[ic]} ${t(l)}${k === 'duels' && C.todo() ? '<i class="cdot"></i>' : ''}</button>`).join('')}</div><div class="cbody" id="commBox"></div></div>`;
     sc.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { C.sub = b.dataset.cs; HX.Sound.play('ui'); C.show(sc); });
@@ -26,7 +29,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   C.open = function (sub) {
     const s = HX.save;
-    if (!s.opt.exp) { s.opt.exp = true; HX.Meta.save(s); U().flash(t('exp.on')); }
     C.sub = sub || C.sub;
     U().show('community');
   };
@@ -71,8 +73,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const del = adm ? `<button class="cdel" data-del="${m.id}" title="">${I().close}</button>` : '';
     if (x.t === 'dres') return `<div class="csys">${I().trophy}<span>${esc(t('du.chatres', { w: x.w, l: x.l, v: lvl(x.lvl) }))}</span>${del}</div>`;
     const head = `<div class="cmh"><b class="cname" data-pl="${esc(m.user_id)}">${esc(m.name)}</b>${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
-    const body = x.t === 'duel' ? `<div class="dmini"><div class="dct">${I().duel}<span>${t('du.open1')}</span></div>${C.kv(x)}${x.st && x.st !== 'open' ? `<small class="muted">${x.by ? esc(t('du.takenby', { n: x.by })) : t('du.s.' + x.st)}</small>` : mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${I().play} ${t('du.take')}</button>`}</div>` : `<p>${esc(m.text)}</p>`;
-    return `<div class="cmsg ${mine ? 'me' : ''}"><span class="cav" role="button" tabindex="0" data-pl="${esc(m.user_id)}">${U().avatar(m.name, m.frame, 36)}</span><div class="cbd">${head}${body}</div></div>`;
+    const body = x.t === 'duel' ? `<div class="dmini"><div class="dct">${I().duel}<span>${t('du.open1')}</span></div>${C.kv(x)}${x.st && x.st !== 'open' ? `<small class="muted">${x.by ? esc(t('du.takenby', { n: x.by })) : t('du.s.' + x.st)}</small>` : mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${I().play} ${t('du.take')}</button>`}</div>` : `<p>${C.mtext(m)}</p>`;
+    const meN = (O().profile && O().profile.name || '').toLowerCase().replace(/ /g, '_'), hit = !mine && meN && new RegExp('@' + meN.replace(/[-_]/g, '\\$&') + '\\b', 'i').test(m.text || '');
+    return `<div class="cmsg ${mine ? 'me' : ''} ${hit ? 'hit' : ''}"><span class="cav" role="button" tabindex="0" data-pl="${esc(m.user_id)}">${U().avatar(m.name, m.frame, 36)}</span><div class="cbd">${head}${body}</div></div>`;
   };
   C.render = function () {
     const list = $('cList');
@@ -220,7 +223,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="pcard">${U().avatar(p.name, p.frame, 64)}<div><small class="muted">${t('trar.' + (HX.TITLE_RAR[p.title] || 0))}</small>${U().ttl(p.title)}</div></div>
       <div class="pstats">${stat(I().trophy, t('pp.rank'), p.rank ? '#' + HX.fmt(p.rank) : '-')}${stat(I().map, t('pp.best'), p.best ? esc(p.best) + '  ' + esc(t('lv.' + p.best)) : '-')}${stat(I().star, t('stars'), p.stars)}${stat(I().flame, t('pp.hell'), p.hell ? t('wave') + ' ' + p.hell : '-')}${stat(I().duel, t('pp.duels'), p.duelW)}${stat(I().wave, t('pl.runs'), HX.fmt(p.runs))}</div>
       ${!self && O().isAdmin() ? `<h4>${t('mu.title')}</h4><p class="muted" id="muSt">${p.muted ? esc(t('mu.until', { t: new Date(p.muted).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) })) : t('mu.none')}</p><div class="mutes">${[[10, 'mu.10m'], [60, 'mu.1h'], [1440, 'mu.1d'], [10080, 'mu.7d'], [0, 'mu.off']].map(([m, k]) => `<button class="btn ${m ? 'ghost' : 'ghost'} sm" data-mu="${m}">${t(k)}</button>`).join('')}</div>` : ''}
-      ${self ? '' : `<div class="sh-actions"><button class="btn primary big" id="ppDuel">${I().duel} ${t('pp.duel')}</button></div>`}`;
+      ${self ? '' : `<div class="sh-actions two"><button class="btn ghost big" id="ppMent">@ ${t('cm.ment')}</button><button class="btn primary big" id="ppDuel">${I().duel} ${t('pp.duel')}</button></div>`}`;
     $('shClose').onclick = U().closeSheet;
     $('sheet').querySelectorAll('[data-mu]').forEach(b => b.onclick = async () => {
       const x = await O().call('admin', { op: 'mute', target: id, minutes: +b.dataset.mu });
@@ -229,6 +232,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       U().flash(t(x.until ? 'mu.done' : 'mu.lifted'));
     });
     if ($('ppDuel')) $('ppDuel').onclick = () => { HX.Sound.play('ui'); C.newDuel(p.name); };
+    if ($('ppMent')) $('ppMent').onclick = () => { HX.Sound.play('ui'); U().closeSheet(); C.sub = 'chat'; U().show('community'); setTimeout(() => { const i = $('cTxt'); if (i) { i.value = (i.value ? i.value.trimEnd() + ' ' : '') + '@' + p.name.replace(/ /g, '_') + ' '; i.focus(); } }, 50); };
   };
 
   C.resultHtml = function (d) {
@@ -242,6 +246,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (x.t === 'inv') return t('du.m.inv', { n: x.from, l: lvl(x.lvl), p: x.pct });
     if (x.t === 'acc') return t('du.m.acc', { n: x.from, l: lvl(x.lvl) });
     if (x.t === 'evrw') { const k = (x.keys || []).map(([i, q]) => t('key.' + i) + (q > 1 ? ' x' + q : '')).join(', '); return x.k === 'global' ? t('ev.m.rwg', { r: x.r, k }) : t('ev.m.rw', { e: t('ev.' + x.k), l: x.lvl || '', m: t('mode.' + x.m), r: x.r, k }); }
+    if (x.t === 'ment') return t('cm.m.ment', { n: x.from, x: x.text || '' });
     if (x.t === 'mute') return t('cm.m.mute', { t: new Date(x.until).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) });
     if (x.t === 'dres') return x.r === 'draw' ? t('du.m.draw', { n: x.vs }) : t(x.r === 'win' ? 'du.m.win' : 'du.m.lose', { n: x.vs, c: HX.fmt(x.c || 0), p: x.pct });
     return m.text || '';

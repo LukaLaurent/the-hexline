@@ -27,14 +27,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('spill').onclick = () => { HX.Sound.play('ui'); U.surgeSheet(); };
     U.surgePill(); setInterval(U.surgePill, 30000);
     $('apX').onclick = () => { const s = S(); s.seen.apromo = true; M().save(s); HX.Sound.play('ui'); U.wallet(); };
-    $('expT').onclick = () => { const s = S(); s.opt.exp = !s.opt.exp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.exp ? 'exp.on' : 'exp.off')); U.show(!s.opt.exp && U.tab === 'community' ? 'sectors' : U.tab); };
+    $('expT').onclick = () => { HX.Sound.play('ui'); U.flash(t('exp.none')); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
 
   U.wallet = function () {
     const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
     $('report').classList.toggle('pin', U.rvShow());
-    $('expT').classList.toggle('on', !!S().opt.exp); $('expT').title = t('exp.title');
+    $('expT').classList.remove('on'); $('expT').title = t('exp.none');
     const ap = $('apill'), desk = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     ap.classList.toggle('hidden', !(desk && HX.ready && !S().seen.apromo));
     ap.querySelector('.ao span').textContent = t('ap.pill'); ap.querySelector('.ao small').textContent = t('ap.new');
@@ -49,9 +49,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('nav').querySelector('[data-tab="player"]').classList.toggle('pin', U.rpNew());
     $('nav').querySelector('[data-tab="research"]').classList.toggle('pin', N.research > 0);
     $('nav').querySelector('[data-tab="events"]').classList.toggle('pin', N.daily > 0);
-    const C = HX.Community, exp = !!S().opt.exp, cb = $('nav').querySelector('[data-tab="community"]');
+    const C = HX.Community, exp = true, cb = $('nav').querySelector('[data-tab="community"]');
     cb.classList.toggle('hidden', !exp);
-    cb.classList.toggle('pin', exp && C.todo() > 0);
+    cb.classList.toggle('pin', C.todo() + C.mentions() > 0);
     if (exp && !C.tried && HX.Online.signedIn()) { C.tried = true; C.loadDuels(); }
   };
 
@@ -62,13 +62,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     U.wallet();
     const sc = $('screen');
     sc.className = 'screen s-' + tab;
-    if (tab === 'sectors') { if (S().opt.exp) U.sectorsExp(sc); else U.sectors(sc); }
+    if (tab === 'sectors') U.sectorsExp(sc);
     else if (tab === 'research') U.research(sc);
     else if (tab === 'mats') U.inventory(sc);
     else if (tab === 'chests') U.chests(sc);
     else if (tab === 'events') U.events(sc);
-    else if (tab === 'community' && S().opt.exp) HX.Community.show(sc);
-    else if (tab === 'community') return U.show('sectors');
+    else if (tab === 'community') HX.Community.show(sc);
     else U.player(sc);
     U.intro(tab);
   };
@@ -197,7 +196,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <path `);
     }
     for (let i = 0; i < 3; i++) g += `<line x1="${X0 + WW * (.15 + i * .3)}" y1="${Y0 + 40}" x2="${X0 + WW * (.15 + i * .3) - 260}" y2="${Y0 + 220}" class="shoot" style="animation-delay:${i * 4.3}s"/>`;
-    sc.innerHTML = `<div class="xmap" id="xmap"><div class="xplane" id="xplane"><svg width="${WW}" height="${HH}" viewBox="${X0} ${Y0} ${WW} ${HH}">${g}</svg></div><div class="xhint">${I().flask} ${t('exp.map')}</div></div>`;
+    sc.innerHTML = `<div class="xmap" id="xmap"><div class="xplane" id="xplane"><svg width="${WW}" height="${HH}" viewBox="${X0} ${Y0} ${WW} ${HH}">${g}</svg></div></div>`;
     const box = $('xmap'), plane = $('xplane'), view = U.xview || (U.xview = { x: 0, y: 0, z: 0 });
     const zmin = () => Math.max(.3, Math.min(box.clientWidth / WW, box.clientHeight / HH) * .95), zmax = 1.4;
     const clamp = () => { const w = box.clientWidth, h = box.clientHeight, m = 120; view.z = Math.max(zmin(), Math.min(zmax, view.z)); const pw = WW * view.z, ph = HH * view.z; view.x = pw < w ? (w - pw) / 2 : Math.min(m, Math.max(w - pw - m, view.x)); view.y = ph < h ? (h - ph) / 2 : Math.min(m, Math.max(h - ph - m, view.y)); };
@@ -280,8 +279,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <h4>${t('drops')} <small>${t('perkill')}</small></h4>
         <div class="drops">
           <div class="dt e" title="${t('r.' + L.boss)}">${Art().relicImg(L.boss, 38)}<em>${pct(HX.LOOT.relic)}</em></div>
-          <div class="dt m" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop)}</em></div>
-          ${dl.map(([k, r]) => { const sg = HX.surgeAt(Date.now()), x = sg.dust === k ? sg.dm : 1; return `<div class="dt r${r} ${x > 1 ? 'surge' : ''}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop * x)}</em>${x > 1 ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
+          ${(() => { const sg = HX.surgeAt(Date.now()), x = sg.min === mi ? sg.mm : 1, bx = boost ? (boost.loot || 1) * (boost.mineral || 1) : 1; return `<div class="dt m ${x > 1 ? 'surge' : ''}" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop * x * bx)}</em>${x > 1 ? `<i>x${x}</i>` : ''}</div>`; })()}
+          ${dl.map(([k, r]) => { const sg = HX.surgeAt(Date.now()), x = sg.dust === k ? sg.dm : 1, bx = boost ? (boost.loot || 1) * (boost.dust || 1) : 1; return `<div class="dt r${r} ${x > 1 ? 'surge' : ''}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop * x * bx)}</em>${x > 1 ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
           ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
         </div>
@@ -330,8 +329,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const FORGE = { x: -3.2, y: 0 };
 
   U.research = function (sc) {
-    const s = S(), list = !!s.opt.exp && U.rmode === 'list';
-    const tog = s.opt.exp ? `<span class="rtog"><button class="btn ghost sm ${list ? '' : 'on'}" data-rmode="tree">${t('rl.tree')}</button><button class="btn ghost sm ${list ? 'on' : ''}" data-rmode="list">${t('rl.list')}</button></span>` : '';
+    const s = S(), list = U.rmode === 'list';
+    const tog = true ? `<span class="rtog"><button class="btn ghost sm ${list ? '' : 'on'}" data-rmode="tree">${t('rl.tree')}</button><button class="btn ghost sm ${list ? 'on' : ''}" data-rmode="list">${t('rl.list')}</button></span>` : '';
     sc.innerHTML = `<div class="tree-wrap ${list ? 'listing' : ''}" id="treeWrap">${list ? '<div class="rlist" id="rList"></div>' : '<div class="tree-plane" id="treePlane"></div>'}
       <div class="tree-tools"><span class="chip st">${I().star}<b>${M().freeStars(s)}</b></span><button class="btn ghost sm" id="trReset">${t('reset')}</button>${tog}${U.infoBtn('lab')}<span class="sp"></span>${list ? '' : `<button class="btn ghost sm jump" data-jump="s-root">${I().star}</button><button class="btn ghost sm jump" data-jump="l-root">${I().lab}</button>`}</div>
       <div class="node-card hidden" id="nodeCard"></div></div>`;
@@ -1013,7 +1012,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <div class="gflow"><span class="gi en">${Art().enemyImg('dart', 34)}</span>${chev}${Art().keyImg(1, 34)}${chev}${Art().chestImg(1, 44)}${chev}${Art().gemImg('loot', 34)}<small>${t('g.l3')}</small></div>
         <div class="gflow">${Art().dustImg('drone', 0, 34)}<b>x20</b>${chev}${Art().dustImg('drone', 1, 34)}<small>${t('g.l4')}</small></div></div></section>
       <section id="g-lab"><h3 class="ttl">${t('g.lab')}</h3><div class="gflows">${[1, 2, 3, 4].map(i => `<div class="gflow">${[HX.EFFI.xp, Art().towerImg('pulse', 1, null, 34), Art().voidImg(34), I().lab][i - 1]}<small>${t('g.lb' + i)}</small></div>`).join('')}<div class="gflow">${Art().coreImg('needle', 34)}<small>${t('g.lb5')}</small></div><div class="gflow">${Art().towerImg('pulse', 3, null, 34)}<b>8</b><small>${t('g.lb6')}</small></div><div class="gflow">${I().lab}<small>${t('g.lb7')}</small></div></div></section>
-      <section><h3 class="ttl">${t('tiles')} <small>${t('g.exp')}</small></h3><div class="gflows"><div class="gflow">${HX.TILE_KINDS.map(k => HX.tileIcon(k, 1, 34)).join('')}<small>${t('g.t1')} ${t('g.t4')}</small></div><div class="gflow">${[0, 1, 2, 3].map(r => HX.tileIcon('dmg', r, 34)).join('')}<small>${t('g.t2')}</small></div><div class="gflow">${HX.tileIcon('gold', 3, 34)}${Art().voidImg(34)}<small>${t('g.t3')}</small></div></div></section>
+      <section><h3 class="ttl">${t('tiles')}</h3><div class="gflows"><div class="gflow">${HX.TILE_KINDS.map(k => HX.tileIcon(k, 1, 34)).join('')}<small>${t('g.t1')} ${t('g.t4')}</small></div><div class="gflow">${[0, 1, 2, 3].map(r => HX.tileIcon('dmg', r, 34)).join('')}<small>${t('g.t2')}</small></div><div class="gflow">${HX.tileIcon('gold', 3, 34)}${Art().voidImg(34)}<small>${t('g.t3')}</small></div></div></section>
       <section id="g-chests"><h3 class="ttl">${t('tab.chests')}</h3><div class="gflows">${[[Art().keyImg(0, 34), 'g.r1'], [Art().chestImg(2, 44), 'g.r2'], [Art().chestImg(3, 44), 'g.r5'], [Art().gemImg('credits', 34), 'g.r3'], [I().trophy, 'g.r4']].map(([ic, k]) => `<div class="gflow">${ic}<small>${t(k)}</small></div>`).join('')}</div></section>
       <section id="g-events"><h3 class="ttl">${t('tab.events')}</h3><div class="gflows"><div class="gflow"><span class="mchip h">${I().flame} ${t('mode.h')}</span><small>${t('g.e1', { c: HX.RANKED.coins, w: HX.RANKED.maxW })}</small></div><div class="gflow"><span class="mchip f">${I().star} ${t('mode.f')}</span><small>${t('g.e2', { w: HX.RANKED.fullMaxW })}</small></div><div class="gflow">${I().check}<small>${t('g.e3')}</small></div><div class="gflow">${I().credit}${I().bag}<small>${t('g.e4', { n: HX.EV_FIRST })}</small></div><div class="gflow">${I().trophy}${Art().keyImg(3, 34)}<small>${t('g.e5')}</small></div></div></section>
       <section id="g-global"><h3 class="ttl">${t('ev.global')}</h3><div class="gflows"><div class="gflow"><b>#1</b>${chev}<b>100</b><small>${t('g.g1')}</small></div><div class="gflow">${I().trophy}<small>${t('g.g2')}</small></div><div class="gflow">${U.keysHtml(HX.EV_PRIZE.global[0], 30)}<small>${t('g.g3')}</small></div></div></section>

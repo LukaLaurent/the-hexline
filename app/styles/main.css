@@ -1544,3 +1544,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .buyk em { font-style: normal; display: inline-flex; align-items: center; gap: 2px; color: var(--teal); font-weight: 800; }
 .buyk em .si { width: 14px; height: 14px; }
 .evmods { margin-bottom: 14px; }
+
+.ment { color: var(--cyan); font-weight: 800; }
+.ment.me { color: #0a0f1d; background: var(--gold); border-radius: 5px; padding: 0 4px; }
+.cmsg.hit .cbd { box-shadow: inset 3px 0 0 var(--gold); }
+
+.sh-actions.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.cbd p b.ment { display: inline; font-size: inherit; margin: 0; }
