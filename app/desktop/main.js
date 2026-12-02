@@ -11,6 +11,7 @@ let win = null;
 let srv = null;
 
 app.setAppUserModelId('fr.novafox.hexline');
+app.commandLine.appendSwitch('disable-http-cache');
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
@@ -63,7 +64,18 @@ function create() {
   setInterval(() => { if (win) flush(); }, 30000);
   win.webContents.on('did-finish-load', () => setTimeout(() => { if (win) flush(); }, 4000));
   win.on('closed', () => { win = null; stopServer(); });
-  win.webContents.session.clearCache().catch(() => { }).finally(() => { if (win) win.loadURL(START); });
+  let healed = 0;
+  win.webContents.on('did-finish-load', () => {
+    const url = win.webContents.getURL();
+    if (!url.startsWith(SITE)) return;
+    setTimeout(() => {
+      if (!win) return;
+      win.webContents.executeJavaScript("!!(window.HX && HX.UI && HX.Play && HX.Splash)").then(ok => {
+        if (!ok && win && healed < 3) { healed++; win.webContents.reloadIgnoringCache(); }
+      }).catch(() => { });
+    }, 1500);
+  });
+  win.loadURL(START);
 }
 
 ipcMain.on('retry', () => { if (win) win.loadURL(START); });
