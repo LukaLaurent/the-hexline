@@ -33,7 +33,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.defaultBuffs = function () {
     const per = v => Object.fromEntries(HX.TOWER_KINDS.map(k => [k, v]));
-    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
+    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), tiers: per(0), bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
   };
 
   E.hpMul = w => (1 + .1 * (w - 1)) * Math.pow(1.058, w - 1);
@@ -93,7 +93,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.count = (G, kind) => { let n = 0; for (const k in G.towers) if (G.towers[k].kind === kind) n++; return n; };
   const infl = G => G.mods.inflation ? 1.5 : 1;
   E.towerCost = (G, kind) => Math.round(T()[kind].cost * G.B.cost[kind] * Math.pow(T()[kind].growth || HX.COST_GROWTH, E.count(G, kind)) * infl(G));
-  E.upgradeCost = (G, t, br) => Math.round((t.tier < 3 ? T()[t.kind].up[t.tier - 1] : T()[t.kind].br[br].cost) * G.B.cost[t.kind] * G.B.upgCost * infl(G));
+  E.upgradeCost = (G, t, br) => Math.round((br ? T()[t.kind].br[br].cost : t.tier < 3 ? T()[t.kind].up[t.tier - 1] : T()[t.kind].up[1] * Math.pow(HX.TIER_COST, t.tier - 2)) * G.B.cost[t.kind] * G.B.upgCost * infl(G));
   E.atLimit = G => !!G.mods.limit && Object.keys(G.towers).length >= HX.LIMIT_TOWERS;
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
   E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < HX.COLS && r < HX.ROWS && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
@@ -107,19 +107,23 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.ev.push({ type: 'build', x: t.x, y: t.y });
     return t;
   };
-  E.canUpgrade = (t, G) => !t.br && !(G && G.mods.lowtier && t.tier >= 2) && (t.tier < 3 || Object.keys(T()[t.kind].br).length > 0);
+  E.tierCap = (G, k) => Math.min(HX.TIER_MAX, 3 + Math.floor(G && G.B.tiers ? G.B.tiers[k] || 0 : 0));
+  E.canTier = (t, G) => t.tier < E.tierCap(G, t.kind);
+  E.canBranch = (t, G) => !t.br && t.tier >= 3 && Object.keys(T()[t.kind].br).length > 0;
+  E.canUpgrade = (t, G) => !(G && G.mods.lowtier && t.tier >= 2) && (E.canTier(t, G) || E.canBranch(t, G));
   E.upgrade = function (G, t, br) {
-    if (!E.canUpgrade(t, G) || (t.tier >= 3 && !br)) return false;
+    if (!E.canUpgrade(t, G)) return false;
+    if (br ? !(E.canBranch(t, G) && T()[t.kind].br[br]) : !E.canTier(t, G)) return false;
     const cost = E.upgradeCost(G, t, br);
     if (G.coins < cost) return false;
     G.coins -= cost;
     t.inv += cost;
-    if (t.tier < 3) t.tier++; else t.br = br;
+    if (br) t.br = br; else t.tier++;
     if (t.kind === 'needle' && t.br === 'hunter') t.target = 'strong';
     G.ev.push({ type: 'upgrade', x: t.x, y: t.y });
     return true;
   };
-  E.sellValue = (t, G) => Math.round(t.inv * Math.min(.95, .7 + (G ? G.B.sellBack : 0)));
+  E.sellValue = (t, G) => G && !G.running && G.w === 0 ? t.inv : Math.round(t.inv * Math.min(.95, .7 + (G ? G.B.sellBack : 0)));
   E.sell = function (G, t) {
     G.coins += E.sellValue(t, G);
     delete G.towers[t.key];
@@ -127,8 +131,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   E.stat = function (G, t) {
-    const base = t.br ? T()[t.kind].br[t.br] : T()[t.kind].tiers[t.tier - 1], B = G.B, k = t.kind;
+    const base = t.br ? T()[t.kind].br[t.br] : T()[t.kind].tiers[Math.min(3, t.tier) - 1], B = G.B, k = t.kind;
     const s = Object.assign({}, base);
+    if (t.tier > 3) { const m = Math.pow(HX.TIER_GAIN, t.tier - 3), me = Math.pow(HX.TIER_GAIN_ECO, t.tier - 3); s.dmg *= m; if (s.yield) s.yield *= me; if (s.cps) s.cps *= me; if (s.mine) s.mine *= me; }
     s.dmg *= B.dmg[k];
     s.rate *= B.rate[k];
     s.range *= B.range[k];
@@ -198,8 +203,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const key in G.towers) {
       const tw = G.towers[key];
       if (tw.kind !== 'vault' || G.w === 1) continue;
-      const y = E.stat(G, tw).yield * HX.SECTORS[G.def.sector].reward;
-      G.vaultCredits += y; tw.earned += y;
+      const y = Math.round(E.stat(G, tw).yield * (1 + .04 * G.w));
+      G.coins += y; tw.earned += y;
       gainXp(G, tw, 12);
       G.ev.push({ type: 'vault', x: tw.x, y: tw.y, n: Math.round(y) });
     }
@@ -453,7 +458,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const s = E.stat(G, t);
       if (t.kind === 'extractor') {
         if (!G.running) continue;
-        const v = dt * s.cps * HX.SECTORS[G.def.sector].reward;
+        const v = dt * s.cps * HX.SECTORS[G.def.sector].reward * HX.EXTRACT[G.def.sector];
         G.vaultCredits += v; G.exCredits += v; t.earned += v; t.mt += v;
         if (t.mt >= 5) { t.mt -= 5; gainXp(G, t, 6); G.ev.push({ type: 'credit', x: t.x, y: t.y - .3, n: 5 }); }
         continue;

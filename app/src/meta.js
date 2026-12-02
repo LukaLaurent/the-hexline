@@ -98,7 +98,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   M.lvl = (s, n) => n.root ? 1 : (s.lab[n.id] === true ? 1 : (s.lab[n.id] || 0));
   M.labCap = n => typeof n.inf === 'number' ? n.inf : n.inf ? Infinity : (n.max || 1);
-  M.effMul = (n, l) => !l ? 0 : n.inf ? l : 1 + HX.LVL_STEP * (l - 1);
+  M.effMul = (n, l) => !l ? 0 : n.inf || n.lin ? l : 1 + HX.LVL_STEP * (l - 1);
   M.gate = (s, n) => { if (n.needLvl) { const p = HX.LAB_TREE.find(o => o.id === n.parent), have = M.lvl(s, p); return have >= n.needLvl ? null : { lvl: true, p, need: n.needLvl, have }; } if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
 
   M.buffs = function (s) {

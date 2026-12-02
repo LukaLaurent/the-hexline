@@ -204,8 +204,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const k in G.towers) {
       const t = G.towers[k];
       ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1 / PX, 1 / PX);
-      ctx.drawImage(sprite('t' + t.kind + t.tier + t.br, 50, dpr * V.cam.s / PX, c => A().towerBase(c, t.kind, t.tier, t.br)), -50, -50, 100, 100);
-      A().turret(ctx, t.kind, t.tier, t.br, t.ang, t.fireT); ctx.restore();
+      const vt = Math.min(3, t.tier);
+      ctx.drawImage(sprite('t' + t.kind + vt + t.br, 50, dpr * V.cam.s / PX, c => A().towerBase(c, t.kind, vt, t.br)), -50, -50, 100, 100);
+      A().turret(ctx, t.kind, vt, t.br, t.ang, t.fireT); ctx.restore();
       if (t.lvl > 1) { ctx.save(); ctx.translate(t.x + .3, t.y - .3); ctx.rotate(-V.cam.a); ctx.beginPath(); ctx.arc(0, 0, .15, 0, Math.PI * 2); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = .03; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.font = '800 .17px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.lvl, 0, .01); ctx.restore(); }
     }
     for (const e of G.enemies) {

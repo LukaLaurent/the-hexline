@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122a';
+HX.VERSION = '1.26122b';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -37,7 +37,7 @@ HX.TOWERS = {
   },
   vault: {
     cost: 450, color: '#5ef0c8', air: false, up: [500, 900], growth: 1.7, eco: true,
-    tiers: [{ dmg: 0, rate: 0, range: 0, yield: 10 }, { dmg: 0, rate: 0, range: 0, yield: 24 }, { dmg: 0, rate: 0, range: 0, yield: 45 }],
+    tiers: [{ dmg: 0, rate: 0, range: 0, yield: 20 }, { dmg: 0, rate: 0, range: 0, yield: 45 }, { dmg: 0, rate: 0, range: 0, yield: 80 }],
     br: {}
   },
   miner: {
@@ -47,11 +47,16 @@ HX.TOWERS = {
   },
   extractor: {
     cost: 180, color: '#ffd23f', air: false, up: [200, 340], growth: 1.5, eco: true, miner: true,
-    tiers: [{ dmg: 0, rate: 0, range: 0, cps: .3 }, { dmg: 0, rate: 0, range: 0, cps: .5 }, { dmg: 0, rate: 0, range: 0, cps: .8 }],
+    tiers: [{ dmg: 0, rate: 0, range: 0, cps: .6 }, { dmg: 0, rate: 0, range: 0, cps: 1.1 }, { dmg: 0, rate: 0, range: 0, cps: 1.8 }],
     br: {}
   }
 };
 HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault', 'miner', 'extractor'];
+HX.EXTRACT = [1, .6, 1.25, 1.5, 1.75, 2];
+HX.TIER_MAX = 8;
+HX.TIER_GAIN = 1.3;
+HX.TIER_GAIN_ECO = 1.15;
+HX.TIER_COST = 1.7;
 HX.ATTACK_KINDS = ['pulse', 'burst', 'stasis', 'needle'];
 
 HX.ENEMIES = {
@@ -241,6 +246,7 @@ HX.EV_KEYS = { daily: [[2, 1]], weekly: [[3, 1], [2, 3]] };
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122b', items: ['news.126122f', 'news.126122g', 'news.126122h', 'news.126122i', 'news.126122j', 'news.126122k'] },
   { v: '1.26122a', items: ['news.126122a', 'news.126122b', 'news.126122c', 'news.126122d', 'news.126122e'] },
   { v: '1.26122', items: ['news.126121bv', 'news.126121bw', 'news.126121bx', 'news.126121by'] },
   { v: '1.26121z', items: ['news.126121bs', 'news.126121bt', 'news.126121bu'] },
@@ -396,9 +402,14 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     const cap = typeof p.inf === 'number' ? p.inf : 50;
     lnodes.push({ id: p.id + '-asc', b: p.b, x: p.x + dx / d * 1.25, y: p.y + dy / d * 1.25, parent: p.id, dp: p.dp + 6, cost: { credits: Math.round(260 * Math.pow(1.56, p.dp + 5) / 100) * 100, dust: [], ingot: [], mineral: [], relic: [] }, eff: [e], inf: true, tier: 3, special: 'asc', needLvl: Math.min(50, cap) });
   }
+  for (const b of ['pulse', 'burst', 'stasis', 'needle', 'eco']) {
+    const a = HX.BRANCH_ANGLE[b] * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, d = 1.7 + 12 * 1.15;
+    const eff = b === 'eco' ? [['tiers', 'vault', 1], ['tiers', 'miner', 1], ['tiers', 'extractor', 1]] : [['tiers', b, 1]];
+    lnodes.push({ id: `l-${b}-tier`, b, x: LAB_X + ux * (d + 1.1) + px * 2.3, y: uy * (d + 1.1) + py * 2.3, parent: `l-${b}-13`, dp: 14, cost: cost(b, 14), eff, max: 5, lin: true, tier: 3, special: 'tiers' });
+  }
   for (const n of lnodes) {
     if (n.root) continue;
-    if (!n.inf) n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
+    if (!n.inf && n.special !== 'tiers') n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
     if (HX.ATTACK_KINDS.includes(n.b) && n.dp >= 3) n.req = [n.b, Math.round(40 * Math.pow(1.55, n.dp - 3) * { pulse: 1, burst: .6, stasis: 2.5, needle: .25 }[n.b] / 10) * 10];
   }
   HX.LAB_TREE = lnodes;
