@@ -35,7 +35,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
     $('report').classList.toggle('pin', U.rvShow());
     $('expT').classList.remove('on'); $('expT').title = t('exp.none');
-    const ap = $('apill'), desk = !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const ap = $('apill'), desk = !window.hxDesktop && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     ap.classList.toggle('hidden', !(desk && HX.ready && !S().seen.apromo));
     ap.querySelector('.ao span').textContent = t('ap.pill'); ap.querySelector('.ao small').textContent = t('ap.new');
     $('wCredits').textContent = short ? +(cr / u[0]).toPrecision(3) + u[1] : HX.fmt(cr);

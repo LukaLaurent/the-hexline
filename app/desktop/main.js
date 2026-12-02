@@ -1,0 +1,84 @@
+const { app, BrowserWindow, shell, ipcMain, Menu } = require('electron');
+const http = require('http');
+const crypto = require('crypto');
+const path = require('path');
+
+const SITE = 'https://hexline.novafox.fr/';
+const START = SITE + '?app=desktop';
+let win = null;
+let srv = null;
+
+app.setAppUserModelId('fr.novafox.hexline');
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+const page = ok => `<!doctype html><html><head><meta charset="utf-8"><title>The Hexline</title><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#24124a,#070b16 65%);font-family:'Segoe UI',sans-serif;color:#e8eeff}
+.c{text-align:center;padding:40px 48px;border-radius:22px;background:#0b0f24;border:2px solid transparent;background:linear-gradient(#0b0f24,#0b0f24) padding-box,linear-gradient(120deg,#ff4fd8,#a78bff,#35e0ff) border-box;box-shadow:0 0 30px rgba(255,79,216,.35)}
+h1{margin:0 0 10px;font-size:30px;letter-spacing:.12em;text-shadow:0 0 8px #ff4fd8,0 0 20px #a78bff}
+p{margin:6px 0;color:#9aa6c8;font-size:16px}
+</style></head><body><div class="c"><h1>THE HEXLINE</h1>${ok
+  ? '<p>Signed in. You can close this tab and go back to the game.</p><p>Connexion réussie. Vous pouvez fermer cet onglet et revenir au jeu.</p>'
+  : '<p>Sign-in did not finish. Go back to the game and try again.</p><p>La connexion n’a pas abouti. Revenez au jeu et réessayez.</p>'}</div></body></html>`;
+
+function stopServer() {
+  if (srv) { try { srv.close(); } catch (e) { } srv = null; }
+}
+
+function create() {
+  win = new BrowserWindow({
+    width: 1280, height: 800, minWidth: 900, minHeight: 560,
+    backgroundColor: '#070b16', title: 'The Hexline', icon: path.join(__dirname, 'icon.png'),
+    autoHideMenuBar: true, show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false }
+  });
+  Menu.setApplicationMenu(null);
+  win.once('ready-to-show', () => win.show());
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url.startsWith(SITE) || url.startsWith('file:')) return;
+    e.preventDefault();
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+  });
+  win.webContents.on('did-fail-load', (e, code, desc, url, main) => { if (main && code !== -3) win.loadFile(path.join(__dirname, 'offline.html')); });
+  win.webContents.on('before-input-event', (e, i) => {
+    if (i.type !== 'keyDown') return;
+    if (i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+    if (i.key === 'Escape' && win.isFullScreen()) win.setFullScreen(false);
+  });
+  win.on('closed', () => { win = null; stopServer(); });
+  win.loadURL(START);
+}
+
+ipcMain.on('retry', () => { if (win) win.loadURL(START); });
+ipcMain.on('fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
+
+ipcMain.on('signin', (e, base) => {
+  if (typeof base !== 'string' || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(base)) return;
+  stopServer();
+  const state = crypto.randomBytes(12).toString('hex');
+  const s = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://127.0.0.1');
+    if (u.pathname !== '/cb' || u.searchParams.get('state') !== state) { res.writeHead(404); res.end(); return; }
+    const tk = u.searchParams.get('access_token');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(page(!!tk));
+    setTimeout(stopServer, 1000);
+    if (tk && win) {
+      const h = new URLSearchParams();
+      for (const k of ['access_token', 'refresh_token', 'expires_in', 'token_type']) if (u.searchParams.get(k)) h.set(k, u.searchParams.get(k));
+      win.loadURL(START + '#' + h.toString());
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+  srv = s;
+  s.listen(0, '127.0.0.1', () => {
+    const back = SITE + '?desk=' + s.address().port + '.' + state;
+    shell.openExternal(base + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back));
+  });
+  setTimeout(() => { if (srv === s) stopServer(); }, 10 * 60000);
+});
+
+app.whenReady().then(create);
+app.on('window-all-closed', () => app.quit());

@@ -14,6 +14,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   O.signedIn = () => !!(O.auth() && O.auth().user);
 
   O.signIn = function () {
+    if (window.hxDesktop && !O.mock) { window.hxDesktop.signIn(cfg().url); if (HX.UI && HX.UI.flash) HX.UI.flash(t('on.desk')); return; }
     const back = location.href.split('#')[0];
     location.href = `${cfg().url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
   };
