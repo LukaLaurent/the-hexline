@@ -228,7 +228,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('ev.' + ev.kind)}</small><h2>${ev.level}  ${t('lv.' + ev.level)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="mhero">${Art().enemyImg(L.main, 64)}<div>${first ? `<span class="evx big">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span>` : `<small class="muted">${t('ev.done1')}</small>`}</div></div>
       ${U.prizeHtml(ev.kind)}
-      ${Object.keys(ev.mods).filter(k => k !== 'threat').length ? `<h4>${t('modifiers')}</h4><div class="modl">${Object.keys(ev.mods).filter(k => k !== 'threat').map(k => `<div class="modr"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></div>`).join('')}</div><p class="muted modn">${t('ev.modsnote')}</p>` : ''}
+      ${Object.keys(ev.mods).filter(k => k !== 'threat').length ? `<h4>${t('modifiers')}</h4><div class="modl">${Object.keys(ev.mods).filter(k => k !== 'threat').map(k => `<div class="modr"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></div>`).join('')}</div>` : ''}
       <div class="evc">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${m}">${I().play}</button></div>`).join('')}</div>`;
     $('shClose').onclick = U.closeSheet;
     $('sheet').querySelectorAll('[data-play]').forEach(b => b.onclick = () => { U.closeSheet(); HX.Play.start(HX.LEVELS.indexOf(L), { ranked: R.board(base + ':' + b.dataset.play) }); });
@@ -630,25 +630,27 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   U.matSheet = function (type, key, tier) {
     let s = S();
-    let target = type === 'mineral' ? (tier + 1) % 5 : undefined;
+    let from = type === 'mineral' ? HX.MINERALS.map((g, i) => i).filter(i => i !== tier).sort((a, b) => s.mineral[b] - s.mineral[a])[0] : tier - 1;
     const draw = () => {
-      const have = M().have(s, type, key, tier), c = M().craftCost(type, tier, target), price = M().sellPrice(type, key, tier);
-      const cmax = c ? Math.max(0, Math.min(Math.floor(have / c.q), c.cr ? Math.floor(s.credits / c.cr) : Infinity, 9999)) : 0;
-      const next = c ? [type, key, c.to === undefined ? tier + 1 : c.to] : null;
-      const pick = type === 'mineral' ? `<div class="mpick">${HX.MINERALS.map((g, i) => i === tier ? '' : `<button data-to="${i}" class="${i === target ? 'on' : ''}">${Art().mineralImg(i, 36)}</button>`).join('')}</div>` : '';
+      const have = M().have(s, type, key, tier), price = M().sellPrice(type, key, tier);
+      const c = from >= 0 && from !== tier ? M().craftCost(type, from, type === 'mineral' ? tier : undefined) : null;
+      const srcHave = c ? M().have(s, type, key, from) : 0;
+      const cmax = c ? Math.max(0, Math.min(Math.floor(srcHave / c.q), c.cr ? Math.floor(s.credits / c.cr) : Infinity, 9999)) : 0;
+      const next = c ? [type, key, tier] : null;
+      const pick = type === 'mineral' ? `<div class="mpick">${HX.MINERALS.map((g, i) => i === tier ? '' : `<button data-to="${i}" class="${i === from ? 'on' : ''}">${Art().mineralImg(i, 36)}<small>${HX.fmt(s.mineral[i])}</small></button>`).join('')}</div>` : '';
       $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('inventory')}</small><h2>${matName(type, key, tier)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
         <div class="mhero">${matImg(type, key, tier, 72)}<div><small>${t('youhave')}</small><b>${HX.fmt(have)}</b></div></div>
-        ${next ? `<h4>${t('craft')}${type === 'mineral' ? ` <small>${t('mineralany')}</small>` : ''}</h4>${pick}<div class="craft"><div class="cfrom">${matImg(type, key, tier, 44)}<b>x${c.q}</b></div><span class="cplus">+</span><div class="cfrom">${I().credit}<b>${HX.fmt(c.cr)}</b></div><span class="ceq">=</span><div class="cfrom">${matImg(...next, 44)}<b>x1</b></div></div>
+        ${next ? `<h4>${t('craft')}${type === 'mineral' ? ` <small>${t('mineralany')}</small>` : ''}</h4>${pick}<div class="craft"><div class="cfrom">${matImg(type, key, from, 44)}<b>x${c.q}</b><small class="chave">${t('youhave')} ${HX.fmt(srcHave)}</small></div><span class="cplus">+</span><div class="cfrom">${I().credit}<b>${HX.fmt(c.cr)}</b></div><span class="ceq">=</span><div class="cfrom">${matImg(...next, 44)}<b>x1</b></div></div>
           ${U.qtyHtml('crQ', cmax)}<button class="btn primary big qgo" id="crGo" ${cmax ? '' : 'disabled'}>${t('craft1')}</button>` : ''}
         <h4>${t('sellt')} <small>${I().credit} ${HX.fmt(price)} ${t('each')}</small></h4>
         ${U.qtyHtml('slQ', have)}<button class="btn ghost big qgo" id="slGo" ${have >= 1 ? '' : 'disabled'}>${t('sell')}</button>`;
       $('shClose').onclick = U.closeSheet;
       const after = msg => { HX.Sound.play('upgrade'); U.wallet(); if (U.tab === 'mats') U.inventory($('screen')); if (msg) U.flash(msg); draw(); };
-      $('sheet').querySelectorAll('[data-to]').forEach(b => b.onclick = () => { target = +b.dataset.to; HX.Sound.play('ui'); draw(); });
+      $('sheet').querySelectorAll('[data-to]').forEach(b => b.onclick = () => { from = +b.dataset.to; HX.Sound.play('ui'); draw(); });
       const go = async (action, body, msg) => { const r = await HX.Online.call(action, Object.assign({ type, key, tier }, body)); if (r.error) { U.flash(t('rk.fail')); return; } s = S(); after(msg(r)); };
       const cq = U.qtyBind('crQ', cmax, n => { if ($('crGo')) $('crGo').textContent = `${t('craft')} ${n}  ·  ${t('uses', { q: HX.fmt(n * c.q), c: HX.fmt(n * c.cr) })}`; });
       const sq = U.qtyBind('slQ', have, n => { $('slGo').textContent = `${t('sell')} ${HX.fmt(n)}  ·  +${HX.fmt(n * price)} ${t('credits').toLowerCase()}`; });
-      if ($('crGo')) $('crGo').onclick = () => go('craft', { times: cq(), target }, r => '+' + r.n + ' ' + matName(...next));
+      if ($('crGo')) $('crGo').onclick = () => go('craft', { tier: from, times: cq(), target: type === 'mineral' ? tier : undefined }, r => '+' + r.n + ' ' + matName(...next));
       $('slGo').onclick = () => go('sell', { q: sq() }, r => '+' + HX.fmt(r.cr));
     };
     draw();

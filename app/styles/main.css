@@ -1509,3 +1509,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 .gflow .brw { margin: 0; }
 .guide section { scroll-margin-top: 12px; }
+
+.brrow { display: flex; gap: 8px; align-items: stretch; }
+.foesbtn { width: 52px; height: auto; min-height: 52px; border-radius: 12px; }
+.foesbtn canvas, .foesbtn img { width: 30px; height: 30px; }
+.foes { position: absolute; right: calc(12px + var(--sar)); bottom: calc(84px + var(--sab)); z-index: 6; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 140px); overflow: auto; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(12,19,40,.97); border: 1px solid var(--line2); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.foes h4 { margin: 0 0 8px; font-size: 14px; color: var(--mute); }
+.fr { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.fr + .fr { border-top: 1px solid var(--line); }
+.fr span { display: flex; flex-direction: column; min-width: 0; }
+.fr b { font-size: 14px; } .fr small { font-size: 12px; color: var(--mute); }
+.chave { display: block; font-size: 11px; color: var(--mute); margin-top: 2px; }
+.mpick button small { display: block; font-size: 11px; color: var(--mute); }

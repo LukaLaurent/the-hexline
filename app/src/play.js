@@ -13,7 +13,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="hud tl"><div class="chips"><div class="chip" id="hLives">${I().core}<b></b></div><div class="chip" id="hCoins">${I().coin}<b></b></div><div class="chip" id="hWave">${I().wave}<b></b></div><div class="chip gold hidden" id="hHarvest">${I().harvest}<b></b></div><div class="chip cr hidden" id="hVault">${I().credit}<b></b></div></div><div class="objs hidden" id="hObj"></div></div>
       <div class="hud tr"><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
       <div class="hud bl">${ABS.map(k => `<button class="ab ${k}" data-ab="${k}">${I()[k]}<i></i><span></span></button>`).join('')}<div class="abhint hidden" id="abHint"></div></div>
-      <div class="hud br"><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button><button class="next" id="bNext"><b></b><small></small></button></div>
+      <div class="hud br"><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button><div class="brrow"><button class="rb foesbtn" id="bFoes" title="${t('foes')}"></button><button class="next" id="bNext"><b></b><small></small></button></div></div>
+      <div class="foes hidden" id="foes"></div>
       <div class="pop hidden" id="pop"></div>
       <div class="tpanel hidden" id="tpanel"></div>
       <div class="banner hidden" id="banner"></div>
@@ -26,6 +27,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('bSpeed').onclick = () => P.cycleSpeed();
     $('bPause').onclick = () => P.pause();
     $('bTiles').onclick = () => P.tileTray();
+    $('bFoes').onclick = () => { HX.Sound.play('ui'); const f = $('foes'); if (!f.classList.contains('hidden')) { f.classList.add('hidden'); return; } P.foes(); };
     $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; P.act('n'); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
     document.querySelectorAll('.ab').forEach(b => {
       b.onclick = () => P.ability(b.dataset.ab);
@@ -241,6 +243,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (tleft > 0) $('bTiles').querySelector('i').textContent = tleft;
     $('bSpeed').classList.toggle('on', P.speed > 1);
     P.objectives();
+    const fb = $('bFoes');
+    if (fb && fb.dataset.k !== G.def.main) { fb.dataset.k = G.def.main; fb.innerHTML = Art().enemyImg(G.def.main, 30); }
     const nb = $('bNext');
     nb.classList.toggle('wait', G.running && !E().canCall(G));
     if (!G.running) { nb.querySelector('b').textContent = t('start'); nb.querySelector('small').textContent = G.endless ? t('endless') : t('waves', { n: G.maxW }); nb.disabled = false; nb.classList.add('pulse'); }
@@ -302,7 +306,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.closeAll();
   };
 
+  P.foes = function () {
+    const G = P.G, f = $('foes');
+    if (!G) return;
+    const d = G.def, share = d.mix.length ? (d.sector >= 2 ? .6 : .7) : 1, n = G.w + 1, nb = Math.ceil(n / 10) * 10;
+    const row = (k, boss, sub) => `<div class="fr">${Art().enemyImg(k, 36)}<span><b>${t((boss ? 'b.' : 'e.') + k)}</b><small>${sub}</small></span></div>`;
+    f.innerHTML = `<h4>${t('foes')}</h4>${row(d.main, false, Math.round(share * 100) + '%  ·  ' + t('ed.' + d.main))}${d.mix.map(k => row(k, false, Math.round((1 - share) / d.mix.length * 100) + '%  ·  ' + t('ed.' + k))).join('')}${d.boss ? row(d.boss, true, t('foes.boss', { w: nb })) : ''}`;
+    f.classList.remove('hidden');
+  };
   P.closeAll = function () {
+    if ($('foes')) $('foes').classList.add('hidden');
     $('pop').classList.add('hidden'); $('tpanel').classList.add('hidden');
     V().sel = null; V().preview = null; P.selTower = null; P.popTile = null;
   };

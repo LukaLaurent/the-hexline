@@ -21,7 +21,27 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   M.reviewOk = s => !s.reviewed && ((s.stats.time || 0) >= HX.REVIEW.hours * 3600 || (s.stats.runs || 0) >= HX.REVIEW.runs);
   M.reviewReward = s => ({ credits: Math.round(HX.REVIEW.credits * HX.SECTORS[M.topSector(s)].reward / 100) * 100, key: HX.REVIEW.key, gem: HX.REVIEW.gem });
+  M.refundLab = function (s, n, from, to) {
+    const lab = s.lab[n.id];
+    for (let L = from; L < to; L++) {
+      s.lab[n.id] = L;
+      const c = M.nodeCost(s, n);
+      s.credits += c.credits || 0;
+      for (const [k, r, q] of c.dust || []) { s.dust[k] = s.dust[k] || [0, 0, 0]; s.dust[k][RK.indexOf(r)] += q; }
+      for (const [k, q] of c.ingot || []) s.ingot[HX.INGOT_KEYS.indexOf(k)] += q;
+      for (const [k, q] of c.mineral || []) s.mineral[HX.MINERAL_KEYS.indexOf(k)] += q;
+      for (const [b, q] of c.relic || []) s.relics[b] = (s.relics[b] || 0) + q;
+      s.void += c.void || 0;
+    }
+    if (from > 0) s.lab[n.id] = from; else delete s.lab[n.id];
+    if (lab === undefined && from === 0) delete s.lab[n.id];
+  };
   M.fix = function (s) {
+    if (!s.fx1 && s.lab) {
+      s.fx1 = true;
+      for (const [id, dp, max] of [['l-eco-vmax', 6, 2], ['l-eco-vmax2', 15, 3]]) { const l = Math.min(max, s.lab[id] || 0); if (l > 0 && HX.labCost) M.refundLab(s, { id, b: 'eco', dp, cost: HX.labCost('eco', dp), eff: [] }, 0, l); else delete s.lab[id]; }
+      for (const n of HX.LAB_TREE || []) if (n.special === 'tiers' && n.max === 3 && (s.lab[n.id] || 0) > 3) M.refundLab(s, n, 3, s.lab[n.id]);
+    }
     s.keys = s.keys || [];
     while (s.keys.length < HX.KEYS.length) s.keys.push(0);
     for (const x of s.tiles || []) delete x.ch;

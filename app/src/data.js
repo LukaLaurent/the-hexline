@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122d';
+HX.VERSION = '1.26122e';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -252,6 +252,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122e', items: ['news.126122u', 'news.126122v', 'news.126122w', 'news.126122x'] },
   { v: '1.26122d', items: ['news.126122q', 'news.126122r', 'news.126122s', 'news.126122t'] },
   { v: '1.26122c', items: ['news.126122l', 'news.126122m', 'news.126122n', 'news.126122o', 'news.126122p'] },
   { v: '1.26122b', items: ['news.126122f', 'news.126122g', 'news.126122h', 'news.126122i', 'news.126122j', 'news.126122k'] },
@@ -410,13 +411,18 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     const cap = typeof p.inf === 'number' ? p.inf : 50;
     lnodes.push({ id: p.id + '-asc', b: p.b, x: p.x + dx / d * 1.25, y: p.y + dy / d * 1.25, parent: p.id, dp: p.dp + 6, cost: { credits: Math.round(260 * Math.pow(1.56, p.dp + 5) / 100) * 100, dust: [], ingot: [], mineral: [], relic: [] }, eff: [e], inf: true, tier: 3, special: 'asc', needLvl: Math.min(50, cap) });
   }
+  const TIER1 = { pulse: [15.95, -11.4], burst: [25.34, -4.87], stasis: [24.39, 6.52], needle: [14.05, 11.4], eco: [4.66, 4.87] };
   for (const b of ['pulse', 'burst', 'stasis', 'needle', 'eco']) {
     const a = HX.BRANCH_ANGLE[b] * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), px = -uy, py = ux, d = 1.7 + 12 * 1.15;
     const eff = b === 'eco' ? [['tiers', 'vault', 1], ['tiers', 'miner', 1], ['tiers', 'extractor', 1]] : [['tiers', b, 1]];
-    lnodes.push({ id: `l-${b}-tier`, b, x: LAB_X + ux * (d + 1.1) + px * 2.3, y: uy * (d + 1.1) + py * 2.3, parent: `l-${b}-13`, dp: 14, cost: cost(b, 14), eff, max: 5, lin: true, tier: 3, special: 'tiers' });
+    lnodes.push({ id: `l-${b}-tier`, b, x: LAB_X + ux * (d + 1.1) + px * 2.3, y: uy * (d + 1.1) + py * 2.3, parent: `l-${b}-13`, dp: 14, cost: cost(b, 14), eff, max: 3, lin: true, tier: 3, special: 'tiers' });
+    const [t1x, t1y] = TIER1[b];
+    lnodes.push({ id: `l-${b}-tier1`, b, x: t1x, y: t1y, parent: `l-${b}-8`, dp: 8, cost: cost(b, 8), eff, max: 2, lin: true, tier: 2, special: 'tiers' });
   }
-  lnodes.push({ id: 'l-eco-vmax', b: 'eco', x: 10.44, y: 4.71, parent: 'l-eco-5', dp: 6, cost: cost('eco', 6), eff: [['vaultMax', 'eco', 1]], max: 2, lin: true, tier: 1, special: 'vmax' });
-  lnodes.push({ id: 'l-eco-vmax2', b: 'eco', x: -2.26, y: 5.84, parent: 'l-eco-tier', dp: 15, cost: cost('eco', 15), eff: [['vaultMax', 'eco', 1]], max: 3, lin: true, tier: 2, special: 'vmax' });
+  lnodes.push({ id: 'l-eco-vm4', b: 'eco', x: 4.18, y: 3.86, parent: 'l-eco-10', dp: 11, cost: cost('eco', 11), eff: [['vaultMax', 'eco', 1]], max: 1, lin: true, tier: 2, special: 'vmax' });
+  lnodes.push({ id: 'l-eco-vm5', b: 'eco', x: 3.32, y: 9.24, parent: 'l-eco-12', dp: 14, cost: cost('eco', 14), eff: [['vaultMax', 'eco', 1]], max: 1, lin: true, tier: 2, special: 'vmax' });
+  lnodes.push({ id: 'l-eco-vm8', b: 'eco', x: -2.26, y: 5.84, parent: 'l-eco-tier', dp: 16, cost: cost('eco', 16), eff: [['vaultMax', 'eco', 1]], max: 3, lin: true, tier: 3, special: 'vmax' });
+  HX.labCost = cost;
   for (const n of lnodes) {
     if (n.root) continue;
     if (!n.inf && n.special !== 'tiers' && n.special !== 'vmax') n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
