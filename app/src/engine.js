@@ -300,12 +300,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (ir >= 0) { G.loot.ingot[ir]++; G.ev.push({ type: 'drop', ingot: ir, x: e.x, y: e.y }); }
       if (G.def.sector >= 1) {
         const mi = G.def.sector - 1;
-        if (G.rnd() < HX.MINERALS[mi].chance * m * (G.boost.mineral || 1) * (G.surge && G.surge.min === mi ? G.surge.mm : 1)) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
+        if (G.rnd() < HX.MINERALS[mi].chance * m * Math.max(G.boost.mineral || 1, G.surge && G.surge.min === mi ? G.surge.mm : 1)) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
       }
       if (G.voidOn && G.rnd() < HX.VOID.chance * m * (1 + e.w / 40)) { G.loot.void++; G.ev.push({ type: 'drop', void: 1, x: e.x, y: e.y }); }
     }
     if (!e.boss) {
-      const rar = roll(G, HX.RARITY, m * (G.boost.dust || 1) * (G.surge && G.surge.dust === e.k ? G.surge.dm : 1));
+      const rar = roll(G, HX.RARITY, m * Math.max(G.boost.dust || 1, G.surge && G.surge.dust === e.k ? G.surge.dm : 1));
       if (rar >= 0) {
         const bag = G.loot.dust[e.k] || (G.loot.dust[e.k] = [0, 0, 0]);
         bag[rar]++;
@@ -471,7 +471,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (t.kind === 'miner') {
         if (!G.running) continue;
         const mi = G.depMin && G.depMin[t.key] !== undefined ? G.depMin[t.key] : Math.max(0, G.def.sector - 1);
-        t.mt += dt * s.mine * G.boost.loot * (G.boost.mineral || 1) * (G.surge && G.surge.min === mi ? G.surge.mm : 1);
+        t.mt += dt * s.mine * G.boost.loot * Math.max(G.boost.mineral || 1, G.surge && G.surge.min === mi ? G.surge.mm : 1);
         if (t.mt >= 1) {
           t.mt -= 1;
           G.loot.mineral[mi]++; t.earned++; G.mined++;

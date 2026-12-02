@@ -279,8 +279,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <h4>${t('drops')} <small>${t('perkill')}</small></h4>
         <div class="drops">
           <div class="dt e" title="${t('r.' + L.boss)}">${Art().relicImg(L.boss, 38)}<em>${pct(HX.LOOT.relic)}</em></div>
-          ${(() => { const sg = HX.surgeAt(Date.now()), x = sg.min === mi ? sg.mm : 1, bx = boost ? (boost.loot || 1) * (boost.mineral || 1) : 1; return `<div class="dt m ${x > 1 ? 'surge' : ''}" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop * x * bx)}</em>${x > 1 ? `<i>x${x}</i>` : ''}</div>`; })()}
-          ${dl.map(([k, r]) => { const sg = HX.surgeAt(Date.now()), x = sg.dust === k ? sg.dm : 1, bx = boost ? (boost.loot || 1) * (boost.dust || 1) : 1; return `<div class="dt r${r} ${x > 1 ? 'surge' : ''}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop * x * bx)}</em>${x > 1 ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
+          ${(() => { const sg = HX.surgeAt(Date.now()), x = sg.min === mi ? sg.mm : 1, bl = boost ? boost.loot || 1 : 1, bx = boost ? boost.mineral || 1 : 1; return `<div class="dt m ${x > bx ? 'surge' : ''}" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop * bl * Math.max(x, bx))}</em>${x > bx ? `<i>x${x}</i>` : ''}</div>`; })()}
+          ${dl.map(([k, r]) => { const sg = HX.surgeAt(Date.now()), x = sg.dust === k ? sg.dm : 1, bl = boost ? boost.loot || 1 : 1, bx = boost ? boost.dust || 1 : 1; return `<div class="dt r${r} ${x > bx ? 'surge' : ''}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop * bl * Math.max(x, bx))}</em>${x > bx ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
           ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
         </div>
