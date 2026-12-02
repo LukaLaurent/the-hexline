@@ -1,0 +1,124 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+:root { --cyan: #35e0ff; --violet: #a78bff; --pink: #ff4fa3; --bg: #070b16; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+body.clear { background: transparent; }
+.stage { position: absolute; inset: 0; overflow: hidden; }
+.board { position: absolute; left: 50%; top: 50%; width: 1500px; height: 966px; background-size: 1920px 1080px; background-position: -212px -76px; transform-origin: 50% 50%; }
+.shade { position: absolute; inset: 0; }
+.glow { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; }
+.title { position: absolute; display: flex; align-items: center; justify-content: center; gap: .32em; font-family: 'Exo 2', sans-serif; font-weight: 900; color: #e9fbff; white-space: nowrap; }
+.title .mark { width: 1.25em; height: 1.25em; flex: none; filter: drop-shadow(0 0 .12em #35e0ffaa) drop-shadow(0 0 .35em #a78bff66); }
+.title .words { display: flex; flex-direction: column; line-height: .92; }
+.title .the { font-size: .36em; letter-spacing: .62em; color: var(--cyan); text-shadow: 0 0 .3em #35e0ffaa; margin-left: .1em; }
+.title .main { letter-spacing: .09em; background: linear-gradient(180deg, #ffffff 0%, #c9f6ff 45%, #7fe9ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 .06em #35e0ff) drop-shadow(0 0 .22em #35e0ff99) drop-shadow(0 0 .5em #a78bff66); }
+.title .bar { height: .07em; margin-top: .14em; border-radius: .05em; background: linear-gradient(90deg, transparent, var(--pink) 15%, var(--pink) 85%, transparent); box-shadow: 0 0 .2em var(--pink); }
+.stack { flex-direction: column; gap: .18em; text-align: center; }
+.stack .words { align-items: center; }
+.stack .mark { width: 1.7em; height: 1.7em; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight, mode = q.get('mode') || 'wide', shot = q.get('shot') || '02-full-defence';
+const st = document.getElementById('stage');
+const MARK = '<svg class="mark" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35e0ff"/><stop offset="1" stop-color="#a78bff"/></linearGradient></defs><path d="M32 5 L55.4 18.5 L55.4 45.5 L32 59 L8.6 45.5 L8.6 18.5Z" fill="#0b1226" stroke="url(#g)" stroke-width="4" stroke-linejoin="round"/><path d="M32 20 L42.4 26 L42.4 38 L32 44 L21.6 38 L21.6 26Z" fill="none" stroke="#35e0ff" stroke-width="3" opacity=".55"/><path d="M4 32 H60" stroke="#ff4fa3" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="5" fill="#fff"/></svg>';
+function title(size, opts = {}) {
+  const t = document.createElement('div');
+  t.className = 'title' + (opts.stack ? ' stack' : '');
+  t.style.fontSize = size + 'px';
+  t.innerHTML = (opts.noMark ? '' : MARK) + '<div class="words"><span class="the">THE</span><span class="main">HEXLINE</span><span class="bar"></span></div>';
+  st.appendChild(t);
+  let r = t.getBoundingClientRect();
+  const f = Math.min(1, (opts.fw || .8) * W / r.width, (opts.fh || .7) * H / r.height);
+  t.style.fontSize = size * f + 'px';
+  r = t.getBoundingClientRect();
+  t.style.left = ((opts.x == null ? .5 : opts.x) * W - r.width / 2) + 'px';
+  t.style.top = ((opts.y == null ? .5 : opts.y) * H - r.height / 2) + 'px';
+  return t;
+}
+function board(scale, rx, ox = 0, oy = 0, rz = 0, op = 1) {
+  const b = document.createElement('div');
+  b.className = 'board';
+  b.style.backgroundImage = `url(../../../../data/steam/store/screenshots/${shot}.png)`;
+  b.style.transform = `translate(-50%,-50%) translate(${ox}px,${oy}px) perspective(1600px) rotateX(${rx}deg) rotateZ(${rz}deg) scale(${scale})`;
+  b.style.opacity = op;
+  st.appendChild(b);
+}
+function shade(css) { const s = document.createElement('div'); s.className = 'shade'; s.style.background = css; st.appendChild(s); }
+function glow(x, y, r, c, o = .55) { const g = document.createElement('div'); g.className = 'glow'; Object.assign(g.style, { left: (x * W - r) + 'px', top: (y * H - r) + 'px', width: 2 * r + 'px', height: 2 * r + 'px', background: c, opacity: o }); st.appendChild(g); }
+
+function caption(text, k) {
+  const c = document.createElement('div');
+  c.style.cssText = `position:absolute;left:0;right:0;bottom:0;height:${230 * k}px;background:linear-gradient(180deg,#070b1600,#070b16dd 55%,#070b16f2)`;
+  st.appendChild(c);
+  const t = document.createElement('div');
+  t.textContent = text;
+  t.style.cssText = `position:absolute;left:0;right:0;bottom:${70 * k}px;text-align:center;font-family:'Exo 2',sans-serif;font-weight:800;font-size:${54 * k}px;letter-spacing:${.06 * 54 * k}px;color:#eafcff;text-shadow:0 0 ${10 * k}px #35e0ffcc,0 0 ${28 * k}px #a78bff88`;
+  st.appendChild(t);
+}
+const layouts = {
+  wide() {
+    const k = H / 430;
+    board(.92 * k, 34, 120 * k, 120 * k, -8, .95);
+    shade(`radial-gradient(ellipse at 50% 48%, #070b16ee 0%, #070b16bb 32%, #070b1633 70%, #070b1600 100%)`);
+    shade(`linear-gradient(180deg, #070b16cc 0%, #070b1600 30%, #070b1600 70%, #070b16dd 100%)`);
+    glow(.2, .5, 140 * k, '#35e0ff', .25); glow(.82, .45, 150 * k, '#ff4fa3', .18);
+    title(118 * k, { y: .5, fw: .84, fh: .62 });
+  },
+  small() {
+    const k = H / 174;
+    board(.6 * k, 30, 0, 40 * k, -6, .7);
+    shade(`radial-gradient(ellipse at 50% 50%, #070b16f2 0%, #070b16cc 45%, #070b1688 100%)`);
+    title(78 * k, { y: .5, fw: .9, fh: .74 });
+  },
+  vertical() {
+    const k = W / 748;
+    board(1.15 * k, 30, -40 * k, 220 * k, -14, .95);
+    shade(`linear-gradient(180deg, #070b16 0%, #070b16f0 26%, #070b1688 50%, #070b1633 75%, #070b16cc 100%)`);
+    glow(.5, .2, 220 * k, '#35e0ff', .22); glow(.7, .85, 200 * k, '#ff4fa3', .16);
+    title(138 * k, { stack: true, y: .27, fw: .8, fh: .42 });
+  },
+  hero() {
+    const k = W / 1920;
+    board(1.5 * k, 46, 0, 130 * k, -6, 1);
+    shade(`radial-gradient(ellipse at 50% 45%, #070b1600 0%, #070b1633 40%, #070b16cc 85%, #070b16 100%)`);
+    shade(`linear-gradient(180deg, #070b16dd 0%, #070b1600 35%, #070b1600 75%, #070b16 100%)`);
+    glow(.3, .4, 250 * k, '#35e0ff', .18); glow(.72, .55, 260 * k, '#ff4fa3', .12);
+  },
+  background() {
+    const k = W / 1438;
+    board(1.25 * k, 40, 0, 120 * k, -8, .35);
+    shade(`radial-gradient(ellipse at 50% 30%, #070b1600 0%, #070b16aa 60%, #070b16 100%)`);
+    shade(`linear-gradient(180deg, #070b16 0%, #070b1600 30%, #070b16cc 100%)`);
+  },
+  logo() {
+    document.documentElement.style.background = document.body.style.background = q.get('bg') || '#000';
+    title(Math.min(W / 5.4, H / 1.7), { y: .5, fw: .94, fh: .9 });
+  },
+  card() {
+    const k = W / 1920;
+    if (q.get('img')) { const i = document.createElement('div'); i.style.cssText = `position:absolute;inset:0;background:url(${q.get('img')}) center/cover`; st.appendChild(i); }
+    else { layouts.wide(); }
+    if (q.get('logo')) { st.innerHTML = ''; glow(.3, .5, 300 * k, '#35e0ff', .16); glow(.72, .5, 300 * k, '#ff4fa3', .12); title(150 * k, { y: .44, fw: .7, fh: .5 }); }
+    if (q.get('cap')) caption(q.get('cap'), k);
+  },
+  icon() {
+    document.body.style.background = '#0a0f1d';
+    const t = document.createElement('div');
+    t.innerHTML = MARK;
+    const s = t.firstChild; s.style.cssText = `position:absolute;left:${W * .1}px;top:${H * .1}px;width:${W * .8}px;height:${H * .8}px;filter:drop-shadow(0 0 ${W * .03}px #35e0ffaa)`;
+    st.appendChild(s);
+  }
+};
+const pre = new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = `../../../../data/steam/store/screenshots/${shot}.png`; });
+Promise.all([pre, document.fonts.load('900 100px "Exo 2"')]).then(() => document.fonts.ready).then(() => { layouts[mode](); setTimeout(() => document.title = 'ready', 600); });
+</script>
+</body>
+</html>
