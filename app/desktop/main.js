@@ -57,13 +57,18 @@ function create() {
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type === 'keyDown' && i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
+  const flush = () => { try { win.webContents.session.flushStorageData(); } catch (e) { } };
+  win.flush = flush;
+  win.on('close', flush);
+  setInterval(() => { if (win) flush(); }, 30000);
+  win.webContents.on('did-finish-load', () => setTimeout(() => { if (win) flush(); }, 4000));
   win.on('closed', () => { win = null; stopServer(); });
   win.loadURL(START);
 }
 
 ipcMain.on('retry', () => { if (win) win.loadURL(START); });
 ipcMain.on('fullscreen', (e, on) => { if (win) win.setFullScreen(typeof on === 'boolean' ? on : !win.isFullScreen()); });
-ipcMain.on('quit', () => app.quit());
+ipcMain.on('quit', () => { if (win && win.flush) win.flush(); setTimeout(() => app.quit(), 300); });
 ipcMain.handle('prefs', () => ({ fsStart: prefs.fsStart, zoom: prefs.zoom, zooms: ZOOMS, fs: !!(win && win.isFullScreen()) }));
 ipcMain.on('pref', (e, k, v) => {
   if (k === 'fsStart' && typeof v === 'boolean') prefs.fsStart = v;
@@ -100,4 +105,5 @@ ipcMain.on('signin', (e, base) => {
 });
 
 app.whenReady().then(create);
+app.on('before-quit', () => { if (win && win.flush) win.flush(); });
 app.on('window-all-closed', () => app.quit());
