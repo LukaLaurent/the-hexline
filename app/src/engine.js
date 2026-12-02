@@ -33,7 +33,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.defaultBuffs = function () {
     const per = v => Object.fromEntries(HX.TOWER_KINDS.map(k => [k, v]));
-    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), tiers: per(0), bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
+    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), tiers: per(0), vaultMax: 0, bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
   };
 
   E.hpMul = w => (1 + .1 * (w - 1)) * Math.pow(1.058, w - 1);
@@ -98,9 +98,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
   E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < HX.COLS && r < HX.ROWS && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
 
+  E.vaultMax = G => HX.VAULT_MAX + (G.B.vaultMax || 0);
+  E.vaultFull = G => E.count(G, 'vault') >= E.vaultMax(G);
   E.build = function (G, kind, c, r) {
     const cost = E.towerCost(G, kind);
-    if (G.over || !E.allowed(G, kind) || !E.canPlace(G, kind, c, r) || G.coins < cost || E.atLimit(G)) return null;
+    if (G.over || !E.allowed(G, kind) || !E.canPlace(G, kind, c, r) || G.coins < cost || E.atLimit(G) || (kind === 'vault' && E.vaultFull(G))) return null;
     G.coins -= cost;
     const t = { key: `${c},${r}`, kind, tier: 1, lvl: Math.min(Math.min(HX.XP.cap, Math.round(G.B.lvlMax[kind])), 1 + Math.round(G.B.startLvl[kind] || 0)), xp: 0, mt: 0, br: null, c, r, x: c + .5, y: r + .5, cd: 0, tick: 0, ang: -Math.PI / 2, kills: 0, dmg: 0, inv: cost, target: kind === 'needle' ? 'strong' : 'first', fireT: 0, earned: 0 };
     G.towers[t.key] = t;

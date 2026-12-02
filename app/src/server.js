@@ -492,9 +492,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const ev = kind === 'global' ? null : R().base(id, now);
       const boards = kind === 'global' ? [['g:all', null]] : [[id + ':h', 'h'], [id + ':f', 'f']], msgs = [];
       for (const [board, m] of boards) {
-        const top = await io.top(board, 5);
-        for (let i = 0; i < top.length && i < 5; i++) {
-          const who = top[i].user_id, prize = HX.EV_PRIZE[kind][i];
+        const top = await io.top(board, kind === 'global' ? 5 : 500);
+        for (let i = 0; i < top.length; i++) {
+          const who = top[i].user_id, prize = i < 5 ? HX.EV_PRIZE[kind][i] : HX.EV_REST[kind];
+          if (!prize) break;
           const give = s => { for (const [k, q] of prize) s.keys[k] += q; };
           if (who === uid) give(save); else if (!(await edit(who, give))) continue;
           msgs.push({ uid: who, text: '', meta: { t: 'evrw', k: kind, m, r: i + 1, keys: prize, lvl: ev ? ev.level : null } });

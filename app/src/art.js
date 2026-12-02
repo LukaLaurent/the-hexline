@@ -58,7 +58,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     vault(c, col, t) {
       poly(c, 6, 17, Math.PI / 6); fs(c, DARK, col, 3);
       c.save(); c.rotate(performance.now() / 1400); c.setLineDash([5, 4]); circle(c, 0, 0, 11 + t); fs(c, null, col, 2); c.restore();
-      c.beginPath(); c.arc(0, 0, 5.5, Math.PI * .25, Math.PI * 1.75); c.lineCap = 'round'; fs(c, null, col, 2.6);
+      circle(c, 0, 0, 6.5); fs(c, null, col, 2.4);
+      c.beginPath(); c.moveTo(0, -3.6); c.lineTo(3.6, 0); c.lineTo(0, 3.6); c.lineTo(-3.6, 0); c.closePath(); fs(c, col);
     },
     pulse(c, col, t, br) {
       if (br === 'prism') { poly(c, 3, 17, -Math.PI / 2); fs(c, DARK, col, 3); for (const [x, y] of [[0, -17], [-14.7, 8.5], [14.7, 8.5]]) { circle(c, x, y, 3); fs(c, col); } circle(c, 0, 0, 4); fs(c, col); return; }

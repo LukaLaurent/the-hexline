@@ -314,7 +314,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (E().atLimit(P.G)) { P.toast(t('limitmsg', { n: HX.LIMIT_TOWERS })); return; }
     const pop = $('pop'), kinds = HX.TOWER_KINDS.filter(k => E().allowed(P.G, k) && !(k === 'vault' && P.G.def.tutorial) && E().canPlace(P.G, k, c, r));
     const G = P.G;
-    pop.innerHTML = kinds.map(k => `<button data-k="${k}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('')
+    pop.innerHTML = kinds.map(k => `<button data-k="${k}" class="${k === 'vault' && E().vaultFull(G) ? 'vfull' : ''}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}${k === 'vault' ? ` <small class="vcnt">${E().count(G, 'vault')}/${E().vaultMax(G)}</small>` : ''}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('')
       + `<div class="pophint" id="popHint"></div>`
       + (G.tiles[c + ',' + r] ? (tl0 => `<div class="popinfo">${HX.tileIcon(tl0.k, tl0.r, 36)}<span><b>${t('tile.' + tl0.k)}  +${Math.round(E().tileVal(tl0) * 100)}%</b><small>${t('tiled.' + tl0.k)}  ·  ${tl0.fixed && tl0.ch === undefined ? t('tileen') : (n => t(n === 1 ? 'tileruns1' : 'tileruns', { n }))(tl0.fixed ? tl0.ch : HX.TILE_RAR[tl0.r].runs)}</small></span></div>`)(G.tiles[c + ',' + r]) : '');
     pop.querySelectorAll('[data-k]').forEach(b => {
@@ -323,6 +323,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       b.onpointerdown = e => { b.dataset.pt = e.pointerType; };
       b.onclick = () => {
         if (P.popKind !== k && b.dataset.pt && b.dataset.pt !== 'mouse') { P.previewKind(k); return; }
+        if (k === 'vault' && E().vaultFull(G)) { P.toast(t('vaultmax', { n: E().vaultMax(G) })); return; }
         const tw = P.act('b', k, c, r);
         if (!tw) { P.toast(t('notenough')); return; }
         P.closeAll();

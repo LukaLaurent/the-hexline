@@ -58,7 +58,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     crit: s(`<circle r="7"/><path d="M-11 0 H-4 M4 0 H11 M0 -11 V-4 M0 4 V11"/>`),
     critDmg: s(`<circle r="7"/><circle r="2.5" fill="currentColor"/><path d="M-11 0 H-8 M8 0 H11 M0 -11 V-8 M0 8 V11"/>`),
     startCoins: I.coin, enCredits: I.credit, killCoins: s(`<circle r="9"/><path d="M0 -4 V4 M-4 0 H4" stroke-width="2.6"/>`), callBonus: I.wave,
-    credits: I.credit, vault: I.credit, drop: I.bag, lives: I.core,
+    credits: I.credit, vault: I.coin, vaultMax: I.coin, drop: I.bag, lives: I.core,
     barrageDmg: I.barrage, haltDur: I.halt, harvestDur: I.harvest,
     abilCd: s(`<circle r="10"/><path d="M0 -6 V0 L4 3"/>`),
     xp: s(`<path d="M-8 2 L0 -6 L8 2 M-8 10 L0 2 L8 10" stroke-width="2.8"/>`),

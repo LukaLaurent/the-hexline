@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122c';
+HX.VERSION = '1.26122d';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -36,7 +36,7 @@ HX.TOWERS = {
     br: { spike: { cost: 430, dmg: 310, rate: .62, range: 5.8, crit: .15, pierce: true }, hunter: { cost: 430, dmg: 360, rate: .6, range: 6.2, crit: .35, mark: .25 } }
   },
   vault: {
-    cost: 450, color: '#5ef0c8', air: false, up: [500, 900], growth: 1.7, eco: true,
+    cost: 450, color: '#ffd23f', air: false, up: [500, 900], growth: 1.7, eco: true,
     tiers: [{ dmg: 0, rate: 0, range: 0, yield: 20 }, { dmg: 0, rate: 0, range: 0, yield: 45 }, { dmg: 0, rate: 0, range: 0, yield: 80 }],
     br: {}
   },
@@ -46,7 +46,7 @@ HX.TOWERS = {
     br: {}
   },
   extractor: {
-    cost: 180, color: '#ffd23f', air: false, up: [200, 340], growth: 1.5, eco: true, miner: true,
+    cost: 180, color: '#5ef0c8', air: false, up: [200, 340], growth: 1.5, eco: true, miner: true,
     tiers: [{ dmg: 0, rate: 0, range: 0, cps: .6 }, { dmg: 0, rate: 0, range: 0, cps: 1.1 }, { dmg: 0, rate: 0, range: 0, cps: 1.8 }],
     br: {}
   }
@@ -242,6 +242,8 @@ HX.CHEST_LOOT = [
   [{ t: 'dust', tier: 2 }, { t: 'ingot', tier: 2 }, { t: 'mineral', q: () => [6, 11] }, { t: 'credits', q: c => [1500 * c.rw, 3000 * c.rw] }, { t: 'relic', q: () => [1, 2] }, { t: 'gem' }, { t: 'tile', p: .7, rar: [[1, .6], [2, .33], [3, .07]] }, { t: 'core', p: .35 }, { t: 'void', q: () => [1, 2], need: 'void' }],
   [{ t: 'core', n: 2 }, { t: 'tile', n: 2, rar: [[2, .65], [3, .35]] }, { t: 'void', q: () => [15, 30] }, { t: 'dust', tier: 2, n: 2, q: () => [2, 4] }, { t: 'ingot', tier: 2, q: () => [3, 6] }, { t: 'relic', q: () => [3, 4] }, { t: 'mineral', q: () => [20, 35] }, { t: 'credits', q: c => [8000 * c.rw, 16000 * c.rw] }, { t: 'gem', key: 'credits' }, { t: 'gem', key: 'loot' }]
 ];
+HX.VAULT_MAX = 3;
+HX.EV_REST = { daily: [[0, 1]], weekly: [[1, 1]] };
 HX.EV_PRIZE = {
   daily: [[[2, 2]], [[2, 1], [1, 1]], [[2, 1]], [[1, 2]], [[1, 1]]],
   weekly: [[[3, 1], [2, 2]], [[2, 3]], [[2, 2]], [[2, 1], [1, 1]], [[2, 1]]],
@@ -250,6 +252,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122d', items: ['news.126122q', 'news.126122r', 'news.126122s', 'news.126122t'] },
   { v: '1.26122c', items: ['news.126122l', 'news.126122m', 'news.126122n', 'news.126122o', 'news.126122p'] },
   { v: '1.26122b', items: ['news.126122f', 'news.126122g', 'news.126122h', 'news.126122i', 'news.126122j', 'news.126122k'] },
   { v: '1.26122a', items: ['news.126122a', 'news.126122b', 'news.126122c', 'news.126122d', 'news.126122e'] },
@@ -412,9 +415,11 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     const eff = b === 'eco' ? [['tiers', 'vault', 1], ['tiers', 'miner', 1], ['tiers', 'extractor', 1]] : [['tiers', b, 1]];
     lnodes.push({ id: `l-${b}-tier`, b, x: LAB_X + ux * (d + 1.1) + px * 2.3, y: uy * (d + 1.1) + py * 2.3, parent: `l-${b}-13`, dp: 14, cost: cost(b, 14), eff, max: 5, lin: true, tier: 3, special: 'tiers' });
   }
+  lnodes.push({ id: 'l-eco-vmax', b: 'eco', x: 10.44, y: 4.71, parent: 'l-eco-5', dp: 6, cost: cost('eco', 6), eff: [['vaultMax', 'eco', 1]], max: 2, lin: true, tier: 1, special: 'vmax' });
+  lnodes.push({ id: 'l-eco-vmax2', b: 'eco', x: -2.26, y: 5.84, parent: 'l-eco-tier', dp: 15, cost: cost('eco', 15), eff: [['vaultMax', 'eco', 1]], max: 3, lin: true, tier: 2, special: 'vmax' });
   for (const n of lnodes) {
     if (n.root) continue;
-    if (!n.inf && n.special !== 'tiers') n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
+    if (!n.inf && n.special !== 'tiers' && n.special !== 'vmax') n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
     if (HX.ATTACK_KINDS.includes(n.b) && n.dp >= 3) n.req = [n.b, Math.round(40 * Math.pow(1.55, n.dp - 3) * { pulse: 1, burst: .6, stasis: 2.5, needle: .25 }[n.b] / 10) * 10];
   }
   HX.LAB_TREE = lnodes;
