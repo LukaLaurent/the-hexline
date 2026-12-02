@@ -16,7 +16,7 @@ async function play(start, who = uid, stopW = 25) {
   if (r.error) return { error: r.error };
   const run = r.run;
   const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined }, tx));
+  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
   const log = [];
   if (start.tile && G.tileInv.length) { outer: for (let r = 2; r < 15; r++) for (let c = 0; c < 11; c++) if (!G.L.road.has(c + ',' + r)) { const a = [G.step, 'T', G.tileInv[0].id, c, r]; if (E.apply(G, a)) { log.push(a); break outer; } } }
   G.fixedSeen = Object.values(G.tiles).filter(x => x.fixed).length;
@@ -48,6 +48,7 @@ async function play(start, who = uid, stopW = 25) {
   ok('1-1 locked before tutorial', r.error === 'locked');
   for (const id of ['T-1', 'T-2', 'T-3', 'T-4']) { const p = await play({ level: id }); ok(`tutorial ${id} run`, p.res && p.res.done, `win ${p.G.over} chunks ${p.chunks}`); }
   const p = await play({ level: '1-1' });
+  ok('a normal run counts on the level Normal leaderboard', !!io.db.scores[uid + '|l:1-1:f'] && io.db.scores[uid + '|l:1-1:f'].wave > 0, JSON.stringify(io.db.scores[uid + '|l:1-1:f'] || null));
   const srv = p.res.result;
   ok('1-1 server result matches client', srv && srv.waves === (p.G.over === 'win' ? p.G.w : p.G.w - 1) && JSON.stringify(srv.loot) === JSON.stringify(p.G.loot), `waves ${srv && srv.waves} credits ${srv && srv.credits} chunks ${p.chunks}`);
   const save = p.res.save;
@@ -229,6 +230,8 @@ async function play(start, who = uid, stopW = 25) {
   const hA = dd.from_res.held.credits, hB = dd.to_res.held.credits;
   const exp1 = cr1 + (win1 > 0 ? hA + hB : win1 === 0 ? hA : 0), exp2 = cr2 + dd.to_res.credits - hB + (win1 < 0 ? hA + hB : win1 === 0 ? hB : 0);
   ok('winner takes the stake set aside from the loser', win1 === 0 || (x === hB && hB === Math.floor(loserRes.credits * .6) && n1 === exp1 && n2 === exp2), `cmp ${win1} held ${hA}/${hB} u1 ${cr1}>${n1} u2 ${cr2}>${n2}`);
+  ok('duel picks its enemies and both players face the same', !!(dd.opts.foes && dd.opts.foes.main && dd.opts.foes.boss) && a.G.def.main === dd.opts.foes.main && b.G.def.boss === dd.opts.foes.boss, JSON.stringify(dd.opts.foes));
+  ok('finished duel keeps the loot that changed hands', win1 === 0 || (dd.xfer && dd.xfer.loot && Array.isArray(dd.xfer.loot.ingot)));
   ok('the loser does not keep the stake', win1 === 0 || (win1 > 0 ? n2 === cr2 + dd.to_res.credits - hB : n1 === cr1), `u2 ${cr2}+${dd.to_res.credits}-${hB} = ${n2}`);
   ok('both players get a result message', ['u1', 'u2'].every(id => io.db.messages.some(m => m.user_id === id && m.meta && m.meta.t === 'dres' && m.meta.d === did)));
   r = await call('duel', { op: 'list' });
@@ -297,6 +300,15 @@ async function play(start, who = uid, stopW = 25) {
   const bo = await Promise.all([call('ui', { seen: {}, sound: 'yes' }), call('ui', { seen: {}, lang: 'de' }), call('ui', { seen: {}, opt: { constructor: true } }), call('ui', { seen: {}, opt: { a: 'x'.repeat(40) } })]);
   ok('odd settings are refused', bo.every(x => x.error === 'ui'), bo.map(x => x.error).join(','));
   ok('odd tutorial flags are refused', bads.every(x => x.error === 'ui'), bads.map(x => x.error).join(','));
+  {
+    const G = E.create(HX.LEVELS.findIndex(L => L.id === '1-1'), { seed: 3 });
+    E.callNext(G); let fired = -1;
+    for (let i = 0; i < 60 * 70; i++) { E.update(G, 1 / 60); if (G.ev.some(e => e.type === 'cast' && e.k === 'harvest')) fired = G.time; G.ev.length = 0; }
+    ok('harvest waits for a tower hit', fired < 0 && G.harvestReady === true, 'fired ' + fired);
+    const G2 = E.create(HX.LEVELS.findIndex(L => L.id === '1-1'), { seed: 3 }); E.callNext(G2); let f2 = -1;
+    for (let i = 0; i < 60 * 90 && f2 < 0; i++) { if (i === 60 * 30) { const road = [...G2.L.road].map(k => k.split(',').map(Number)); for (let r = 0; r < 17 && !Object.keys(G2.towers).length; r++) for (let c = 0; c < 11; c++) if (!G2.L.road.has(c + ',' + r) && road.some(([x, y]) => Math.abs(x - c) + Math.abs(y - r) === 1)) { if (E.build(G2, 'pulse', c, r)) break; } } E.update(G2, 1 / 60); if (G2.ev.some(e => e.type === 'cast' && e.k === 'harvest')) f2 = G2.time; G2.ev.length = 0; }
+    ok('harvest fires on the first tower hit once ready', f2 >= 60 && G2.harvestT > 0, 'fired at ' + f2.toFixed(1));
+  }
   r = await S.route(HX.ADMIN, 'online', { version: V }, io);
   ok('admin sees who is online', r.list && r.list.some(p => p.name === 'Rival'));
 })();

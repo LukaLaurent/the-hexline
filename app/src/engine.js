@@ -40,7 +40,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.diff = (G, w) => G.mul * (1 + ((G.rdiff || G.def.diff || 1) - 1) * (.3 + .7 * Math.min(1, (w - 1) / 15)));
 
   E.create = function (levelIdx, opt = {}) {
-    const def = HX.levelDef(levelIdx);
+    const def = levelIdx === -1 && opt.duelDef ? Object.assign({}, HX.levelDef(-1), opt.duelDef) : HX.levelDef(levelIdx);
     const rk = opt.ranked || null, hell = !!rk && rk.mode !== 'f';
     const B = hell ? E.defaultBuffs() : (opt.buffs || E.defaultBuffs());
     if (hell) for (const k in B.lvlMax) B.lvlMax[k] = HX.RANKED.lvlMax;
@@ -51,7 +51,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     let ml = 0;
     for (const k in mods) if (mods[k] && HX.MODS[k]) ml += HX.MODS[k].loot || 0;
     const G = {
-      ranked: rk, rdiff: rk ? HX.RANKED.diff : 0, step: 0, usage: {}, enKills: 0, mined: 0, modLoot: 1 + ml * (B.modMult || 1),
+      duelDef: levelIdx === -1 && opt.duelDef ? opt.duelDef : null, ranked: rk, rdiff: rk ? HX.RANKED.diff : 0, step: 0, usage: {}, enKills: 0, mined: 0, modLoot: 1 + ml * (B.modMult || 1),
       idx: levelIdx, def, L: E.layout(def), B, mods, endless, mul: HX.SECTORS[def.sector].mul,
       coins: hell ? HX.RANKED.coins : HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
       timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
@@ -79,7 +79,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   E.restore = function (str) {
     const o = JSON.parse(str), G = o;
-    G.def = HX.levelDef(o.idx); G.L = E.layout(G.def);
+    G.def = o.idx === -1 && o.duelDef ? Object.assign({}, HX.levelDef(-1), o.duelDef) : HX.levelDef(o.idx); G.L = E.layout(G.def);
     G.maxW = o.maxW === -1 ? Infinity : o.maxW;
     G.deposits = new Set(o.deposits);
     G.fx = []; G.ev = [];
@@ -198,7 +198,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const key in G.towers) {
       const tw = G.towers[key];
       if (tw.kind !== 'vault' || G.w === 1) continue;
-      const y = E.stat(G, tw).yield;
+      const y = E.stat(G, tw).yield * HX.SECTORS[G.def.sector].reward;
       G.vaultCredits += y; tw.earned += y;
       gainXp(G, tw, 12);
       G.ev.push({ type: 'vault', x: tw.x, y: tw.y, n: Math.round(y) });
@@ -242,7 +242,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const dk = t ? t.kind : 'ability';
     G.dmgBy[dk] = (G.dmgBy[dk] || 0) + real;
     if (e.boss) G.dmgBoss[dk] = (G.dmgBoss[dk] || 0) + real;
-    if (t) { t.dmg += amt; gainXp(G, t, real / e.max * e.xpv); }
+    if (t) { t.dmg += amt; gainXp(G, t, real / e.max * e.xpv); if (G.harvestReady) { G.harvestReady = false; G.harvestT = E.harvestDur(G); G.harvestNext = G.time + E.harvestT0(G); G.ev.push({ type: 'cast', k: 'harvest' }); } }
     if (e.hp <= 0) kill(G, e, t);
   }
   E.damage = damage;
@@ -379,6 +379,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   E.abilityReady = (G, k) => !G.mods.silence && G.abil[k] <= 0 && !G.over && !(HX.ABILITIES[k] && HX.ABILITIES[k].passive);
   E.harvestCd = G => { const A = HX.ABILITIES.harvest; return Math.max(A.minCd, A.cd * G.B.abilCd); };
+  E.harvestT0 = G => E.harvestCd(G) + E.harvestDur(G);
   E.harvestDur = G => { const A = HX.ABILITIES.harvest; return Math.min(A.maxDur, A.dur + G.B.harvestDur); };
   E.cast = function (G, k, x, y) {
     if (!E.abilityReady(G, k)) return false;
@@ -409,7 +410,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.harvestT > 0) G.harvestT -= dt;
     if (G.running && !G.mods.silence && !G.def.tutorial) {
       if (!G.harvestNext) G.harvestNext = G.time + E.harvestCd(G);
-      if (G.time >= G.harvestNext) { G.harvestT = E.harvestDur(G); G.harvestNext = G.time + E.harvestCd(G); G.ev.push({ type: 'cast', k: 'harvest' }); }
+      if (!G.harvestReady && G.harvestT <= 0 && G.time >= G.harvestNext) G.harvestReady = true;
     }
     for (let i = G.strikes.length - 1; i >= 0; i--) {
       const s = G.strikes[i];

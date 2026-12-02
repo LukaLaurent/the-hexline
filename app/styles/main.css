@@ -1230,32 +1230,34 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 @keyframes rotph { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 
-#ov .loot { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; max-height: none; }
-#ov .lt { flex-direction: row; justify-content: center; gap: 6px; padding: 5px 6px; border-radius: 8px; }
-#ov .lt > :first-child { width: 26px; height: 26px; flex: none; }
-#ov .lt > .tile-ic { --s: 26px; }
+#ov .loot { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; max-height: none; }
+#ov .lt { flex-direction: row; justify-content: center; gap: 7px; padding: 8px 8px; border-radius: 10px; }
+#ov .lt > :first-child { width: 30px; height: 30px; flex: none; }
+#ov .lt > .tile-ic { --s: 30px; }
 #ov .lt b { font-size: 13px; }
-#ov .card.result h2 { font-size: 22px; margin: 2px 0 8px; }
-#ov .result .rlvl { font-size: 12px; letter-spacing: 1px; }
-#ov .robj { gap: 4px; margin-bottom: 8px; }
-#ov .robj div { padding: 5px 10px; gap: 8px; font-size: 13.5px; }
-#ov .robj i .si { width: 16px; height: 16px; }
-#ov .rstats { gap: 6px; margin-bottom: 8px; }
-#ov .rstats div { padding: 5px 6px; }
-#ov .rstats small { font-size: 11.5px; }
-#ov .rstats b { font-size: 16px; }
-#ov .credits { padding: 7px 10px; gap: 8px; }
-#ov .credits .si { width: 22px; height: 22px; }
-#ov .credits b { font-size: 20px; }
-#ov .cl-r h4, #ov .dmg h4 { font-size: 14px; margin: 0 0 6px; }
-#ov .dmg { margin-top: 8px; gap: 2px; }
-#ov .dmr { grid-template-columns: 22px 1fr 38px 52px; gap: 6px; }
-#ov .dmr .dmi .si, #ov .dmr .dmi .ic { width: 20px; height: 20px; }
-#ov .gems { margin: 8px 0; gap: 6px; }
-#ov .gemb { padding: 5px 8px; gap: 6px; }
-#ov .gemb > :first-child { width: 26px; height: 26px; flex: none; }
-#ov .row2 .btn { padding-top: 9px; padding-bottom: 9px; }
-#ov .dbox { padding: 7px 10px; margin-bottom: 8px; }
+@media (max-height: 560px) {
+  #ov .card.result h2 { font-size: 22px; margin: 2px 0 8px; }
+  #ov .result .rlvl { font-size: 12px; letter-spacing: 1px; }
+  #ov .robj { gap: 4px; margin-bottom: 8px; }
+  #ov .robj div { padding: 5px 10px; gap: 8px; font-size: 13.5px; }
+  #ov .robj i .si { width: 16px; height: 16px; }
+  #ov .rstats { gap: 6px; margin-bottom: 8px; }
+  #ov .rstats div { padding: 5px 6px; }
+  #ov .rstats small { font-size: 11.5px; }
+  #ov .rstats b { font-size: 16px; }
+  #ov .credits { padding: 7px 10px; gap: 8px; }
+  #ov .credits .si { width: 22px; height: 22px; }
+  #ov .credits b { font-size: 20px; }
+  #ov .cl-r h4, #ov .dmg h4 { font-size: 14px; margin: 0 0 6px; }
+  #ov .dmg { margin-top: 8px; gap: 2px; }
+  #ov .dmr { grid-template-columns: 22px 1fr 38px 52px; gap: 6px; }
+  #ov .dmr .dmi .si, #ov .dmr .dmi .ic { width: 20px; height: 20px; }
+  #ov .gems { margin: 8px 0; gap: 6px; }
+  #ov .gemb { padding: 5px 8px; gap: 6px; }
+  #ov .gemb > :first-child { width: 26px; height: 26px; flex: none; }
+  #ov .row2 .btn { padding-top: 9px; padding-bottom: 9px; }
+  #ov .dbox { padding: 7px 10px; margin-bottom: 8px; }
+}
 
 @media (orientation: landscape) and (max-height: 560px) {
   header.top { padding-top: calc(6px + var(--sat)); padding-bottom: 4px; }
@@ -1369,3 +1371,36 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ab.passive { cursor: help; border-style: dashed; }
 .ab.passive:not(.ready) { opacity: .85; }
 .ab.passive.ready { box-shadow: 0 0 18px #ffd23f88; }
+
+#ov .card.result.split { gap: 26px; padding: 24px 26px; }
+#ov .card.result .robj { gap: 8px; margin-bottom: 14px; }
+#ov .card.result .rstats { gap: 10px; margin-bottom: 14px; }
+#ov .card.result .rstats div { padding: 10px 8px; }
+#ov .card.result .credits { padding: 14px; }
+#ov .card.result .cl-r h4 { margin: 0 0 10px; }
+#ov .card.result .gems { margin: 14px 0; gap: 10px; }
+#ov .card.result .row2 { margin-top: 4px; }
+.dmgbtn { width: 100%; justify-content: center; gap: 8px; margin-top: 12px; }
+.dmgbtn .si { width: 18px; height: 18px; }
+.dmgpanel { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #0b1226; border: 1px solid var(--line); animation: xin .25s ease-out both; }
+.dmgpanel .dmg { margin-top: 0; }
+@media (max-height: 560px) {
+  #ov .card.result.split { gap: 14px; padding: 12px 14px; }
+  #ov .card.result .robj, #ov .card.result .rstats { margin-bottom: 8px; gap: 6px; }
+  #ov .card.result .rstats div { padding: 5px 6px; }
+  #ov .card.result .credits { padding: 7px 10px; }
+  #ov .card.result .gems { margin: 8px 0; gap: 6px; }
+  .dmgbtn { margin-top: 8px; }
+}
+.dloot { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.dloot > small { color: var(--mute); font-weight: 600; }
+.dloot .loot { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 5px; }
+.dloot .lt { flex-direction: row; justify-content: center; gap: 5px; padding: 4px 6px; }
+.dloot .lt > :first-child { width: 22px; height: 22px; flex: none; }
+.dloot .lt b { font-size: 12px; }
+#ov .card.result .cl-r > h4:first-child, #ov .card.result .cl-r > .dbox + h4 { margin-top: 16px; }
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+  .overlay .card.split { width: min(940px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; }
+  .overlay .card.split .cl-r > h4:first-child { margin-top: 0; }
+  .overlay .card.split .cl-r > .row2:first-child { margin-top: 0; }
+}

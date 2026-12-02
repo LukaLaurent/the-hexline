@@ -117,7 +117,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     let st = '', acts = '';
     if (d.status === 'done') {
       const x = d.xfer && d.xfer.credits !== undefined ? d.xfer.credits : 0;
-      st = `<div class="dres ${d.result}"><b>${t('du.r.' + d.result)}</b><span>${t('du.you')}: ${t('du.score', { w: d.my.wave, l: d.my.lives })}</span><span>${esc(vs)}: ${t('du.score', { w: d.their.wave, l: d.their.lives })}</span>${d.result === 'draw' ? `<small>${t('du.drawd')}</small>` : `<small>${t(d.result === 'win' ? 'du.won' : 'du.lost', { c: HX.fmt(x), p: d.opts.pct })}</small>`}</div>`;
+      const lh = d.xfer && d.xfer.loot && d.result !== 'draw' ? HX.lootHtml(Object.assign({ keys: [], cores: {}, tiles: [] }, d.xfer.loot)) : '';
+      st = `<div class="dres ${d.result}"><b>${t('du.r.' + d.result)}</b><span>${t('du.you')}: ${t('du.score', { w: d.my.wave, l: d.my.lives })}</span><span>${esc(vs)}: ${t('du.score', { w: d.their.wave, l: d.their.lives })}</span>${d.result === 'draw' ? `<small>${t('du.drawd')}</small>` : `<small>${t(d.result === 'win' ? 'du.won' : 'du.lost', { c: HX.fmt(x), p: d.opts.pct })}</small>`}${lh && !lh.includes('class="muted"') ? `<div class="dloot"><small>${t(d.result === 'win' ? 'du.lootwon' : 'du.lootlost')}</small>${lh}</div>` : ''}</div>`;
     } else if (['expired', 'cancelled', 'declined'].includes(d.status)) st = `<div class="dst muted">${t('du.s.' + d.status)}</div>`;
     else {
       let s;

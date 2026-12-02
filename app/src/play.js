@@ -99,7 +99,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : res && res.error === 'duel' ? 'du.gone' : 'rk.fail')); if (opt.duel) HX.Community.loadDuels(); return; }
     const run = res.run;
     const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined }, tx));
+    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
     Object.assign(P.G, { log: [], run: run.id, sent: 0, li: 0, q: [] });
     if (run.kind === 'ranked') opt.ranked = HX.Ranked.board(run.board);
     P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null, duel: opt.duel || null, vs: run.vs || null };
@@ -256,9 +256,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (HX.ABILITIES[k].passive) {
         const max = E().harvestCd(G), on = G.harvestT > 0, left = G.running && G.harvestNext ? Math.max(0, G.harvestNext - G.time) : max;
         b.classList.add('passive');
-        b.style.setProperty('--cd', on ? '0deg' : (left / max * 360) + 'deg');
-        b.querySelector('span').textContent = on ? 'x2' : G.mods.silence || G.def.tutorial ? '' : Math.ceil(left);
+        b.style.setProperty('--cd', on || G.harvestReady ? '0deg' : (left / max * 360) + 'deg');
+        b.querySelector('span').textContent = on ? 'x2' : G.mods.silence || G.def.tutorial || G.harvestReady ? '' : Math.ceil(left);
         b.classList.toggle('ready', on);
+        b.classList.toggle('armed', !!G.harvestReady && !on);
         continue;
       }
       const cd = G.abil[k], max = HX.ABILITIES[k].cd * G.B.abilCd;
@@ -372,7 +373,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const el = $('tpanel');
     if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k && T.eco !== true) k.textContent = `${tw.kills} ${t('kills')}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
     P.panelSig = sig;
-    const statRow = tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
+    const statRow = tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield * HX.SECTORS[G.def.sector].reward)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
     if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);
     if (s.crit) statRow.push([t('st.crit'), Math.round(s.crit * 100) + '%']);
     const tlh = E().tileAt(G, tw.key);
@@ -495,8 +496,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs">${Art().towerImg('extractor', 1, null, 22)}${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</small>` : ''}</div></div>
-      <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgHtml(G)}
-      ${G.def.tutorial || P.opt.duel || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
+      <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgBtn(G)}
+      ${G.def.tutorial || P.opt.duel || (!r.credits && lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
@@ -509,9 +510,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ov.innerHTML = `<div class="card result ranked"><small class="rlvl">${t('ev.' + ev.kind)}  ·  ${t('mode.' + ev.mode)}  ·  ${ev.level}  ${t('lv.' + ev.level)}</small><h2>${t('rk.over')}</h2>
       <div class="rstats"><div><small>${t('wave')}</small><b>${res.wave}</b></div><div><small>${t('lives')}</small><b>${res.lives}</b></div><div><small>${t('rk.rank')}</small><b>#${out.rank}</b></div></div>
       <div class="rkstat ok">${I().check} ${t('rk.ok', { s: HX.fmt(res.score) })}${out.best === res.score ? '  ·  ' + t('rk.best') : ''}${Array.isArray(out.key) ? out.key.map(([k, q]) => '  ·  ' + t('key.' + k) + ' +' + q).join('') : ''}</div>${out.bonus ? `<div class="credits">${I().credit}<b>+${HX.fmt(out.bonus)}</b><small>${t('ev.firstx', { n: HX.EV_FIRST })}</small></div>` : ''}
-      ${P.dmgHtml(G)}<div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
+      ${P.dmgBtn(G)}<div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     $('rCont').onclick = () => { P.exit(); HX.UI.show('events'); };
+  };
+  P.dmgBtn = function (G) {
+    const h = P.dmgHtml(G);
+    if (!h) return '';
+    setTimeout(() => { const b = $('rDmg'); if (b) b.onclick = () => { HX.Sound.play('ui'); const p = $('rDmgP'); p.classList.toggle('hidden'); b.classList.toggle('on', !p.classList.contains('hidden')); }; }, 0);
+    return `<button class="btn ghost dmgbtn" id="rDmg">${HX.EFFI.dmg}${t('dmg.btn')}</button><div class="dmgpanel hidden" id="rDmgP">${h}</div>`;
   };
   P.dmgHtml = function (G) {
     const rows = (src) => { const tot = Object.values(src).reduce((a, b) => a + b, 0); if (tot < 1) return ''; return Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const col = HX.TOWERS[k] ? HX.TOWERS[k].color : '#ffd23f', pct = v / tot * 100; return `<div class="dmr"><span class="dmi">${HX.TOWERS[k] ? Art().towerImg(k, 1, null, 26) : I().barrage}</span><span class="dmb"><i style="width:${pct.toFixed(1)}%;background:${col}"></i></span><b>${pct < 1 ? '<1' : Math.round(pct)}%</b><small>${HX.fmt(Math.round(v))}</small></div>`; }).join(''); };
