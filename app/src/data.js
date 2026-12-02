@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122n';
+HX.VERSION = '1.26122o';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -247,11 +247,11 @@ HX.CHEST_LOOT = [
 ];
 HX.VAULT_MAX = 3;
 HX.WHEEL = [
-  { k: 'credits', q: 1500, w: 18, c: '#5ef0c8' }, { k: 'key', r: 0, q: 2, w: 14, c: '#b9c3dc' }, { k: 'dust', w: 14, c: '#ff4fa3' }, { k: 'key', r: 1, q: 1, w: 10, c: '#4da3ff' },
-  { k: 'credits', q: 6000, w: 8, c: '#3dff9a' }, { k: 'gem', g: 'credits', w: 7, c: '#5ef0c8' }, { k: 'mineral', w: 9, c: '#35e0ff' }, { k: 'gem', g: 'loot', w: 7, c: '#ffd23f' },
-  { k: 'tile', w: 5, c: '#b46bff' }, { k: 'cx2', w: 5, c: '#ff9a3c' }, { k: 'key', r: 2, q: 1, w: 2.5, c: '#ffd23f' }, { k: 'key', r: 3, q: 1, w: .5, c: '#ff4fd8', jackpot: true }
+  { k: 'credits', q: 10000, w: 18 }, { k: 'key', r: 0, q: 10, w: 14 }, { k: 'dust', w: 14 }, { k: 'key', r: 1, q: 5, w: 10 },
+  { k: 'credits', q: 40000, w: 8 }, { k: 'gem', g: 'credits', q: 3, w: 7 }, { k: 'mineral', w: 9 }, { k: 'gem', g: 'loot', q: 3, w: 7 },
+  { k: 'tile', w: 5 }, { k: 'cx2', w: 5 }, { k: 'key', r: 2, q: 2, w: 2.5 }, { k: 'key', r: 3, q: 1, w: .5, jackpot: true }
 ];
-HX.CX2_MIN = 30;
+HX.CX2_MIN = 60;
 HX.POISON = { dur: 4, max: .3, boss: .2 };
 HX.KEY_PRICE = { 2: 100000, 3: 1000000 };
 HX.SURGE = { hours: 4, mults: [1.5, 2, 2.5, 3] };
@@ -271,6 +271,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122o', items: ['news.126122zz'] },
   { v: '1.26122n', items: ['news.126122zy'] },
   { v: '1.26122m', items: ['news.126122zr', 'news.126122zs', 'news.126122zt', 'news.126122zu', 'news.126122zv', 'news.126122zw', 'news.126122zx'] },
   { v: '1.26122l', items: ['news.126122zq'] },

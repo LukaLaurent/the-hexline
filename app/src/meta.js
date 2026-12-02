@@ -461,6 +461,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return cr;
   };
 
+  M.wheelCr = (w, rw) => Math.max(w.q, Math.round(w.q * rw / 1000) * 1000);
   M.spin = function (s, R = Math.random) {
     if (!(s.tickets > 0)) return null;
     s.tickets--;
@@ -468,12 +469,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     let x = R() * tot, i = 0;
     for (; i < HX.WHEEL.length - 1; i++) { x -= HX.WHEEL[i].w; if (x < 0) break; }
     const w = HX.WHEEL[i], sec = M.topSector(s), rw = HX.SECTORS[sec].reward, out = { i, k: w.k };
-    if (w.k === 'credits') { out.q = Math.round(w.q * rw / 10) * 10; s.credits += out.q; }
+    if (w.k === 'credits') { out.q = M.wheelCr(w, rw); s.credits += out.q; }
     else if (w.k === 'key') { s.keys[w.r] = (s.keys[w.r] || 0) + w.q; out.r = w.r; out.q = w.q; }
-    else if (w.k === 'gem') { s.gems[w.g] += 1; out.g = w.g; }
-    else if (w.k === 'dust') { const kinds = [...new Set(HX.LEVELS.filter((L, j) => !L.tutorial && L.sector <= sec && M.unlocked(s, j)).map(L => L.main))]; out.items = []; for (let n = 0; n < 3 && kinds.length; n++) { const k = kinds[Math.floor(R() * kinds.length)], q = Math.round(40 * (1 + .3 * sec)); const bag = s.dust[k] || (s.dust[k] = [0, 0, 0]); bag[0] += q; bag[1] += 2; out.items.push([k, q]); } }
-    else if (w.k === 'mineral') { const mi = Math.max(0, sec - 1); out.mi = mi; out.q = 8 + 2 * sec; s.mineral[mi] += out.q; }
-    else if (w.k === 'tile') { const k = HX.tilePick(R, sec), r = R() < .2 ? 2 : 1; M.addTile(s, k, r); out.t = k; out.r = r; }
+    else if (w.k === 'gem') { s.gems[w.g] += w.q || 1; out.g = w.g; out.q = w.q || 1; }
+    else if (w.k === 'dust') { const kinds = [...new Set(HX.LEVELS.filter((L, j) => !L.tutorial && L.sector <= sec && M.unlocked(s, j)).map(L => L.main))]; out.items = []; for (let n = 0; n < 3 && kinds.length; n++) { const k = kinds[Math.floor(R() * kinds.length)], q = Math.round(200 * (1 + .3 * sec)); const bag = s.dust[k] || (s.dust[k] = [0, 0, 0]); bag[0] += q; bag[1] += 10; bag[2] += 1; out.items.push([k, q]); } }
+    else if (w.k === 'mineral') { const mi = Math.max(0, sec - 1); out.mi = mi; out.q = 40 + 10 * sec; s.mineral[mi] += out.q; }
+    else if (w.k === 'tile') { const k = HX.tilePick(R, sec), r = R() < .3 ? 3 : 2; M.addTile(s, k, r); out.t = k; out.r = r; }
     else if (w.k === 'cx2') { const now = Date.now(); s.cx2 = Math.max(s.cx2 || 0, now) + HX.CX2_MIN * 60000; out.until = s.cx2; }
     s.stats.spins = (s.stats.spins || 0) + 1;
     M.save(s);

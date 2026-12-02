@@ -918,22 +918,22 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const P = (a, r) => [(Math.sin(a * Math.PI / 180) * r).toFixed(2), (-Math.cos(a * Math.PI / 180) * r).toFixed(2)];
     const nest = (svg, c, sz) => `<g style="color:${c}">${svg.replace('<svg ', `<svg x="${-sz / 2}" y="${-sz / 2}" width="${sz}" height="${sz}" `)}</g>`;
     const img = (h, sz) => `<image href="${imgSrc(h)}" x="${-sz / 2}" y="${-sz / 2}" width="${sz}" height="${sz}"/>`;
-    const icon = (w, c) => w.k === 'credits' ? nest(I().credit, c, 19) : w.k === 'key' ? img(Art().keyImg(w.r, 44), 22) : w.k === 'gem' ? img(Art().gemImg(w.g, 44), 21) : w.k === 'dust' ? img(Art().dustImg('drone', 1, 44), 21) : w.k === 'mineral' ? img(Art().mineralImg(Math.max(0, sec - 1), 44), 21) : w.k === 'tile' ? `<rect x="-8.5" y="-8.5" width="17" height="17" rx="4" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M0 -4.5 L1.6 -1.2 L5 0 L1.6 1.2 L0 4.5 L-1.6 1.2 L-5 0 L-1.6 -1.2Z" fill="${c}"/>` : `<text y="4.5" font-size="13" text-anchor="middle" fill="${c}" font-weight="900">x2</text>`;
-    const lab = w => w.k === 'credits' ? HX.fmt(Math.round(w.q * rw / 10) * 10) : w.k === 'key' && w.q > 1 ? 'x' + w.q : w.k === 'dust' || w.k === 'mineral' ? t('wh.pack').toUpperCase() : w.k === 'tile' ? t('wh.tile').toUpperCase() : w.k === 'cx2' ? HX.CX2_MIN + ' MIN' : w.jackpot ? 'JACKPOT' : '';
+    const icon = (w, c) => w.k === 'credits' ? nest(I().credit, '#5ef0c8', 20) : w.k === 'key' ? img(Art().keyImg(w.r, 52), 24) : w.k === 'gem' ? img(Art().gemImg(w.g, 52), 23) : w.k === 'dust' ? img(Art().dustImg('drone', 2, 52), 23) : w.k === 'mineral' ? img(Art().mineralImg(Math.max(0, sec - 1), 52), 23) : w.k === 'tile' ? `<rect x="-8.5" y="-8.5" width="17" height="17" rx="4" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M0 -4.5 L1.6 -1.2 L5 0 L1.6 1.2 L0 4.5 L-1.6 1.2 L-5 0 L-1.6 -1.2Z" fill="${c}"/>` : `<text y="4.5" font-size="13" text-anchor="middle" fill="${c}" font-weight="900">x2</text>`;
+    const kfmt = v => v >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : Math.round(v / 1000) + 'K', lab = w => w.k === 'credits' ? kfmt(M().wheelCr(w, rw)) : w.jackpot ? 'JACKPOT' : (w.k === 'key' || w.k === 'gem') && w.q > 1 ? 'x' + w.q : w.k === 'dust' || w.k === 'mineral' ? t('wh.pack').toUpperCase() : w.k === 'tile' ? t('wh.epic').toUpperCase() : w.k === 'cx2' ? '1 H' : '';
     let g = '', lines = '', ic = '';
     W.forEach((w, i) => {
       const c = segCol(w, i), [x0, y0] = P(i * seg - seg / 2, 90), [x1, y1] = P(i * seg + seg / 2, 90), d = `M0 0 L${x0} ${y0} A90 90 0 0 1 ${x1} ${y1}Z`;
-      g += `<path class="wseg" data-i="${i}" d="${d}" fill="${w.jackpot ? 'url(#nwJ)' : c}" fill-opacity="${w.jackpot ? .3 : .1}"/><path d="${d}" fill="url(#nwG)"/>`;
+      g += `<path class="wseg" data-i="${i}" d="${d}" fill="${w.jackpot ? 'url(#nwJ)' : c}" fill-opacity="${w.jackpot ? .3 : .12}"/><path d="${d}" fill="url(#nwG)"/>`;
       const [a0, b0] = P(i * seg - seg / 2, 90), [a1, b1] = P(i * seg - seg / 2, 30);
       lines += `<line x1="${a1}" y1="${b1}" x2="${a0}" y2="${b0}" stroke="${c}" stroke-width="1.6"/>`;
-      const [x, y] = P(i * seg, 57), L = lab(w);
-      ic += `<g transform="translate(${x} ${y}) rotate(${i * seg})">${icon(w, w.jackpot ? '#fff' : c)}${L ? `<text y="-21" font-size="${L.length > 5 ? 7.5 : 9.5}" text-anchor="middle" fill="#fff" font-weight="900" stroke="${c}" stroke-width=".6" style="paint-order:stroke">${L}</text>` : ''}</g>`;
+      const [x, y] = P(i * seg, 54), L = lab(w);
+      ic += `<g transform="translate(${x} ${y}) rotate(${i * seg})"><circle r="15.5" fill="#0a0716" stroke="${c}" stroke-width="1.4"/>${icon(w, w.jackpot ? '#fff' : c)}${L ? `<text y="-21.5" font-size="${L.length > 4 ? 8.5 : 11}" text-anchor="middle" fill="#fff" font-weight="900" letter-spacing=".3">${L}</text>` : ''}</g>`;
     });
     let bulbs = '';
     for (let i = 0; i < 36; i++) { const [x, y] = P(i * 10, 100); bulbs += `<circle class="nb" cx="${x}" cy="${y}" r="${i % 3 === 0 ? 1.9 : 1.3}" fill="${i % 3 === 0 ? '#fff' : NEON[i % NEON.length]}" style="animation-delay:${(i * .055).toFixed(3)}s"/>`; }
     return `<svg class="nwsvg" viewBox="-112 -112 224 224"><defs><filter id="nwF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="nwF2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><linearGradient id="nwJ" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#35e0ff"/></linearGradient><radialGradient id="nwG"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></radialGradient></defs>
       <circle r="104" fill="none" stroke="#a78bff" stroke-width="6" opacity=".35" filter="url(#nwF2)"/><circle r="104" fill="#080a1a" stroke="url(#nwJ)" stroke-width="3" filter="url(#nwF)"/><g class="nbulbs" filter="url(#nwF)">${bulbs}</g>
-      <g id="wRot" transform="rotate(${U.wheelRot || 0})">${g}<g filter="url(#nwF)">${lines}<circle r="90" fill="none" stroke="#ff4fd8" stroke-width="1.6"/></g><g filter="url(#nwF)">${ic}</g></g>
+      <g id="wRot" transform="rotate(${U.wheelRot || 0})">${g}<g filter="url(#nwF)">${lines}<circle r="90" fill="none" stroke="#ff4fd8" stroke-width="1.6"/></g>${ic}</g>
       <circle r="31" fill="#0a0716" stroke="url(#nwJ)" stroke-width="3" filter="url(#nwF)"/><circle r="24" fill="none" stroke="#a78bff" stroke-width="1" opacity=".6"/>${img(Art().keyImg(3, 64), 30)}</svg>`;
   };
   U.wheelHtml = function (s) {
@@ -983,7 +983,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       requestAnimationFrame(step);
     };
   };
-  U.spinText = x => x.k === 'credits' ? '+' + HX.fmt(x.q) + ' ' + t('credits') : x.k === 'key' ? t('key.' + x.r) + (x.q > 1 ? ' x' + x.q : '') : x.k === 'gem' ? t('gem.' + x.g) : x.k === 'dust' ? t('wh.dustgot') : x.k === 'mineral' ? '+' + x.q + ' ' + t('m.' + HX.MINERAL_KEYS[x.mi]) : x.k === 'tile' ? t('tile.' + x.t) + ' · ' + t('rar.' + x.r) : t('wh.cx2got', { n: HX.CX2_MIN });
+  U.spinText = x => x.k === 'credits' ? '+' + HX.fmt(x.q) + ' ' + t('credits') : x.k === 'key' ? t('key.' + x.r) + (x.q > 1 ? ' x' + x.q : '') : x.k === 'gem' ? t('gem.' + x.g) + (x.q > 1 ? ' x' + x.q : '') : x.k === 'dust' ? t('wh.dustgot') : x.k === 'mineral' ? '+' + x.q + ' ' + t('m.' + HX.MINERAL_KEYS[x.mi]) : x.k === 'tile' ? t('tile.' + x.t) + ' · ' + t('rar.' + x.r) : t('wh.cx2got', { n: HX.CX2_MIN });
   U.adminSheet = function (p) {
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('adm.tab')}</small><h2 id="admName"></h2></div><button class="x" id="shClose">${I().close}</button></div>
       ${p.id === 'all' ? `<p class="muted">${t('adm.allp')}</p>` : p.stars === undefined ? '' : `<p class="muted">${I().star} ${p.stars}  ·  ${I().credit} ${HX.fmt(p.credits)}  ·  ${U.ttl(p.title)}</p>`}
