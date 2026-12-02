@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><button class="spill" id="spill"></button><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     const rot = document.createElement('div');
     rot.id = 'rotate';
@@ -24,6 +24,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
     $('report').onclick = () => { HX.Sound.play('ui'); U.reportSheet(); };
     $('apOpen').onclick = () => { HX.Sound.play('ui'); U.appPromo(); };
+    $('spill').onclick = () => { HX.Sound.play('ui'); U.surgeSheet(); };
+    U.surgePill(); setInterval(U.surgePill, 30000);
     $('apX').onclick = () => { const s = S(); s.seen.apromo = true; M().save(s); HX.Sound.play('ui'); U.wallet(); };
     $('expT').onclick = () => { const s = S(); s.opt.exp = !s.opt.exp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.exp ? 'exp.on' : 'exp.off')); U.show(!s.opt.exp && U.tab === 'community' ? 'sectors' : U.tab); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
@@ -228,7 +230,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('ev.' + ev.kind)}</small><h2>${ev.level}  ${t('lv.' + ev.level)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="mhero">${Art().enemyImg(L.main, 64)}<div>${first ? `<span class="evx big">${I().credit}<b>x${HX.EV_FIRST}</b><small>${t('ev.x3')}</small></span>` : `<small class="muted">${t('ev.done1')}</small>`}</div></div>
       ${U.prizeHtml(ev.kind)}
-      ${Object.keys(ev.mods).filter(k => k !== 'threat').length ? `<h4>${t('modifiers')}</h4><div class="modl">${Object.keys(ev.mods).filter(k => k !== 'threat').map(k => `<div class="modr"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></div>`).join('')}</div>` : ''}
+      ${Object.keys(ev.mods).filter(k => k !== 'threat').length ? `<h4>${t('modifiers')}</h4><div class="modl evmods">${Object.keys(ev.mods).filter(k => k !== 'threat').map(k => `<div class="modr"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></div>`).join('')}</div>` : ''}
       <div class="evc">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="${base}:${m}"></small><button class="btn ghost sm" data-board="${m}">${I().trophy}</button><button class="btn primary sm" data-play="${m}">${I().play}</button></div>`).join('')}</div>`;
     $('shClose').onclick = U.closeSheet;
     $('sheet').querySelectorAll('[data-play]').forEach(b => b.onclick = () => { U.closeSheet(); HX.Play.start(HX.LEVELS.indexOf(L), { ranked: R.board(base + ':' + b.dataset.play) }); });
@@ -279,7 +281,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <div class="drops">
           <div class="dt e" title="${t('r.' + L.boss)}">${Art().relicImg(L.boss, 38)}<em>${pct(HX.LOOT.relic)}</em></div>
           <div class="dt m" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop)}</em></div>
-          ${dl.map(([k, r]) => `<div class="dt r${r}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop)}</em></div>`).join('')}
+          ${dl.map(([k, r]) => { const sg = HX.surgeAt(Date.now()), x = sg.dust === k ? sg.dm : 1; return `<div class="dt r${r} ${x > 1 ? 'surge' : ''}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop * x)}</em>${x > 1 ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
           ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
         </div>
@@ -661,12 +663,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const s = S();
     sc.innerHTML = `<div class="chests">
       <h3 class="ttl">${t('chests')}</h3>
-      <div class="chest-row">${HX.KEYS.map((_, r) => `<div class="chestc r${r}"><button class="odbtn" data-odds="${r}" title="${t('odds')}">%</button><div class="cimg">${Art().chestImg(r, 120)}</div><b>${t('chest.' + r)}</b><span class="kc">${Art().keyImg(r, 30)}<em>x${s.keys[r] || 0}</em></span><span class="cbtn"><button class="btn ${s.keys[r] ? 'primary' : 'ghost'}" data-open="${r}" ${s.keys[r] ? '' : 'disabled'}>${t('open')}</button>${s.keys[r] > 1 ? `<button class="btn ghost" data-all="${r}">${t('openall', { n: Math.min(HX.OPEN_ALL, s.keys[r]) })}</button>` : ''}</span></div>`).join('')}</div>
+      <div class="chest-row">${HX.KEYS.map((_, r) => `<div class="chestc r${r}"><button class="odbtn" data-odds="${r}" title="${t('odds')}">%</button><div class="cimg">${Art().chestImg(r, 120)}</div><b>${t('chest.' + r)}</b><span class="kc">${Art().keyImg(r, 30)}<em>x${s.keys[r] || 0}</em></span>${HX.KEY_PRICE[r] ? `<button class="btn ghost sm buyk" data-buyk="${r}" ${s.credits >= HX.KEY_PRICE[r] ? '' : 'disabled'}>${t('buykey')} ${Art().keyImg(r, 20)}<em>${I().credit}${HX.fmt(HX.KEY_PRICE[r])}</em></button>` : ''}<span class="cbtn"><button class="btn ${s.keys[r] ? 'primary' : 'ghost'}" data-open="${r}" ${s.keys[r] ? '' : 'disabled'}>${t('open')}</button>${s.keys[r] > 1 ? `<button class="btn ghost" data-all="${r}">${t('openall', { n: Math.min(HX.OPEN_ALL, s.keys[r]) })}</button>` : ''}</span></div>`).join('')}</div>
       <h3 class="ttl">${t('gems')}</h3>
       <div class="gemrow">${['credits', 'loot'].map(k => `<div class="gemc">${Art().gemImg(k, 54)}<span><b>${t('gem.' + k)}</b><small>${t('gemd.' + k)}</small></span><em>x${s.gems[k]}</em></div>`).join('')}</div>
       <h3 class="ttl">${t('badges')}</h3>
       <div class="badges">${HX.THREAT_BADGES.map(([th, v]) => `<div class="bdg ${s.badges[th] ? 'on' : ''}">${I().trophy}<b>${th}</b><small>${s.badges[th] ? t('owned') : '+' + v + ' ' + t('void')}</small></div>`).join('')}</div></div>`;
     sc.querySelectorAll('[data-open]').forEach(b => b.onclick = () => U.openChest(+b.dataset.open));
+    sc.querySelectorAll('[data-buyk]').forEach(b => b.onclick = () => { const r = +b.dataset.buyk; U.confirm(t('buykeyq', { k: t('key.' + r), c: HX.fmt(HX.KEY_PRICE[r]) }), async () => { const x = await HX.Online.call('buykey', { rar: r }); if (x.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('relic'); U.wallet(); U.chests(sc); }); });
     sc.querySelectorAll('[data-all]').forEach(b => b.onclick = () => U.openChest(+b.dataset.all, true));
     sc.querySelectorAll('[data-odds]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.oddsSheet(+b.dataset.odds); });
   };
@@ -781,6 +784,23 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }).join('');
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('odds')}</small><h2>${t('chest.' + rar)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="mhero">${Art().chestImg(rar, 72)}<div><small>${t('oddsd', { s: sec })}</small></div></div><div class="odl">${rows}</div>`;
+    $('shClose').onclick = U.closeSheet;
+    U.openSheet();
+  };
+  U.surgeLeft = sg => { const m = Math.max(0, Math.ceil((sg.until - Date.now()) / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
+  U.surgePill = function () {
+    const el = $('spill');
+    if (!el) return;
+    const sg = HX.surgeAt(Date.now());
+    if (el.dataset.slot !== String(sg.slot)) { el.dataset.slot = sg.slot; el.innerHTML = `<span class="sgi">${Art().dustImg(sg.dust, 2, 26)}<b>x${sg.dm}</b></span><span class="sgi">${Art().mineralImg(sg.min, 24)}<b>x${sg.mm}</b></span><small id="sgT"></small>`; }
+    const tt = $('sgT'); if (tt) tt.textContent = U.surgeLeft(sg);
+  };
+  U.surgeSheet = function () {
+    const sg = HX.surgeAt(Date.now()), lv = HX.LEVELS.filter(L => !L.tutorial && L.main === sg.dust), ml = HX.LEVELS.filter(L => !L.tutorial && L.sector === sg.min + 1);
+    $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('sg.sub', { t: U.surgeLeft(sg) })}</small><h2>${t('sg.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+      <div class="sgcards"><div class="sgc d"><div class="sgimg">${[0, 1, 2].map(r => Art().dustImg(sg.dust, r, 44)).join('')}</div><b>x${sg.dm}</b><span>${t('sg.dust', { k: HX.dustName(sg.dust, 0) })}</span><small>${t('sg.where')} ${lv.map(L => L.id).join(', ')}</small></div>
+      <div class="sgc m"><div class="sgimg">${Art().mineralImg(sg.min, 52)}</div><b>x${sg.mm}</b><span>${t('sg.min', { k: t('m.' + HX.MINERAL_KEYS[sg.min]) })}</span><small>${t('sg.mwhere', { s: sg.min + 1 })}</small></div></div>
+      <p class="muted">${t('sg.note', { h: HX.SURGE.hours })}</p>`;
     $('shClose').onclick = U.closeSheet;
     U.openSheet();
   };

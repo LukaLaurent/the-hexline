@@ -101,7 +101,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : res && res.error === 'duel' ? 'du.gone' : 'rk.fail')); if (opt.duel) HX.Community.loadDuels(); return; }
     const run = res.run;
     const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
+    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, surge: run.surge || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
     Object.assign(P.G, { log: [], run: run.id, sent: 0, li: 0, q: [] });
     if (run.kind === 'ranked') opt.ranked = HX.Ranked.board(run.board);
     P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null, duel: opt.duel || null, vs: run.vs || null };
@@ -387,7 +387,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const el = $('tpanel');
     if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k) k.textContent = tw.kind === 'miner' ? t('mined', { n: tw.earned }) : T.eco ? t(tw.kind === 'vault' ? 'earnedc' : 'earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`; const sv = el.querySelector('#tpSell em'); if (sv) sv.innerHTML = `${I().coin}${HX.fmt(E().sellValue(tw, G))}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
     P.panelSig = sig;
-    const statRow = tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward * HX.EXTRACT[G.def.sector]) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
+    const statRow = tw.kind === 'stasis' ? [[t('st.poison'), Math.round(Math.min(HX.POISON.max, s.dmg / 100) * 100) + '%'], [t('st.range'), s.range.toFixed(1)]].concat(s.stun ? [[t('st.stun'), (s.stun * G.B.slowDur).toFixed(1) + 's']] : []) : tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward * HX.EXTRACT[G.def.sector]) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
     if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);
     if (s.crit) statRow.push([t('st.crit'), Math.round(s.crit * 100) + '%']);
     const tlh = E().tileAt(G, tw.key);

@@ -29,7 +29,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       mods.threat = Math.max(0, Math.min(cap, Math.floor(+body.mods.threat || 0)));
     }
     const seed = 1 + Math.floor(Math.random() * 2147483000);
-    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
+    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, surge: L.tutorial ? null : HX.surgeAt(now && now.getTime ? now.getTime() : Date.now()), auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
   };
   S.tileInv = save => (save.tiles || []).map(x => ({ id: x.id, k: x.k, r: x.r }));
   S.duelEv = run => ({ id: 'duel', kind: 'duel', level: run.level, seed: run.seed, mods: {}, ramp: HX.RANKED.ramp, mode: 'h', open: true });
@@ -132,7 +132,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   S.createGame = function (run) {
     if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B, { tileInv: [], fixed: run.opts.fixed });
     const idx = run.level === HX.DUEL_MAP.id ? -1 : HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
-    return E().create(idx, { duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
+    return E().create(idx, { surge: o.surge || undefined, duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
   };
   S.stepRun = function (save, run, body) {
     if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
@@ -199,6 +199,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (action === 'tilesell' || action === 'tilemerge') return Object.prototype.hasOwnProperty.call(HX.TILES, b.k) && int(b.r, 0, HX.TILE_RAR.length - 1);
     if (action === 'slot' || action === 'enchant') return HX.LEVELS.some(L => L.id === b.level && !L.tutorial);
     if (action === 'chest') return int(b.rar | 0, 0, HX.KEYS.length - 1);
+    if (action === 'buykey') return Object.prototype.hasOwnProperty.call(HX.KEY_PRICE, b.rar | 0);
     if (action === 'buy') return b.tree === 'star' || b.tree === 'lab';
     if (action === 'ui') {
       const seen = b.seen;
@@ -224,6 +225,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else if (action === 'resetStars') M().resetStars(save);
     else if (action === 'craft') { const n = M().craft(save, b.type, b.key, b.tier | 0, Math.min(9999, b.times | 0 || 1), b.target === undefined || b.target === null ? undefined : b.target | 0); if (!n) return fail('craft'); out.n = n; }
     else if (action === 'sell') { const cr = M().sell(save, b.type, b.key, b.tier | 0, Math.max(1, b.q | 0)); if (!cr) return fail('sell'); out.cr = cr; }
+    else if (action === 'buykey') { const rar = b.rar | 0, p = HX.KEY_PRICE[rar]; if (!p || save.credits < p) return fail('buykey'); save.credits -= p; save.keys[rar] = (save.keys[rar] || 0) + 1; out.ok = true; }
     else if (action === 'chest') { const rar = b.rar | 0, n = b.all ? Math.min(HX.OPEN_ALL, save.keys[rar] || 0) : 1; const r = n > 0 && M().openChests(save, rar, n); if (!r) return fail('chest'); save.stats.chests = (save.stats.chests || 0) + n; out.items = r; out.n = n; }
     else if (action === 'qclaim') { const r = M().claimQuick(save, b.i | 0); if (!r) return fail('qclaim'); out.reward = r; }
     else if (action === 'claim') { const r = M().claimDaily(save, b.i | 0); if (!r) return fail('claim'); out.reward = r; }
@@ -418,7 +420,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const id = await io.putRun(uid, Object.assign({ step: 0, state: null, done: false }, st.run));
       if (duel) await io.patchDuel(duel.id, { [side + '_run']: id }, null);
       const o = st.run.opts;
-      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
+      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, surge: o.surge || null, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
     }
     if (action === 'step') {
       const run = await io.getRun(uid, body.id);

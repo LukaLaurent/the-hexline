@@ -60,7 +60,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       threat: rk ? 0 : Math.max(0, Math.min(HX.THREAT.cap, HX.THREAT.max + B.threatCap, mods.threat || 0)), runCredits: 0,
       dmgBy: {}, dmgBoss: {}, abil: { barrage: def.tutorial ? 0 : HX.ABILITIES.barrage.start, halt: def.tutorial ? 0 : HX.ABILITIES.halt.start, harvest: 0 }, harvestNext: 0, lastCall: -99, harvestT: 0, kills: 0, uid: 0, vaultCredits: 0, enCredits: 0, exCredits: 0,
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
-      rs: (opt.seed || (Date.now() & 0xffffff)) | 0, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
+      rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
     G.depMin = {};
     for (const f of opt.fixed || []) if (HX.TILES[f.k]) { const key = `${f.c},${f.r}`; G.tiles[key] = { k: f.k, r: f.rar, fixed: true, ch: f.ch }; E.tileDeposit(G, key, f.k); }
@@ -300,12 +300,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (ir >= 0) { G.loot.ingot[ir]++; G.ev.push({ type: 'drop', ingot: ir, x: e.x, y: e.y }); }
       if (G.def.sector >= 1) {
         const mi = G.def.sector - 1;
-        if (G.rnd() < HX.MINERALS[mi].chance * m * (G.boost.mineral || 1)) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
+        if (G.rnd() < HX.MINERALS[mi].chance * m * (G.boost.mineral || 1) * (G.surge && G.surge.min === mi ? G.surge.mm : 1)) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
       }
       if (G.voidOn && G.rnd() < HX.VOID.chance * m * (1 + e.w / 40)) { G.loot.void++; G.ev.push({ type: 'drop', void: 1, x: e.x, y: e.y }); }
     }
     if (!e.boss) {
-      const rar = roll(G, HX.RARITY, m * (G.boost.dust || 1));
+      const rar = roll(G, HX.RARITY, m * (G.boost.dust || 1) * (G.surge && G.surge.dust === e.k ? G.surge.dm : 1));
       if (rar >= 0) {
         const bag = G.loot.dust[e.k] || (G.loot.dust[e.k] = [0, 0, 0]);
         bag[rar]++;
@@ -434,6 +434,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (e.markT > 0) e.markT -= dt;
       if (e.phaseT > 0) e.phaseT -= dt;
       if (e.hitT > 0) e.hitT -= dt;
+      if (e.psT > 0) { e.psT -= dt; damage(G, e, e.psD * dt, G.towers[e.psBy] || null, { trueDmg: true, quiet: true }); if (e.dead) continue; }
       const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
       if (e.boss && !e.child) {
         if (base.spawn) { e.abT += dt; if (e.abT >= base.spawn[2]) { e.abT = 0; for (let i = 0; i < base.spawn[1]; i++) spawn(G, base.spawn[0], false, e.w, Math.max(0, e.d - .2 - i * .25), true, HX.ENEMIES[base.spawn[0]].hp * E.hpMul(e.w) * E.diff(G, e.w) * .6); } }
@@ -469,10 +470,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       if (t.kind === 'miner') {
         if (!G.running) continue;
-        t.mt += dt * s.mine * G.boost.loot * (G.boost.mineral || 1);
+        const mi = G.depMin && G.depMin[t.key] !== undefined ? G.depMin[t.key] : Math.max(0, G.def.sector - 1);
+        t.mt += dt * s.mine * G.boost.loot * (G.boost.mineral || 1) * (G.surge && G.surge.min === mi ? G.surge.mm : 1);
         if (t.mt >= 1) {
           t.mt -= 1;
-          const mi = G.depMin && G.depMin[t.key] !== undefined ? G.depMin[t.key] : Math.max(0, G.def.sector - 1);
           G.loot.mineral[mi]++; t.earned++; G.mined++;
           gainXp(G, t, 8);
           G.ev.push({ type: 'drop', mineral: mi, x: t.x, y: t.y - .3 });
@@ -493,9 +494,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
           if (!e.sl) { e.sl = 1; G.usage.stasis = (G.usage.stasis || 0) + 1; }
           e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.boss ? s.slow * .5 : s.slow);
           e.slowT = .5 * G.B.slowDur;
-          if (s.push && !e.pushed) { e.pushed = true; e.d = Math.max(0, e.d - (e.boss ? s.push * 1.2 : s.push * 4.5)); }
+          if (s.stun && !e.stunned) { e.stunned = true; e.haltT = Math.max(e.haltT, s.stun * G.B.slowDur * (e.boss ? .3 : 1)); }
           if (s.vuln) { e.vuln = s.vuln; e.vulnT = .6; }
-          damage(G, e, s.dmg * s.rate * .2, t, { trueDmg: true, quiet: true });
+          if (!e.psd) { e.psd = true; const f = Math.min(HX.POISON.max, s.dmg / 100) * (e.boss ? HX.POISON.boss : 1); e.psT = HX.POISON.dur; e.psD = e.max * f / HX.POISON.dur; e.psBy = t.key; }
           gainXp(G, t, .02 * e.xpv);
         }
         t.active = any;
