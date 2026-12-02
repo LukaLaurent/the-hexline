@@ -205,7 +205,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const key in G.towers) {
       const tw = G.towers[key];
       if (tw.kind !== 'vault' || G.w === 1) continue;
-      const y = Math.round(E.stat(G, tw).yield * (1 + .03 * G.w));
+      const y = Math.round(E.stat(G, tw).yield);
       G.coins += y; tw.earned += y;
       gainXp(G, tw, 12);
       G.ev.push({ type: 'vault', x: tw.x, y: tw.y, n: Math.round(y) });

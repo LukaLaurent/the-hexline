@@ -387,7 +387,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const el = $('tpanel');
     if (!force && sig === P.panelSig && !el.classList.contains('hidden')) { const k = el.querySelector('.kills'); if (k && T.eco !== true) k.textContent = `${tw.kills} ${t('kills')}`; const xb = el.querySelector('.xpb i'); if (xb) xb.style.width = xpPct(tw) + '%'; return; }
     P.panelSig = sig;
-    const statRow = tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward * HX.EXTRACT[G.def.sector]) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield * (1 + .03 * G.w))]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
+    const statRow = tw.kind === 'extractor' ? [[t('st.cps'), Math.round(s.cps * 60 * HX.SECTORS[G.def.sector].reward * HX.EXTRACT[G.def.sector]) + ' / min']] : T.miner ? [[t('st.mine'), (s.mine * 60 * P.G.boost.loot).toFixed(1) + ' / min']] : T.eco ? [[t('st.yield'), Math.round(s.yield)]] : [[t('st.dmg'), Math.round(s.dmg)], [t('st.rate'), s.rate.toFixed(1) + '/s'], [t('st.range'), s.range.toFixed(1)]];
     if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);
     if (s.crit) statRow.push([t('st.crit'), Math.round(s.crit * 100) + '%']);
     const tlh = E().tileAt(G, tw.key);
