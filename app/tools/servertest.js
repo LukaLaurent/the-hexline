@@ -16,7 +16,7 @@ async function play(start, who = uid, stopW = 25) {
   if (r.error) return { error: r.error };
   const run = r.run;
   const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
+  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ surge: run.surge || undefined, cx2: !!run.cx2, buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
   const log = [];
   if (start.tile && G.tileInv.length) { outer: for (let r = 2; r < 15; r++) for (let c = 0; c < 11; c++) if (!G.L.road.has(c + ',' + r)) { const a = [G.step, 'T', G.tileInv[0].id, c, r]; if (E.apply(G, a)) { log.push(a); break outer; } } }
   G.fixedSeen = Object.values(G.tiles).filter(x => x.fixed).length;
