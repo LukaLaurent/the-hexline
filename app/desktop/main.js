@@ -2,15 +2,26 @@ const { app, BrowserWindow, shell, ipcMain, Menu } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const path = require('path');
+const fs = require('fs');
 
 const SITE = 'https://hexline.novafox.fr/';
 const START = SITE + '?app=desktop';
+const ZOOMS = [.8, .9, 1, 1.1, 1.25, 1.5];
 let win = null;
 let srv = null;
 
 app.setAppUserModelId('fr.novafox.hexline');
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+const prefFile = () => path.join(app.getPath('userData'), 'desktop.json');
+let prefs = { fsStart: true, zoom: 1 };
+function loadPrefs() {
+  try { const p = JSON.parse(fs.readFileSync(prefFile(), 'utf8')); if (typeof p.fsStart === 'boolean') prefs.fsStart = p.fsStart; if (ZOOMS.includes(p.zoom)) prefs.zoom = p.zoom; } catch (e) { }
+}
+function savePrefs() {
+  try { fs.mkdirSync(path.dirname(prefFile()), { recursive: true }); fs.writeFileSync(prefFile(), JSON.stringify(prefs)); } catch (e) { }
+}
 
 const page = ok => `<!doctype html><html><head><meta charset="utf-8"><title>The Hexline</title><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#24124a,#070b16 65%);font-family:'Segoe UI',sans-serif;color:#e8eeff}
@@ -26,8 +37,9 @@ function stopServer() {
 }
 
 function create() {
+  loadPrefs();
   win = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 900, minHeight: 560,
+    width: 1280, height: 800, minWidth: 900, minHeight: 560, fullscreen: prefs.fsStart,
     backgroundColor: '#070b16', title: 'The Hexline', icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false }
@@ -40,18 +52,25 @@ function create() {
     e.preventDefault();
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
   });
+  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(prefs.zoom));
   win.webContents.on('did-fail-load', (e, code, desc, url, main) => { if (main && code !== -3) win.loadFile(path.join(__dirname, 'offline.html')); });
   win.webContents.on('before-input-event', (e, i) => {
-    if (i.type !== 'keyDown') return;
-    if (i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
-    if (i.key === 'Escape' && win.isFullScreen()) win.setFullScreen(false);
+    if (i.type === 'keyDown' && i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
   win.on('closed', () => { win = null; stopServer(); });
   win.loadURL(START);
 }
 
 ipcMain.on('retry', () => { if (win) win.loadURL(START); });
-ipcMain.on('fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
+ipcMain.on('fullscreen', (e, on) => { if (win) win.setFullScreen(typeof on === 'boolean' ? on : !win.isFullScreen()); });
+ipcMain.on('quit', () => app.quit());
+ipcMain.handle('prefs', () => ({ fsStart: prefs.fsStart, zoom: prefs.zoom, zooms: ZOOMS, fs: !!(win && win.isFullScreen()) }));
+ipcMain.on('pref', (e, k, v) => {
+  if (k === 'fsStart' && typeof v === 'boolean') prefs.fsStart = v;
+  else if (k === 'zoom' && ZOOMS.includes(v)) { prefs.zoom = v; if (win) win.webContents.setZoomFactor(v); }
+  else return;
+  savePrefs();
+});
 
 ipcMain.on('signin', (e, base) => {
   if (typeof base !== 'string' || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(base)) return;
@@ -75,7 +94,7 @@ ipcMain.on('signin', (e, base) => {
   srv = s;
   s.listen(0, '127.0.0.1', () => {
     const back = SITE + '?desk=' + s.address().port + '.' + state;
-    shell.openExternal(base + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back));
+    shell.openExternal(base + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(back));
   });
   setTimeout(() => { if (srv === s) stopServer(); }, 10 * 60000);
 });
