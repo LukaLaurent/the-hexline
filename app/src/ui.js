@@ -75,65 +75,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
   function hexPts(x, y, r) { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; p.push((x + Math.cos(a) * r).toFixed(1) + ',' + (y + Math.sin(a) * r).toFixed(1)); } return p.join(' '); }
   const icon = (svg, x, y, sz, cls = '') => `<g transform="translate(${x - sz / 2},${y - sz / 2})" class="${cls}">${svg.replace('class="si"', `width="${sz}" height="${sz}"`)}</g>`;
 
-  U.sectors = function (sc) {
-    sc.innerHTML = `<div class="secmap" id="secmap"></div>`;
-    const box = $('secmap'), land = box.clientWidth >= box.clientHeight * 1.05, s = S();
-    const sectors = HX.SECTORS.map((_, i) => HX.LEVELS.filter(L => L.sector === i));
-    const RW = land ? [680, 900, 900, 900, 900, 900] : [720, 920, 920, 920, 920, 920];
-    const total = RW.reduce((a, b) => a + b, 0), VW = land ? total : 700, VH = land ? 760 : total;
-    const L6 = land ? [[120, 540], [260, 380], [410, 540], [560, 360], [710, 520], [820, 330]] : [[540, 800], [380, 690], [200, 580], [320, 450], [500, 360], [340, 230]];
-    const L4 = land ? [[110, 520], [260, 360], [410, 520], [540, 350]] : [[540, 560], [380, 450], [210, 340], [360, 200]];
-    const pos = [];
-    let off = 0, g = '', labels = '';
-    for (let x = 0; x <= VW; x += 50) g += `<line x1="${x}" y1="0" x2="${x}" y2="${VH}" class="gl"/>`;
-    for (let y = 0; y <= VH; y += 50) g += `<line x1="0" y1="${y}" x2="${VW}" y2="${y}" class="gl"/>`;
-    const rnd = (() => { let q = 7; return () => (q = q * 16807 % 2147483647) / 2147483647; })();
-    for (let i = 0; i < VW * VH / 9000; i++) g += `<circle cx="${(rnd() * VW).toFixed(0)}" cy="${(rnd() * VH).toFixed(0)}" r="${(rnd() * 1.6 + .5).toFixed(1)}" class="dot"/>`;
-    sectors.forEach((levels, si) => {
-      const w = RW[si], base = land ? [off, 0] : [0, VH - off - w];
-      const lay = si === 0 ? L4 : L6;
-      levels.forEach((L, k) => pos.push([L, base[0] + lay[k][0], base[1] + lay[k][1]]));
-      const open = M().unlocked(s, HX.LEVELS.indexOf(levels[0]));
-      const col = si === 0 ? 'g' : open ? 'c' : 'v';
-      const [lx, ly] = land ? [base[0] + 40, 90] : [40, base[1] + w - 120];
-      const stars = si ? t('sstars', { a: M().sectorStars(s, si), b: levels.length * 3 }) : t('tutwaves', { n: '8-10' });
-      labels += `<text x="${lx}" y="${ly}" class="sl ${col}">${si ? t('sectorN', { n: si }) : t('tutorial')}</text><text x="${lx}" y="${ly + 40}" class="sn ${open ? '' : 'dim'}">${t('sector' + si + '.name')}</text><text x="${lx}" y="${ly + 72}" class="ss">${open ? stars : t('locked')}</text>`;
-      if (si) labels += land ? `<line x1="${off}" y1="60" x2="${off}" y2="${VH - 60}" class="div"/>` : `<line x1="40" y1="${base[1] + w}" x2="${VW - 40}" y2="${base[1] + w}" class="div"/>`;
-      off += w;
-    });
-    let out = `<svg viewBox="0 0 ${VW} ${VH}">${g}${labels}<polyline points="${pos.map(p => p[1] + ',' + p[2]).join(' ')}" class="route"/>`;
-    let cur = null;
-    pos.forEach(([L, x, y]) => {
-      const i = HX.LEVELS.indexOf(L), rec = M().rec(s, L.id), open = M().unlocked(s, i), done = M().cleared(s, L);
-      const isCur = open && (L.tutorial ? !done : rec.stars < 3) && !cur;
-      if (isCur) cur = [x, y];
-      const r = L.tutorial ? 46 : 54;
-      out += `<g class="lvn ${open ? 'open' : 'locked'} ${isCur ? 'cur' : ''} ${L.tutorial ? 'tut' : ''}" data-i="${i}">`;
-      if (isCur) out += `<circle cx="${x}" cy="${y}" r="${r + 36}" class="halo"/>`;
-      out += `<polygon points="${hexPts(x, y, r)}" class="hx ${rec.stars === 3 || (L.tutorial && done) ? 'full' : ''}"/>`;
-      if (!open) out += icon(I().lock, x, y, 26, 'lk');
-      else if (L.tutorial) { const k = L.towers[L.towers.length - 1]; out += `<image href="${Art().url(`t-${k}-1-null`, 52, c => Art().tower(c, k, 1, null), 1.4)}" x="${x - 26}" y="${y - 26}" width="52" height="52"/>`; }
-      else out += `<image href="${Art().url('e-' + L.main, 56, c => Art().enemy(c, L.main), 2)}" x="${x - 28}" y="${y - 28}" width="56" height="56"/>`;
-      out += `<text x="${x}" y="${y - r - 16}" class="lid">${L.id}</text><text x="${x}" y="${y + r + 50}" class="lname">${t('lv.' + L.id)}</text>`;
-      if (L.tutorial) { if (done) out += icon(I().check, x, y + r + 18, 24, 'son'); }
-      else for (let k = 0; k < 3; k++) out += icon(I().star, x - 26 + k * 26, y + r + 18, 22, rec.obj[k] ? 'son' : 'soff');
-      if (isCur) out += `<g transform="translate(${x + r - 8},${y - r - 2})"><rect width="76" height="34" rx="17" class="nexttag"/><text x="38" y="23" class="nt">${t('next2')}</text></g>`;
-      const bo = M().boostFor(s, L);
-      if (bo) out += `<circle cx="${x}" cy="${y}" r="${r + 14}" class="boostring k-${bo.kind || 'credits'}"/><g transform="translate(${x - r - 30},${y - r - 2})"><rect width="84" height="34" rx="8" class="boosttag k-${bo.kind || 'credits'}"/><text x="42" y="23" class="bt">x${U.boostVal(bo).toFixed(1)}</text></g>`;
-      out += '</g>';
-    });
-    const k = land ? box.clientHeight / VH : box.clientWidth / VW;
-    box.innerHTML = out.replace(`<svg viewBox`, `<svg width="${VW * k}" height="${VH * k}" viewBox`) + '</svg>';
-    const target = cur || [pos[0][1], pos[0][2]];
-    if (land) box.scrollLeft = Math.max(0, target[0] * k - box.clientWidth / 2); else box.scrollTop = Math.max(0, target[1] * k - box.clientHeight / 2);
-    let drag = null, moved = false;
-    box.onpointerdown = e => { if (e.pointerType !== 'mouse') return; drag = [e.clientX, e.clientY, box.scrollLeft, box.scrollTop]; moved = false; };
-    box.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true; box.scrollLeft = drag[2] - dx; box.scrollTop = drag[3] - dy; };
-    box.onpointerup = box.onpointerleave = () => { drag = null; };
-    box.onwheel = e => { if (land && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); box.scrollLeft += e.deltaY; } };
-    box.querySelectorAll('.lvn').forEach(gn => gn.onclick = () => { if (moved) return; HX.Sound.play('ui'); const i = +gn.dataset.i; if (!M().unlocked(S(), i)) { U.flash(t('locked')); return; } U.levelSheet(i); });
-  };
-
   U.boostVal = bo => (bo.kind && bo.kind !== 'credits') ? bo[bo.kind] : bo.credits;
   U.boostIcon = (bo, L) => bo.kind === 'dust' ? Art().dustImg(L.main, 1, 30) : bo.kind === 'mineral' ? Art().mineralImg(Math.max(0, L.sector - 1), 30) : I().credit;
   U.modsHtml = mods => Object.keys(mods).filter(k => k !== 'threat').map(k => `<span title="${t('modd.' + k)}">${t('mod.' + k)}</span>`).join('');
@@ -278,7 +219,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         ${L.tutorial ? '' : (() => { const pl = M().placed(s, L.id), cap = M().tileCap(s, L.id), sc2 = HX.TILE_SLOT((s.tileSlots || {})[L.id] || 0); return `<h4>${t('tiles')} <small>${pl.length} / ${cap}</small></h4><div class="ptl">${pl.map(f => `<div class="ptr">${HX.tileIcon(f.k, f.rar, 36)}<span><b>${t('tile.' + f.k)}  +${Math.round(HX.TILES[f.k].val[f.rar] * 100)}%</b><small>${f.ch === undefined ? t('tileen') : t(f.ch === 1 ? 'tileruns1' : 'tileruns', { n: f.ch })}</small></span>${f.ch !== undefined ? `<button class="btn ghost sm" data-en="${f.c},${f.r}" title="${HX.fmt(HX.TILE_ENCHANT[f.rar].cr)} ${t('credits')}, ${HX.TILE_ENCHANT[f.rar].v} ${t('void')}">${I().star} ${t('enchant')}</button>` : `<em class="enok">${I().star}</em>`}</div>`).join('') || `<p class="muted">${t('tilenone')}</p>`}<button class="btn ghost sm slotb" id="shSlot">${I().plus} ${t('tileslot')}<span class="slotc">${I().credit}${HX.fmt(sc2.cr)}</span><span class="slotc">${Art().voidImg(18)}${sc2.v}</span></button></div>`; })()}
         <h4>${t('drops')} <small>${t('perkill')}</small></h4>
         <div class="drops">
-          <div class="dt e" title="${t('r.' + L.boss)}">${Art().relicImg(L.boss, 38)}<em>${pct(HX.LOOT.relic)}</em></div>
+          <div class="dt e" title="${t('r.' + L.boss)}">${Art().relicImg(L.boss, 38)}<em>${pct(Math.min(1, HX.LOOT.relic * drop * (M().buffs(s).relicDrop || 1)))}</em></div>
           ${(() => { const sg = HX.surgeAt(Date.now()), x = sg.min === mi ? sg.mm : 1, bl = boost ? boost.loot || 1 : 1, bx = boost ? boost.mineral || 1 : 1; return `<div class="dt m ${x > bx ? 'surge' : ''}" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop * bl * Math.max(x, bx))}</em>${x > bx ? `<i>x${x}</i>` : ''}</div>`; })()}
           ${dl.map(([k, r]) => { const sg = HX.surgeAt(Date.now()), x = sg.dust === k ? sg.dm : 1, bl = boost ? boost.loot || 1 : 1, bx = boost ? boost.dust || 1 : 1; return `<div class="dt r${r} ${x > bx ? 'surge' : ''}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop * bl * Math.max(x, bx))}</em>${x > bx ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
@@ -906,7 +847,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const node = id => { const n = HX.LAB_TREE.find(o => o.id === id); return n ? U.nodeName('lab', n) : id; };
     el.innerHTML = `<h3 class="ttl">${t('adm.stats')}</h3>
       <div class="stcards">${card(t('st.players'), x.players, t('st.act', { a: x.act1, b: x.act7 }))}${card(t('st.runs'), HX.fmt(x.runs), t('st.perp', { n: x.avgRuns }))}${card(t('st.avgcr'), HX.fmt(x.avgCr), t('st.held', { n: HX.fmt(x.avgCredits) }))}${card(t('st.time'), x.avgTime + ' h', '')}${card(t('st.stars'), x.avgStars, t('st.lab', { n: x.avgLab }))}${card(t('mode.h'), x.h.avg, t('st.best', { n: x.h.max, c: x.h.n }))}${card(t('mode.f'), x.f.avg, t('st.best', { n: x.f.max, c: x.f.n }))}${card(t('st.chests'), HX.fmt(x.chests), t('st.perp', { n: x.avgChests }))}${card(t('st.keys'), x.keys.map((q, i) => `${Art().keyImg(i, 16)}${HX.fmt(q)}`).join(' '), '')}${card(t('gems'), `${HX.fmt(x.gems[0])} / ${HX.fmt(x.gems[1])}`, '')}${card(t('wh.ticket'), `${U.ticket(34)} ${HX.fmt(x.tickets)}`, t('st.spins', { n: x.spins }))}${card(t('st.duels'), HX.fmt(x.duelW), t('st.ev', { n: HX.fmt(x.evRuns) }))}</div>
-      <div class="stgrid">${bars(t('st.use'), Object.entries(x.use).sort((a, b) => b[1] - a[1]).map(([k, v]) => [t('t.' + k), v]), v => Math.round(v / uTot * 100) + '%')}
+      <div class="stgrid">${bars(t('st.use') + ' · ' + t('st.usenote'), Object.entries(x.use).sort((a, b) => b[1] - a[1]).map(([k, v]) => [t('t.' + k), v]), v => Math.round(v / uTot * 100) + '%')}
       ${bars(t('st.lv'), x.lv)}${bars(t('st.reach'), x.reach)}${bars(t('st.sect'), Object.entries(x.sect).map(([k, v]) => [t('sector') + ' ' + k, v]))}${bars(t('st.labtop'), x.lab.map(([k, v]) => [node(k), v]))}</div>`;
   };
   U.ticket = (w, glow = true) => { const id = 'tk' + (U.tkN = (U.tkN || 0) + 1), h = Math.round(w * .56); return `<svg class="tkt" width="${w}" height="${h}" viewBox="-6 -6 172 96"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset=".5" stop-color="#a78bff"/><stop offset="1" stop-color="#35e0ff"/></linearGradient></defs><path d="M10 4 H150 a6 6 0 0 0 6 6 V34 a8 8 0 0 0 0 16 V74 a6 6 0 0 0 -6 6 H10 a6 6 0 0 0 -6 -6 V50 a8 8 0 0 0 0 -16 V10 a6 6 0 0 0 6 -6Z" fill="#160d33" stroke="url(#${id})" stroke-width="5"/><path d="M112 13 V71" stroke="url(#${id})" stroke-width="3" stroke-dasharray="5 5"/><text x="60" y="52" font-size="25" font-weight="900" text-anchor="middle" fill="#fff" stroke="url(#${id})" stroke-width="1" font-family="inherit">SPIN</text><path transform="translate(134 42)" d="M0 -14 L12 -5 L8 11 L-8 11 L-12 -5Z" fill="none" stroke="url(#${id})" stroke-width="3.5" stroke-linejoin="round"/></svg>`; };
@@ -1113,7 +1054,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <div class="gflow">${Art().dustImg('drone', 0, 34)}<b>x20</b>${chev}${Art().dustImg('drone', 1, 34)}<small>${t('g.l4')}</small></div></div></section>
       <section id="g-lab"><h3 class="ttl">${t('g.lab')}</h3><div class="gflows">${[1, 2, 3, 4].map(i => `<div class="gflow">${[HX.EFFI.xp, Art().towerImg('pulse', 1, null, 34), Art().voidImg(34), I().lab][i - 1]}<small>${t('g.lb' + i)}</small></div>`).join('')}<div class="gflow">${Art().coreImg('needle', 34)}<small>${t('g.lb5')}</small></div><div class="gflow">${Art().towerImg('pulse', 3, null, 34)}<b>8</b><small>${t('g.lb6')}</small></div><div class="gflow">${I().lab}<small>${t('g.lb7')}</small></div></div></section>
       <section><h3 class="ttl">${t('tiles')}</h3><div class="gflows"><div class="gflow">${HX.TILE_KINDS.map(k => HX.tileIcon(k, 1, 34)).join('')}<small>${t('g.t1')} ${t('g.t4')}</small></div><div class="gflow">${[0, 1, 2, 3].map(r => HX.tileIcon('dmg', r, 34)).join('')}<small>${t('g.t2')}</small></div><div class="gflow">${HX.tileIcon('gold', 3, 34)}${Art().voidImg(34)}<small>${t('g.t3')}</small></div></div></section>
-      <section id="g-chests"><h3 class="ttl">${t('tab.chests')}</h3><div class="gflows">${[[Art().keyImg(0, 34), 'g.r1'], [Art().chestImg(2, 44), 'g.r2'], [Art().chestImg(3, 44), 'g.r5'], [Art().gemImg('credits', 34), 'g.r3'], [I().trophy, 'g.r4']].map(([ic, k]) => `<div class="gflow">${ic}<small>${t(k)}</small></div>`).join('')}</div></section>
+      <section id="g-chests"><h3 class="ttl">${t('tab.chests')}</h3><div class="gflows">${[[Art().keyImg(0, 34), 'g.r1'], [Art().chestImg(2, 44), 'g.r2'], [Art().chestImg(3, 44), 'g.r5'], [Art().gemImg('credits', 34), 'g.r3'], [I().trophy, 'g.r4'], [U.ticket(46, false), 'g.r6'], [Art().keyImg(2, 34), 'g.r7']].map(([ic, k]) => `<div class="gflow">${ic}<small>${t(k)}</small></div>`).join('')}</div></section>
       <section id="g-events"><h3 class="ttl">${t('tab.events')}</h3><div class="gflows"><div class="gflow"><span class="mchip h">${I().flame} ${t('mode.h')}</span><small>${t('g.e1', { c: HX.RANKED.coins, w: HX.RANKED.maxW })}</small></div><div class="gflow"><span class="mchip f">${I().star} ${t('mode.f')}</span><small>${t('g.e2', { w: HX.RANKED.fullMaxW })}</small></div><div class="gflow">${I().check}<small>${t('g.e3')}</small></div><div class="gflow">${I().credit}${I().bag}<small>${t('g.e4', { n: HX.EV_FIRST })}</small></div><div class="gflow">${I().trophy}${Art().keyImg(3, 34)}<small>${t('g.e5')}</small></div></div></section>
       <section id="g-global"><h3 class="ttl">${t('ev.global')}</h3><div class="gflows"><div class="gflow"><b>#1</b>${chev}<b>100</b><small>${t('g.g1')}</small></div><div class="gflow">${I().trophy}<small>${t('g.g2')}</small></div><div class="gflow">${U.keysHtml(HX.EV_PRIZE.global[0], 30)}<small>${t('g.g3')}</small></div></div></section>
       <section><h3 class="ttl">${t('g.mods')}</h3><p class="muted">${t('g.threat')}</p><div class="gmods">${mods}</div></section>
