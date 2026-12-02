@@ -67,7 +67,7 @@ ipcMain.on('signin', (e, base) => {
     if (tk && win) {
       const h = new URLSearchParams();
       for (const k of ['access_token', 'refresh_token', 'expires_in', 'token_type']) if (u.searchParams.get(k)) h.set(k, u.searchParams.get(k));
-      win.loadURL(START + '#' + h.toString());
+      win.loadURL(START + '&s=' + Date.now() + '#' + h.toString());
       if (win.isMinimized()) win.restore();
       win.focus();
     }
