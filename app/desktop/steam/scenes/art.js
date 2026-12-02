@@ -26,7 +26,7 @@ module.exports = async a => {
       for (const bg of ['#000000', '#ffffff']) {
         await a.win.loadFile(path.join(__dirname, '../art/key.html'), { query: { mode, bg } });
         await a.until("document.title === 'ready'", 20000);
-        await a.shot(path.join(OUT, '..', 'build', name + (bg === '#000000' ? '-black' : '-white') + '.png'));
+        await a.shot(path.join(OUT, '..', '..', 'build', name + (bg === '#000000' ? '-black' : '-white') + '.png'));
       }
       a.log(name, 'pair');
       continue;
