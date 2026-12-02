@@ -92,7 +92,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.allowed = (G, kind) => !G.def.towers || G.def.towers.includes(kind);
   E.count = (G, kind) => { let n = 0; for (const k in G.towers) if (G.towers[k].kind === kind) n++; return n; };
   const infl = G => G.mods.inflation ? 1.5 : 1;
-  E.towerCost = (G, kind) => Math.round(T()[kind].cost * G.B.cost[kind] * Math.pow(T()[kind].growth || HX.COST_GROWTH, E.count(G, kind)) * infl(G));
+  E.towerCost = (G, kind) => { const n = E.count(G, kind); return Math.round(T()[kind].cost * G.B.cost[kind] * Math.pow(T()[kind].growth || HX.COST_GROWTH, n) * Math.pow(HX.COST_STEEP.f, Math.max(0, n - HX.COST_STEEP.from)) * infl(G)); };
   E.upgradeCost = (G, t, br) => Math.round((br ? T()[t.kind].br[br].cost : t.tier < 3 ? T()[t.kind].up[t.tier - 1] : T()[t.kind].up[1] * Math.pow(HX.TIER_COST, t.tier - 2)) * G.B.cost[t.kind] * G.B.upgCost * infl(G));
   E.atLimit = G => !!G.mods.limit && Object.keys(G.towers).length >= HX.LIMIT_TOWERS;
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
@@ -205,7 +205,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const key in G.towers) {
       const tw = G.towers[key];
       if (tw.kind !== 'vault' || G.w === 1) continue;
-      const y = Math.round(E.stat(G, tw).yield * (1 + .04 * G.w));
+      const y = Math.round(E.stat(G, tw).yield * (1 + .03 * G.w));
       G.coins += y; tw.earned += y;
       gainXp(G, tw, 12);
       G.ev.push({ type: 'vault', x: tw.x, y: tw.y, n: Math.round(y) });

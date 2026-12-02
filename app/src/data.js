@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26122e';
+HX.VERSION = '1.26122f';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -13,6 +13,7 @@ HX.WAVE_GAP = 24;
 HX.START_COINS = 260;
 HX.LIVES = 20;
 HX.COST_GROWTH = 1.28;
+HX.COST_STEEP = { from: 3, f: 1.12 };
 
 HX.TOWERS = {
   pulse: {
@@ -36,23 +37,23 @@ HX.TOWERS = {
     br: { spike: { cost: 430, dmg: 310, rate: .62, range: 5.8, crit: .15, pierce: true }, hunter: { cost: 430, dmg: 360, rate: .6, range: 6.2, crit: .35, mark: .25 } }
   },
   vault: {
-    cost: 450, color: '#ffd23f', air: false, up: [500, 900], growth: 1.7, eco: true,
-    tiers: [{ dmg: 0, rate: 0, range: 0, yield: 20 }, { dmg: 0, rate: 0, range: 0, yield: 45 }, { dmg: 0, rate: 0, range: 0, yield: 80 }],
+    cost: 450, color: '#ffd23f', air: false, up: [500, 900], growth: 1.9, eco: true,
+    tiers: [{ dmg: 0, rate: 0, range: 0, yield: 12 }, { dmg: 0, rate: 0, range: 0, yield: 24 }, { dmg: 0, rate: 0, range: 0, yield: 40 }],
     br: {}
   },
   miner: {
-    cost: 200, color: '#e9e4ff', air: false, up: [220, 380], growth: 1.5, eco: true, miner: true,
+    cost: 200, color: '#e9e4ff', air: false, up: [220, 380], growth: 1.65, eco: true, miner: true,
     tiers: [{ dmg: 0, rate: 0, range: 0, mine: 1 / 80 }, { dmg: 0, rate: 0, range: 0, mine: 1 / 58 }, { dmg: 0, rate: 0, range: 0, mine: 1 / 40 }],
     br: {}
   },
   extractor: {
-    cost: 180, color: '#5ef0c8', air: false, up: [200, 340], growth: 1.5, eco: true, miner: true,
+    cost: 160, color: '#5ef0c8', air: false, up: [140, 240], growth: 1.65, eco: true, miner: true,
     tiers: [{ dmg: 0, rate: 0, range: 0, cps: .6 }, { dmg: 0, rate: 0, range: 0, cps: 1.1 }, { dmg: 0, rate: 0, range: 0, cps: 1.8 }],
     br: {}
   }
 };
 HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault', 'miner', 'extractor'];
-HX.EXTRACT = [1, .6, 1.25, 1.5, 1.75, 2];
+HX.EXTRACT = [1, 1.25, 1.3, 1.5, 1.75, 2];
 HX.TIER_MAX = 8;
 HX.TIER_GAIN = 1.3;
 HX.TIER_GAIN_ECO = 1.15;
@@ -252,6 +253,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26122f', items: ['news.126122y', 'news.126122z', 'news.126122za'] },
   { v: '1.26122e', items: ['news.126122u', 'news.126122v', 'news.126122w', 'news.126122x'] },
   { v: '1.26122d', items: ['news.126122q', 'news.126122r', 'news.126122s', 'news.126122t'] },
   { v: '1.26122c', items: ['news.126122l', 'news.126122m', 'news.126122n', 'news.126122o', 'news.126122p'] },
