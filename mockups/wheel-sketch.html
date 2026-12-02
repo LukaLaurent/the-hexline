@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0; background: #070b16; font-family: 'Segoe UI', sans-serif; color: #e8eeff; }
+.page { width: 1200px; padding: 40px; box-sizing: border-box; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; }
+.lab { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #7f8bb0; font-weight: 800; margin-bottom: 14px; }
+.card { border-radius: 22px; padding: 34px 20px 30px; background: radial-gradient(circle at 50% 38%, rgba(255,79,216,.28), transparent 55%), radial-gradient(circle at 15% 90%, rgba(255,210,63,.18), transparent 45%), radial-gradient(circle at 90% 85%, rgba(53,224,255,.18), transparent 45%), #0e1530; border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; align-items: center; gap: 22px; position: relative; overflow: hidden; }
+.conf { position: absolute; width: 8px; height: 14px; border-radius: 2px; opacity: .85; }
+.wrap { position: relative; width: 430px; height: 430px; }
+.rim { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#ffd23f, #ff9a3c, #ffd23f, #fff3b0, #ffd23f, #ff9a3c, #ffd23f); box-shadow: 0 0 0 4px #7a4a00, 0 0 50px rgba(255,210,63,.45), inset 0 0 0 3px #fff6; }
+.bulb { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 18px #ffd23f; }
+.bulb.off { background: #ffe9a3; box-shadow: none; opacity: .6; }
+svg.w { position: absolute; inset: 22px; width: calc(100% - 44px); height: calc(100% - 44px); }
+.hub { position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffd23f 45%, #e08a00); box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 -4px 8px rgba(0,0,0,.25); display: grid; place-items: center; }
+.hub span { width: 62px; height: 62px; border-radius: 50%; background: #1a1240; display: grid; place-items: center; box-shadow: inset 0 0 0 3px #ff4fd8; }
+.pin { position: absolute; left: 50%; top: -18px; translate: -50% 0; width: 54px; height: 70px; }
+.spin { width: 330px; height: 74px; border: 0; border-radius: 40px; font-size: 26px; font-weight: 900; color: #3a1200; letter-spacing: .04em; background: linear-gradient(180deg, #fff1a1, #ffd23f 40%, #ff9a3c); box-shadow: 0 6px 0 #b35a00, 0 12px 30px rgba(255,154,60,.45); display: flex; align-items: center; justify-content: center; gap: 14px; }
+.spin .tk { transform: rotate(-8deg); }
+.count { display: flex; align-items: center; gap: 10px; font-weight: 800; color: #ffd23f; font-size: 18px; }
+.title { font-size: 34px; font-weight: 900; margin: 0; background: linear-gradient(90deg, #ff4fd8, #ffd23f, #35e0ff); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: .02em; }
+.tickets { display: flex; flex-direction: column; gap: 28px; }
+.tbox { border-radius: 18px; padding: 26px; background: #0e1530; border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tbox small { color: #7f8bb0; font-size: 14px; }
+.row { display: flex; gap: 18px; align-items: center; }
+.note { color: #7f8bb0; font-size: 14px; line-height: 1.5; }
+</style></head><body>
+<div class="page">
+<div>
+  <div class="lab">Wheel, in the Rewards tab</div>
+  <div class="card" id="card">
+    <h2 class="title">LUCKY WHEEL</h2>
+    <div class="wrap" id="wrap">
+      <div class="rim"></div>
+      <svg class="w" viewBox="-100 -100 200 200" id="w"></svg>
+      <div class="hub"><span><svg width="40" height="40" viewBox="-20 -20 40 40"><path d="M0 -16 L14 -6 L9 13 L-9 13 L-14 -6Z" fill="#ff4fd8"/><path d="M0 -16 L0 13 M-14 -6 L14 -6" stroke="#fff" stroke-width="1.5" opacity=".7"/></svg></span></div>
+      <svg class="pin" viewBox="0 0 54 70"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ff4f6d"/><stop offset="1" stop-color="#b3002d"/></linearGradient></defs><path d="M27 68 L6 22 A22 22 0 1 1 48 22 Z" fill="url(#pg)" stroke="#fff" stroke-width="3"/><circle cx="27" cy="22" r="8" fill="#fff"/></svg>
+    </div>
+    <div class="count"><span id="tkSmall"></span>x3</div>
+    <button class="spin"><span class="tk" id="tkBtn"></span>SPIN</button>
+  </div>
+</div>
+<div class="tickets">
+  <div>
+    <div class="lab">Ticket, option A (golden admission ticket)</div>
+    <div class="tbox"><div class="row" id="tA"></div><small>Notched sides, dotted tear line, star stamp</small></div>
+  </div>
+  <div>
+    <div class="lab">Ticket, option B (neon prism ticket)</div>
+    <div class="tbox"><div class="row" id="tB"></div><small>Matches the Prism key colors of the jackpot</small></div>
+  </div>
+  <div class="note">On the wheel: bright alternating colours, a gold rim with blinking bulbs, a big red pointer that wobbles on each segment while it spins, confetti and a glow on the prize when it stops, and the Prism jackpot segment sparkling. Only the title, the wheel, the ticket count and the spin button: no paragraph of text. The Prism key sits in the centre as the jackpot teaser.</div>
+</div>
+</div>
+<script>
+const W = [['#ff4fa3','1.5k','cr'],['#ffd23f','x2','k0'],['#3dff9a','PACK','dust'],['#35e0ff','','k1'],['#a78bff','6k','cr'],['#ff9a3c','','gc'],['#ff4fa3','PACK','min'],['#ffd23f','','gl'],['#3dff9a','TILE','tile'],['#35e0ff','x2 30m','cx'],['#a78bff','','k2'],['#ff4fd8','JACKPOT','k3']];
+const n = W.length, seg = 360 / n, P = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
+const key = c => `<g><circle cx="-4" cy="0" r="5" fill="none" stroke="${c}" stroke-width="2.6"/><path d="M1 0 H12 M8 0 V4 M11 0 V3" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+const icon = k => ({ cr: `<circle r="8" fill="#5ef0c8" stroke="#fff" stroke-width="1.5"/><text y="3.5" font-size="9" text-anchor="middle" fill="#063" font-weight="900">C</text>`, k0: key('#e8eeff'), k1: key('#4da3ff'), k2: key('#fff3b0'), k3: key('#fff'), gc: `<path d="M0 -9 L8 -4 L8 5 L0 10 L-8 5 L-8 -4Z" fill="#5ef0c8" stroke="#fff" stroke-width="1.5"/>`, gl: `<path d="M0 -9 L8 -4 L8 5 L0 10 L-8 5 L-8 -4Z" fill="#ffd23f" stroke="#fff" stroke-width="1.5"/>`, dust: `<circle cx="-4" cy="2" r="3.5" fill="#fff"/><circle cx="3" cy="-3" r="3" fill="#fff"/><circle cx="4" cy="4" r="2.5" fill="#fff"/>`, min: `<path d="M0 -9 L7 -2 L0 9 L-7 -2Z" fill="#fff" stroke="#35e0ff" stroke-width="1.5"/>`, tile: `<rect x="-8" y="-8" width="16" height="16" rx="4" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M0 -4 L1.5 -1 L5 0 L1.5 1 L0 4 L-1.5 1 L-5 0 L-1.5 -1Z" fill="#fff"/>`, cx: `<circle r="8" fill="#ff9a3c" stroke="#fff" stroke-width="1.5"/><text y="3.5" font-size="8" text-anchor="middle" fill="#fff" font-weight="900">x2</text>` })[k];
+let h = '';
+W.forEach(([c, lab, k], i) => {
+  const a0 = i * seg - seg / 2, a1 = i * seg + seg / 2, [x0, y0] = P(a0, 92), [x1, y1] = P(a1, 92);
+  h += `<path d="M0 0 L${x0} ${y0} A92 92 0 0 1 ${x1} ${y1}Z" fill="${c}"/>`;
+  h += `<path d="M0 0 L${x0} ${y0} A92 92 0 0 1 ${x1} ${y1}Z" fill="url(#sh)"/>`;
+});
+W.forEach(([c, lab, k], i) => {
+  const [x, y] = P(i * seg, 50);
+  h += `<g transform="translate(${x} ${y}) rotate(${i * seg})"><g transform="scale(1.05)">${k === 'k3' ? `<circle r="13" fill="#2a0a3a"/>` : `<circle r="12" fill="rgba(0,0,0,.28)"/>`}${icon(k)}</g>${lab ? `<text y="-22" font-size="${lab.length > 5 ? 8 : 10}" text-anchor="middle" fill="#fff" font-weight="900" stroke="rgba(0,0,0,.45)" stroke-width="2.5" paint-order="stroke">${lab}</text>` : ''}</g>`;
+});
+for (let i = 0; i < n; i++) { const [x0, y0] = P(i * seg - seg / 2, 92); h += `<line x1="0" y1="0" x2="${x0}" y2="${y0}" stroke="#fff" stroke-width="2"/>`; }
+h = `<defs><radialGradient id="sh"><stop offset=".25" stop-color="#fff" stop-opacity=".0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient></defs><circle r="96" fill="#fff"/>` + h + `<circle r="92" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+document.getElementById('w').innerHTML = h;
+const wrap = document.getElementById('wrap');
+for (let i = 0; i < 24; i++) { const a = i * 15 * Math.PI / 180, b = document.createElement('i'); b.className = 'bulb' + (i % 2 ? ' off' : ''); b.style.left = (215 + Math.sin(a) * 204 - 6) + 'px'; b.style.top = (215 - Math.cos(a) * 204 - 6) + 'px'; wrap.appendChild(b); }
+const card = document.getElementById('card'), cc = ['#ff4fa3', '#ffd23f', '#35e0ff', '#3dff9a', '#a78bff', '#ff9a3c'];
+for (let i = 0; i < 26; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.background = cc[i % 6]; c.style.left = (Math.random() * 95) + '%'; c.style.top = (Math.random() < .5 ? Math.random() * 14 : 82 + Math.random() * 14) + '%'; c.style.transform = `rotate(${Math.random() * 180}deg)`; card.appendChild(c); }
+const tA = (w, hh, lab) => `<svg width="${w}" height="${hh}" viewBox="0 0 160 84"><defs><linearGradient id="ta${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a1"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient></defs><path d="M10 4 H150 a6 6 0 0 0 6 6 V34 a8 8 0 0 0 0 16 V74 a6 6 0 0 0 -6 6 H10 a6 6 0 0 0 -6 -6 V50 a8 8 0 0 0 0 -16 V10 a6 6 0 0 0 6 -6Z" fill="url(#ta${w})" stroke="#b35a00" stroke-width="3"/><path d="M112 10 V74" stroke="#b35a00" stroke-width="2.5" stroke-dasharray="4 4"/><rect x="14" y="14" width="92" height="56" rx="6" fill="none" stroke="#b35a00" stroke-width="1.5" opacity=".5"/><text x="60" y="${lab ? 50 : 52}" font-size="${lab ? 22 : 24}" font-weight="900" text-anchor="middle" fill="#5a2400" font-family="Segoe UI">${lab || 'SPIN'}</text><path transform="translate(134 42)" d="M0 -13 L4 -4 L13 -4 L6 2 L9 12 L0 6 L-9 12 L-6 2 L-13 -4 L-4 -4Z" fill="#ff4fa3" stroke="#fff" stroke-width="1.5"/></svg>`;
+const tB = (w, hh) => `<svg width="${w}" height="${hh}" viewBox="0 0 160 84"><defs><linearGradient id="tb${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset=".5" stop-color="#a78bff"/><stop offset="1" stop-color="#35e0ff"/></linearGradient></defs><path d="M10 4 H150 a6 6 0 0 0 6 6 V34 a8 8 0 0 0 0 16 V74 a6 6 0 0 0 -6 6 H10 a6 6 0 0 0 -6 -6 V50 a8 8 0 0 0 0 -16 V10 a6 6 0 0 0 6 -6Z" fill="#160d33" stroke="url(#tb${w})" stroke-width="4"/><path d="M112 10 V74" stroke="url(#tb${w})" stroke-width="2.5" stroke-dasharray="4 4"/><text x="60" y="52" font-size="24" font-weight="900" text-anchor="middle" fill="url(#tb${w})" font-family="Segoe UI">SPIN</text><path transform="translate(134 42)" d="M0 -14 L12 -5 L8 11 L-8 11 L-12 -5Z" fill="url(#tb${w})" stroke="#fff" stroke-width="1.5"/></svg>`;
+document.getElementById('tA').innerHTML = tA(220, 116) + tA(110, 58) + tA(54, 28);
+document.getElementById('tB').innerHTML = tB(220, 116) + tB(110, 58) + tB(54, 28);
+document.getElementById('tkSmall').innerHTML = tA(54, 28);
+document.getElementById('tkBtn').innerHTML = tA(62, 33);
+</script>
+</body></html>

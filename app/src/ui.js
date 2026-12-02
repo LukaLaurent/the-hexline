@@ -905,19 +905,45 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const uTot = Object.values(x.use).reduce((a, b) => a + b, 0) || 1;
     const node = id => { const n = HX.LAB_TREE.find(o => o.id === id); return n ? U.nodeName('lab', n) : id; };
     el.innerHTML = `<h3 class="ttl">${t('adm.stats')}</h3>
-      <div class="stcards">${card(t('st.players'), x.players, t('st.act', { a: x.act1, b: x.act7 }))}${card(t('st.runs'), HX.fmt(x.runs), t('st.perp', { n: x.avgRuns }))}${card(t('st.avgcr'), HX.fmt(x.avgCr), t('st.held', { n: HX.fmt(x.avgCredits) }))}${card(t('st.time'), x.avgTime + ' h', '')}${card(t('st.stars'), x.avgStars, t('st.lab', { n: x.avgLab }))}${card(t('mode.h'), x.h.avg, t('st.best', { n: x.h.max, c: x.h.n }))}${card(t('mode.f'), x.f.avg, t('st.best', { n: x.f.max, c: x.f.n }))}${card(t('st.chests'), HX.fmt(x.chests), t('st.perp', { n: x.avgChests }))}${card(t('st.keys'), x.keys.map((q, i) => `${Art().keyImg(i, 16)}${HX.fmt(q)}`).join(' '), '')}${card(t('gems'), `${HX.fmt(x.gems[0])} / ${HX.fmt(x.gems[1])}`, '')}${card(t('wh.ticket'), HX.fmt(x.tickets), t('st.spins', { n: x.spins }))}${card(t('st.duels'), HX.fmt(x.duelW), t('st.ev', { n: HX.fmt(x.evRuns) }))}</div>
+      <div class="stcards">${card(t('st.players'), x.players, t('st.act', { a: x.act1, b: x.act7 }))}${card(t('st.runs'), HX.fmt(x.runs), t('st.perp', { n: x.avgRuns }))}${card(t('st.avgcr'), HX.fmt(x.avgCr), t('st.held', { n: HX.fmt(x.avgCredits) }))}${card(t('st.time'), x.avgTime + ' h', '')}${card(t('st.stars'), x.avgStars, t('st.lab', { n: x.avgLab }))}${card(t('mode.h'), x.h.avg, t('st.best', { n: x.h.max, c: x.h.n }))}${card(t('mode.f'), x.f.avg, t('st.best', { n: x.f.max, c: x.f.n }))}${card(t('st.chests'), HX.fmt(x.chests), t('st.perp', { n: x.avgChests }))}${card(t('st.keys'), x.keys.map((q, i) => `${Art().keyImg(i, 16)}${HX.fmt(q)}`).join(' '), '')}${card(t('gems'), `${HX.fmt(x.gems[0])} / ${HX.fmt(x.gems[1])}`, '')}${card(t('wh.ticket'), `${U.ticket(34)} ${HX.fmt(x.tickets)}`, t('st.spins', { n: x.spins }))}${card(t('st.duels'), HX.fmt(x.duelW), t('st.ev', { n: HX.fmt(x.evRuns) }))}</div>
       <div class="stgrid">${bars(t('st.use'), Object.entries(x.use).sort((a, b) => b[1] - a[1]).map(([k, v]) => [t('t.' + k), v]), v => Math.round(v / uTot * 100) + '%')}
       ${bars(t('st.lv'), x.lv)}${bars(t('st.reach'), x.reach)}${bars(t('st.sect'), Object.entries(x.sect).map(([k, v]) => [t('sector') + ' ' + k, v]))}${bars(t('st.labtop'), x.lab.map(([k, v]) => [node(k), v]))}</div>`;
   };
+  U.ticket = (w, glow = true) => { const id = 'tk' + (U.tkN = (U.tkN || 0) + 1), h = Math.round(w * .56); return `<svg class="tkt" width="${w}" height="${h}" viewBox="-6 -6 172 96"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset=".5" stop-color="#a78bff"/><stop offset="1" stop-color="#35e0ff"/></linearGradient></defs><path d="M10 4 H150 a6 6 0 0 0 6 6 V34 a8 8 0 0 0 0 16 V74 a6 6 0 0 0 -6 6 H10 a6 6 0 0 0 -6 -6 V50 a8 8 0 0 0 0 -16 V10 a6 6 0 0 0 6 -6Z" fill="#160d33" stroke="url(#${id})" stroke-width="5"/><path d="M112 13 V71" stroke="url(#${id})" stroke-width="3" stroke-dasharray="5 5"/><text x="60" y="52" font-size="25" font-weight="900" text-anchor="middle" fill="#fff" stroke="url(#${id})" stroke-width="1" font-family="inherit">SPIN</text><path transform="translate(134 42)" d="M0 -14 L12 -5 L8 11 L-8 11 L-12 -5Z" fill="none" stroke="url(#${id})" stroke-width="3.5" stroke-linejoin="round"/></svg>`; };
+  const NEON = ['#ff4fd8', '#35e0ff', '#a78bff', '#3dff9a', '#ffd23f', '#ff9a3c'];
+  const imgSrc = h => (h.match(/src="([^"]+)"/) || [])[1] || '';
+  const segCol = (w, i) => w.jackpot ? '#ff4fd8' : NEON[i % NEON.length];
+  U.wheelSvg = function (s) {
+    const W = HX.WHEEL, n = W.length, seg = 360 / n, sec = M().topSector(s), rw = HX.SECTORS[sec].reward;
+    const P = (a, r) => [(Math.sin(a * Math.PI / 180) * r).toFixed(2), (-Math.cos(a * Math.PI / 180) * r).toFixed(2)];
+    const nest = (svg, c, sz) => `<g style="color:${c}">${svg.replace('<svg ', `<svg x="${-sz / 2}" y="${-sz / 2}" width="${sz}" height="${sz}" `)}</g>`;
+    const img = (h, sz) => `<image href="${imgSrc(h)}" x="${-sz / 2}" y="${-sz / 2}" width="${sz}" height="${sz}"/>`;
+    const icon = (w, c) => w.k === 'credits' ? nest(I().credit, c, 19) : w.k === 'key' ? img(Art().keyImg(w.r, 44), 22) : w.k === 'gem' ? img(Art().gemImg(w.g, 44), 21) : w.k === 'dust' ? img(Art().dustImg('drone', 1, 44), 21) : w.k === 'mineral' ? img(Art().mineralImg(Math.max(0, sec - 1), 44), 21) : w.k === 'tile' ? `<rect x="-8.5" y="-8.5" width="17" height="17" rx="4" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M0 -4.5 L1.6 -1.2 L5 0 L1.6 1.2 L0 4.5 L-1.6 1.2 L-5 0 L-1.6 -1.2Z" fill="${c}"/>` : `<text y="4.5" font-size="13" text-anchor="middle" fill="${c}" font-weight="900">x2</text>`;
+    const lab = w => w.k === 'credits' ? HX.fmt(Math.round(w.q * rw / 10) * 10) : w.k === 'key' && w.q > 1 ? 'x' + w.q : w.k === 'dust' || w.k === 'mineral' ? t('wh.pack').toUpperCase() : w.k === 'tile' ? t('wh.tile').toUpperCase() : w.k === 'cx2' ? HX.CX2_MIN + ' MIN' : w.jackpot ? 'JACKPOT' : '';
+    let g = '', lines = '', ic = '';
+    W.forEach((w, i) => {
+      const c = segCol(w, i), [x0, y0] = P(i * seg - seg / 2, 90), [x1, y1] = P(i * seg + seg / 2, 90), d = `M0 0 L${x0} ${y0} A90 90 0 0 1 ${x1} ${y1}Z`;
+      g += `<path class="wseg" data-i="${i}" d="${d}" fill="${w.jackpot ? 'url(#nwJ)' : c}" fill-opacity="${w.jackpot ? .3 : .1}"/><path d="${d}" fill="url(#nwG)"/>`;
+      const [a0, b0] = P(i * seg - seg / 2, 90), [a1, b1] = P(i * seg - seg / 2, 30);
+      lines += `<line x1="${a1}" y1="${b1}" x2="${a0}" y2="${b0}" stroke="${c}" stroke-width="1.6"/>`;
+      const [x, y] = P(i * seg, 57), L = lab(w);
+      ic += `<g transform="translate(${x} ${y}) rotate(${i * seg})">${icon(w, w.jackpot ? '#fff' : c)}${L ? `<text y="-21" font-size="${L.length > 5 ? 7.5 : 9.5}" text-anchor="middle" fill="#fff" font-weight="900" stroke="${c}" stroke-width=".6" style="paint-order:stroke">${L}</text>` : ''}</g>`;
+    });
+    let bulbs = '';
+    for (let i = 0; i < 36; i++) { const [x, y] = P(i * 10, 100); bulbs += `<circle class="nb" cx="${x}" cy="${y}" r="${i % 3 === 0 ? 1.9 : 1.3}" fill="${i % 3 === 0 ? '#fff' : NEON[i % NEON.length]}" style="animation-delay:${(i * .055).toFixed(3)}s"/>`; }
+    return `<svg class="nwsvg" viewBox="-112 -112 224 224"><defs><filter id="nwF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="nwF2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><linearGradient id="nwJ" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#35e0ff"/></linearGradient><radialGradient id="nwG"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></radialGradient></defs>
+      <circle r="104" fill="none" stroke="#a78bff" stroke-width="6" opacity=".35" filter="url(#nwF2)"/><circle r="104" fill="#080a1a" stroke="url(#nwJ)" stroke-width="3" filter="url(#nwF)"/><g class="nbulbs" filter="url(#nwF)">${bulbs}</g>
+      <g id="wRot" transform="rotate(${U.wheelRot || 0})">${g}<g filter="url(#nwF)">${lines}<circle r="90" fill="none" stroke="#ff4fd8" stroke-width="1.6"/></g><g filter="url(#nwF)">${ic}</g></g>
+      <circle r="31" fill="#0a0716" stroke="url(#nwJ)" stroke-width="3" filter="url(#nwF)"/><circle r="24" fill="none" stroke="#a78bff" stroke-width="1" opacity=".6"/>${img(Art().keyImg(3, 64), 30)}</svg>`;
+  };
   U.wheelHtml = function (s) {
-    const W = HX.WHEEL, n = W.length, seg = 360 / n, rw = HX.SECTORS[M().topSector(s)].reward;
-    const pt = (a, r) => `${(Math.sin(a * Math.PI / 180) * r).toFixed(2)} ${(-Math.cos(a * Math.PI / 180) * r).toFixed(2)}`;
-    const paths = W.map((w, i) => `<path d="M0 0 L${pt(i * seg - seg / 2, 100)} A100 100 0 0 1 ${pt(i * seg + seg / 2, 100)}Z" fill="${w.c}" fill-opacity="${i % 2 ? .22 : .34}" stroke="#0a0f1d" stroke-width="1.5"/>`).join('');
-    const ic = w => w.k === 'credits' ? `${I().credit}<b>${HX.fmt(Math.round(w.q * rw / 10) * 10)}</b>` : w.k === 'key' ? `${Art().keyImg(w.r, 26)}${w.q > 1 ? `<b>x${w.q}</b>` : ''}` : w.k === 'gem' ? Art().gemImg(w.g, 26) : w.k === 'dust' ? `${Art().dustImg('drone', 1, 24)}<b>${t('wh.pack')}</b>` : w.k === 'mineral' ? `${Art().mineralImg(Math.max(0, M().topSector(s) - 1), 24)}<b>${t('wh.pack')}</b>` : w.k === 'tile' ? HX.tileIcon('dmg', 1, 24) : `${I().credit}<b>x2 ${HX.CX2_MIN}m</b>`;
-    const items = W.map((w, i) => `<span class="wi ${w.jackpot ? 'jp' : ''}" style="transform:rotate(${i * seg}deg)"><span>${ic(w)}</span></span>`).join('');
     const tk = s.tickets || 0;
-    return `<div class="wheelbox"><div class="wwrap"><div class="wheel" id="wheel" style="transform:rotate(${U.wheelRot || 0}deg)"><svg viewBox="-102 -102 204 204"><circle r="101" fill="#0c1328" stroke="url(#wg)" stroke-width="3"/><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#35e0ff"/></linearGradient></defs>${paths}</svg>${items}</div><i class="wpin"></i><span class="whub">${Art().keyImg(3, 30)}</span></div>
-      <div class="wside"><small>${t('wh.sub')}</small><h3>${t('wh.title')}</h3><p class="muted">${t('wh.desc')}</p><span class="tix"><i>${I().star}</i>${t('wh.have', { n: tk })}</span><button class="btn primary big" id="wSpin" ${tk ? '' : 'disabled'}>${t('wh.spin')}</button>${tk ? '' : `<small class="muted">${t('wh.none')}</small>`}</div></div>`;
+    return `<div class="nwheel"><div class="nwgrid"></div><h2 class="nwtitle">${t('wh.title').toUpperCase()}</h2>
+      <div class="nwwrap" id="nwWrap">${U.wheelSvg(s)}<svg class="nwpin" id="nwPin" viewBox="0 0 50 64"><path d="M25 60 L6 20 A19 19 0 1 1 44 20 Z" fill="#071827" stroke="#35e0ff" stroke-width="3.5"/><circle cx="25" cy="20" r="7" fill="#35e0ff"/></svg></div>
+      <div class="nwprize hidden" id="nwPrize"></div>
+      <div class="nwcount">${U.ticket(48)}<b id="nwTk">x${tk}</b></div>
+      <button class="nwspin" id="wSpin" ${tk ? '' : 'disabled'}>${U.ticket(54)}<span>${t('wh.spinb')}</span></button>
+      ${tk ? '' : `<small class="nwnone">${t('wh.none')}</small>`}</div>`;
   };
   U.wheelBind = function (sc) {
     const b = $('wSpin');
@@ -926,13 +952,35 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (U.spinning) return;
       U.spinning = true; b.disabled = true;
       const r = await HX.Online.call('spin');
-      if (r.error || !r.spin) { U.spinning = false; U.flash(t('rk.fail')); b.disabled = false; return; }
-      const n = HX.WHEEL.length, seg = 360 / n, cur = U.wheelRot || 0, jit = (Math.random() - .5) * seg * .6;
-      const target = cur + 360 * 6 + ((-r.spin.i * seg - cur) % 360 + 360) % 360 + jit;
-      U.wheelRot = target;
-      const w = $('wheel'); w.classList.add('spin'); w.style.transform = `rotate(${target}deg)`;
-      HX.Sound.play('ui');
-      setTimeout(() => { U.spinning = false; HX.Sound.play(HX.WHEEL[r.spin.i].jackpot ? 'win' : 'relic'); U.flash(U.spinText(r.spin)); U.wallet(); if (U.tab === 'chests') U.chests($('screen')); }, 4300);
+      if (r.error || !r.spin) { U.spinning = false; U.flash(t('rk.fail')); b.disabled = !(S().tickets > 0); return; }
+      const n = HX.WHEEL.length, seg = 360 / n, from = U.wheelRot || 0, jit = (Math.random() - .5) * seg * .6;
+      const to = from + 360 * 6 + ((-r.spin.i * seg - from) % 360 + 360) % 360 + jit, dur = 5200, t0 = performance.now();
+      const rot = $('wRot'), pin = $('nwPin'), wrap = $('nwWrap'), pz = $('nwPrize');
+      if (pz) pz.classList.add('hidden');
+      wrap.classList.add('spinning');
+      wrap.querySelectorAll('.wseg').forEach(p => p.classList.remove('win'));
+      if ($('nwTk')) $('nwTk').textContent = 'x' + (S().tickets || 0);
+      let last = Math.floor(from / seg);
+      const ease = x => 1 - Math.pow(1 - x, 4);
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur), a = from + (to - from) * ease(k);
+        if (!rot.isConnected) { U.spinning = false; U.wheelRot = to; return; }
+        rot.setAttribute('transform', `rotate(${a.toFixed(2)})`);
+        const cell = Math.floor((a + seg / 2) / seg);
+        if (cell !== last) { last = cell; pin.classList.remove('tick'); void pin.offsetWidth; pin.classList.add('tick'); }
+        if (k < 1) { requestAnimationFrame(step); return; }
+        U.wheelRot = to % 360;
+        rot.setAttribute('transform', `rotate(${U.wheelRot.toFixed(2)})`);
+        U.spinning = false;
+        wrap.classList.remove('spinning');
+        const w = HX.WHEEL[r.spin.i], c = segCol(w, r.spin.i);
+        const sp = wrap.querySelector(`.wseg[data-i="${r.spin.i}"]`); if (sp) sp.classList.add('win');
+        HX.Sound.play(w.jackpot ? 'win' : 'relic');
+        if (pz) { pz.style.setProperty('--c', c); pz.innerHTML = `<b>${U.spinText(r.spin)}</b>`; pz.classList.remove('hidden'); }
+        U.wallet();
+        b.disabled = !(S().tickets > 0);
+      };
+      requestAnimationFrame(step);
     };
   };
   U.spinText = x => x.k === 'credits' ? '+' + HX.fmt(x.q) + ' ' + t('credits') : x.k === 'key' ? t('key.' + x.r) + (x.q > 1 ? ' x' + x.q : '') : x.k === 'gem' ? t('gem.' + x.g) : x.k === 'dust' ? t('wh.dustgot') : x.k === 'mineral' ? '+' + x.q + ' ' + t('m.' + HX.MINERAL_KEYS[x.mi]) : x.k === 'tile' ? t('tile.' + x.t) + ' · ' + t('rar.' + x.r) : t('wh.cx2got', { n: HX.CX2_MIN });
@@ -946,7 +994,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         ${HX.KEYS.map((_, i) => `<label>${Art().keyImg(i, 22)}<span>${t('key.' + i)}</span><input type="number" min="0" id="gK${i}" value="0"></label>`).join('')}
         <label>${Art().gemImg('credits', 22)}<span>${t('gem.credits')}</span><input type="number" min="0" id="gGc" value="0"></label>
         <label>${Art().gemImg('loot', 22)}<span>${t('gem.loot')}</span><input type="number" min="0" id="gGl" value="0"></label>
-        <label>${I().star}<span>${t('wh.ticket')}</span><input type="number" min="0" id="gTk" value="0"></label>
+        <label>${U.ticket(30)}<span>${t('wh.ticket')}</span><input type="number" min="0" id="gTk" value="0"></label>
         <label>${I().trophy}<span>${t('adm.title')}</span><select id="gTi"><option value="">-</option>${HX.GRANT_TITLES.map(x => `<option value="${x}">${t('ttl.' + x)}</option>`).join('')}</select></label>
       </div>
       <h4>${t('adm.msg')}</h4><textarea class="rptext" id="gTx" maxlength="500" placeholder="${t('adm.msgph')}"></textarea>

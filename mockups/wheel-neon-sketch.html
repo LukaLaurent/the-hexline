@@ -1,0 +1,72 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+body { margin: 0; background: #05070f; font-family: 'Segoe UI', sans-serif; color: #e8eeff; }
+.page { width: 1200px; padding: 40px; box-sizing: border-box; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; }
+.lab { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #7f8bb0; font-weight: 800; margin-bottom: 14px; }
+.card { border-radius: 22px; padding: 34px 20px 34px; background: radial-gradient(circle at 50% 42%, rgba(167,139,255,.22), transparent 55%), linear-gradient(180deg, #0b0f24, #070a18); border: 1px solid rgba(167,139,255,.25); display: flex; flex-direction: column; align-items: center; gap: 22px; position: relative; overflow: hidden; box-shadow: inset 0 0 60px rgba(255,79,216,.06); }
+.grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(53,224,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(53,224,255,.05) 1px, transparent 1px); background-size: 34px 34px; mask-image: radial-gradient(circle at 50% 50%, #000, transparent 75%); }
+.title { position: relative; font-size: 34px; font-weight: 900; margin: 0; letter-spacing: .12em; color: #fff; text-shadow: 0 0 6px #ff4fd8, 0 0 16px #ff4fd8, 0 0 30px #a78bff; }
+.wrap { position: relative; width: 440px; height: 440px; }
+svg.w { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pin { position: absolute; left: 50%; top: -22px; translate: -50% 0; width: 50px; height: 64px; filter: drop-shadow(0 0 8px #35e0ff) drop-shadow(0 0 16px #35e0ff); }
+.spin { position: relative; width: 320px; height: 70px; border-radius: 40px; font-size: 26px; font-weight: 900; letter-spacing: .14em; color: #fff; background: #120a2a; border: 3px solid transparent; background: linear-gradient(#120a2a, #120a2a) padding-box, linear-gradient(90deg, #ff4fd8, #a78bff, #35e0ff) border-box; box-shadow: 0 0 18px rgba(255,79,216,.5), 0 0 40px rgba(53,224,255,.25), inset 0 0 18px rgba(167,139,255,.3); text-shadow: 0 0 8px #ff4fd8; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.count { position: relative; display: flex; align-items: center; gap: 10px; font-weight: 800; color: #e8b8ff; font-size: 18px; text-shadow: 0 0 8px #ff4fd8; }
+.side { display: flex; flex-direction: column; gap: 26px; }
+.tbox { border-radius: 18px; padding: 26px; background: #0b0f24; border: 1px solid rgba(167,139,255,.25); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tbox small { color: #7f8bb0; font-size: 14px; }
+.row { display: flex; gap: 18px; align-items: center; }
+.note { color: #7f8bb0; font-size: 14px; line-height: 1.55; }
+</style></head><body>
+<div class="page">
+<div>
+  <div class="lab">Neon wheel, in the Rewards tab</div>
+  <div class="card">
+    <div class="grid"></div>
+    <h2 class="title">LUCKY WHEEL</h2>
+    <div class="wrap"><svg class="w" viewBox="-110 -110 220 220" id="w"></svg>
+      <svg class="pin" viewBox="0 0 50 64"><path d="M25 60 L6 20 A19 19 0 1 1 44 20 Z" fill="#071827" stroke="#35e0ff" stroke-width="3.5"/><circle cx="25" cy="20" r="7" fill="#35e0ff"/></svg>
+    </div>
+    <div class="count"><span id="tkSmall"></span>x3</div>
+    <button class="spin"><span id="tkBtn"></span>SPIN</button>
+  </div>
+</div>
+<div class="side">
+  <div>
+    <div class="lab">Neon ticket</div>
+    <div class="tbox"><div class="row" id="tB"></div><small>Used for the counter, the spin button, gifts and messages</small></div>
+  </div>
+  <div>
+    <div class="lab">Prize moment</div>
+    <div class="tbox" id="prize"></div>
+  </div>
+  <div class="note">Dark glass segments with glowing neon edges in pink, violet, cyan, green and gold, a double neon ring with lights chasing around it while it spins, a cyan neon pointer that ticks on each segment, and a light grid behind. When it stops, the winning segment lights up full and the prize card pops in its colour. The Prism jackpot segment pulses in a pink to cyan gradient.</div>
+</div>
+</div>
+<script>
+const NE = ['#ff4fd8', '#35e0ff', '#a78bff', '#3dff9a', '#ffd23f', '#ff9a3c'];
+const W = [['1.5k','cr'],['x2','k0'],['PACK','dust'],['','k1'],['6k','cr'],['','gc'],['PACK','min'],['','gl'],['TILE','tile'],['x2 30m','cx'],['','k2'],['JACKPOT','k3']];
+const n = W.length, seg = 360 / n, P = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
+const key = c => `<g fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><circle cx="-4" cy="0" r="5"/><path d="M1 0 H12 M8 0 V4 M11 0 V3"/></g>`;
+const icon = (k, c) => ({ cr: `<circle r="8" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M3 -3.5 A4.5 4.5 0 1 0 3 3.5" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`, k0: key(c), k1: key(c), k2: key(c), k3: key('#fff'), gc: `<path d="M0 -9 L8 -4 L8 5 L0 10 L-8 5 L-8 -4Z" fill="none" stroke="${c}" stroke-width="2.4"/>`, gl: `<path d="M0 -9 L8 -4 L8 5 L0 10 L-8 5 L-8 -4Z" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M0 -4 L4 -1.5 L4 2.5 L0 5 L-4 2.5 L-4 -1.5Z" fill="${c}"/>`, dust: `<g fill="${c}"><circle cx="-4" cy="2" r="3.2"/><circle cx="3" cy="-3" r="2.8"/><circle cx="4" cy="4" r="2.4"/></g>`, min: `<path d="M0 -9 L7 -2 L0 9 L-7 -2Z" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`, tile: `<rect x="-8" y="-8" width="16" height="16" rx="4" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M0 -4 L1.5 -1 L5 0 L1.5 1 L0 4 L-1.5 1 L-5 0 L-1.5 -1Z" fill="${c}"/>`, cx: `<text y="4" font-size="12" text-anchor="middle" fill="${c}" font-weight="900">x2</text>` })[k];
+let h = `<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="gl2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter><linearGradient id="jp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#35e0ff"/></linearGradient><radialGradient id="gb"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></radialGradient></defs>`;
+h += `<circle r="104" fill="none" stroke="#a78bff" stroke-width="6" opacity=".35" filter="url(#gl2)"/><circle r="104" fill="#080a1a" stroke="url(#jp)" stroke-width="3" filter="url(#gl)"/><circle r="96" fill="none" stroke="#2a2050" stroke-width="1"/>`;
+for (let i = 0; i < 36; i++) { const [x, y] = P(i * 10, 100), c = i % 3 === 0 ? '#fff' : NE[i % NE.length]; h += `<circle cx="${x}" cy="${y}" r="${i % 3 === 0 ? 1.9 : 1.3}" fill="${c}" filter="url(#gl)" opacity="${i % 3 === 0 ? 1 : .7}"/>`; }
+W.forEach(([lab, k], i) => {
+  const c = k === 'k3' ? 'url(#jp)' : NE[i % NE.length], a0 = i * seg - seg / 2, a1 = i * seg + seg / 2, [x0, y0] = P(a0, 90), [x1, y1] = P(a1, 90);
+  h += `<path d="M0 0 L${x0} ${y0} A90 90 0 0 1 ${x1} ${y1}Z" fill="${k === 'k3' ? 'url(#jp)' : NE[i % NE.length]}" fill-opacity="${k === 'k3' ? .28 : .1}"/><path d="M0 0 L${x0} ${y0} A90 90 0 0 1 ${x1} ${y1}Z" fill="url(#gb)"/>`;
+});
+for (let i = 0; i < n; i++) { const [x0, y0] = P(i * seg - seg / 2, 90), [x2, y2] = P(i * seg - seg / 2, 30); h += `<line x1="${x2}" y1="${y2}" x2="${x0}" y2="${y0}" stroke="${NE[i % NE.length]}" stroke-width="1.6" filter="url(#gl)"/>`; }
+h += `<circle r="90" fill="none" stroke="#ff4fd8" stroke-width="1.6" filter="url(#gl)" opacity=".9"/>`;
+W.forEach(([lab, k], i) => {
+  const c = k === 'k3' ? '#fff' : NE[i % NE.length], [x, y] = P(i * seg, 56);
+  h += `<g transform="translate(${x} ${y}) rotate(${i * seg})"><g filter="url(#gl)">${icon(k, c)}</g>${lab ? `<text y="-21" font-size="${lab.length > 5 ? 7.5 : 9.5}" text-anchor="middle" fill="#fff" font-weight="900" letter-spacing=".5" style="paint-order:stroke" stroke="${k === 'k3' ? '#ff4fd8' : c}" stroke-width=".7" filter="url(#gl)">${lab}</text>` : ''}</g>`;
+});
+h += `<circle r="31" fill="#0a0716" stroke="url(#jp)" stroke-width="3" filter="url(#gl)"/><circle r="24" fill="none" stroke="#a78bff" stroke-width="1" opacity=".6"/><g filter="url(#gl)"><path d="M0 -14 L12 -5 L8 11 L-8 11 L-12 -5Z" fill="none" stroke="url(#jp)" stroke-width="2.6" stroke-linejoin="round"/><path d="M0 -14 L0 11 M-12 -5 L12 -5" stroke="#fff" stroke-width="1" opacity=".6"/></g>`;
+document.getElementById('w').innerHTML = h;
+const tB = (w, hh, id) => `<svg width="${w}" height="${hh}" viewBox="-6 -6 172 96" style="overflow:visible"><defs><linearGradient id="tb${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset=".5" stop-color="#a78bff"/><stop offset="1" stop-color="#35e0ff"/></linearGradient><filter id="tg${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M10 4 H150 a6 6 0 0 0 6 6 V34 a8 8 0 0 0 0 16 V74 a6 6 0 0 0 -6 6 H10 a6 6 0 0 0 -6 -6 V50 a8 8 0 0 0 0 -16 V10 a6 6 0 0 0 6 -6Z" fill="#160d33" stroke="url(#tb${id})" stroke-width="4" filter="url(#tg${id})"/><path d="M112 12 V72" stroke="url(#tb${id})" stroke-width="2.5" stroke-dasharray="4 4"/><text x="60" y="52" font-size="24" font-weight="900" text-anchor="middle" fill="#fff" stroke="url(#tb${id})" stroke-width="1" font-family="Segoe UI" filter="url(#tg${id})">SPIN</text><path transform="translate(134 42)" d="M0 -14 L12 -5 L8 11 L-8 11 L-12 -5Z" fill="none" stroke="url(#tb${id})" stroke-width="3" stroke-linejoin="round" filter="url(#tg${id})"/></svg>`;
+document.getElementById('tB').innerHTML = tB(220, 120, 'a') + tB(110, 60, 'b') + tB(54, 30, 'c');
+document.getElementById('tkSmall').innerHTML = tB(54, 30, 'd');
+document.getElementById('tkBtn').innerHTML = tB(62, 34, 'e');
+document.getElementById('prize').innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 30px;border-radius:16px;border:2px solid #3dff9a;box-shadow:0 0 18px rgba(61,255,154,.45),inset 0 0 20px rgba(61,255,154,.15);background:#071a12"><svg width="60" height="60" viewBox="-14 -14 28 28"><g fill="#3dff9a" style="filter:drop-shadow(0 0 4px #3dff9a)"><circle cx="-4" cy="2" r="3.2"/><circle cx="3" cy="-3" r="2.8"/><circle cx="4" cy="4" r="2.4"/></g></svg><b style="font-size:20px;color:#fff;text-shadow:0 0 8px #3dff9a">Dust pack</b><small style="color:#9fe9c3">+120 Crimson dust, +2 Glowing</small></div>`;
+</script>
+</body></html>
