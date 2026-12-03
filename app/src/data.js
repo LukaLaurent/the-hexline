@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123c';
+HX.VERSION = '1.26123d';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -230,7 +230,9 @@ HX.TILE_DROP = .0006;
 HX.TILE_ENCHANT = [{ cr: 50000, v: 5 }, { cr: 250000, v: 15 }, { cr: 1500000, v: 40 }, { cr: 8000000, v: 100 }];
 HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
 HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
-HX.DAILY = ['kill', 'waves', 'win', 'energized', 'boss', 'mine', 'endless'];
+HX.DAILY = ['kill', 'waves', 'duel', 'energized', 'boss', 'mine', 'endless'];
+HX.DAILY_BONUS = 2;
+HX.STUN_CD = 8;
 HX.DAILY_N = 5;
 HX.DAILY_KEYS = [-1, 0, -1, 0, 1];
 HX.QUICK = { every: 15 * 60 * 1000, n: 3, types: ['kills', 'waves', 'energized', 'boss', 'mine'] };
@@ -272,6 +274,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123d', items: ['news.126123g', 'news.126123h'] },
   { v: '1.26123c', items: ['news.126123e', 'news.126123f'] },
   { v: '1.26123b', items: ['news.126123a', 'news.126123b', 'news.126123c', 'news.126123d'] },
   { v: '1.26122o', items: ['news.126122zz'] },

@@ -170,6 +170,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       return { done: true, ranked: res, result: r, ach: got, ev };
     }
     const duel = run.kind === 'duel', arena = run.level === HX.DUEL_MAP.id, keep = duel && !arena && !run.opts.tilesOn && save.fixedTiles ? save.fixedTiles[run.level] : undefined;
+    if (duel) G.isDuel = true;
     const r = M().finish(save, G);
     if (keep) save.fixedTiles[run.level] = keep;
     if (arena) { if (save.fixedTiles) delete save.fixedTiles[run.level]; delete save.levels[run.level]; }

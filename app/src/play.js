@@ -125,7 +125,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.closeAll();
     $('ov').classList.add('hidden');
     $('tip').classList.add('hidden');
-    document.querySelectorAll('.ab').forEach(b => b.classList.toggle('off', !!P.opt.mods.silence));
+    document.querySelectorAll('.ab').forEach(b => b.classList.toggle('off', !!(P.G.mods && P.G.mods.silence)));
     P.objSig = '';
     HX.Sound.mood('game');
     P.refresh(true);

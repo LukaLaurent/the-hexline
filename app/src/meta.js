@@ -351,6 +351,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (type === 'kill') { c.k = HX.ATTACK_KINDS[Math.floor(R() * 4)]; c.need = { pulse: 500, burst: 380, stasis: 1900, needle: 100 }[c.k] * (1 + sec * .3); }
       else if (type === 'waves') c.need = 75 + sec * 12;
       else if (type === 'win') c.need = 3;
+      else if (type === 'duel') c.need = 1;
       else if (type === 'energized') c.need = 5;
       else if (type === 'boss') c.need = 5 + sec;
       else if (type === 'mine') c.need = 10 + sec * 3;
@@ -367,7 +368,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const D = M.daily(s);
     for (const c of D.list) {
       if (c.done) continue;
-      const add = c.type === 'kill' ? (G.usage[c.k] || 0) : c.type === 'waves' ? waves : c.type === 'win' ? (win && !G.endless ? 1 : 0) : c.type === 'energized' ? G.enKills : c.type === 'boss' ? G.bossKills : c.type === 'mine' ? G.mined : (G.endless ? Math.max(c.have, waves) - c.have : 0);
+      const add = c.type === 'kill' ? (G.usage[c.k] || 0) : c.type === 'waves' ? waves : c.type === 'win' ? (win && !G.endless ? 1 : 0) : c.type === 'duel' ? (G.isDuel ? 1 : 0) : c.type === 'energized' ? G.enKills : c.type === 'boss' ? G.bossKills : c.type === 'mine' ? G.mined : (G.endless ? Math.max(c.have, waves) - c.have : 0);
       c.have = Math.min(c.need, c.have + add);
       if (c.have >= c.need) c.done = true;
     }
@@ -384,6 +385,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!c || !c.done || c.claimed) return null;
     const r = M.dailyReward(s, c);
     c.claimed = true; if (r.key >= 0) s.keys[r.key]++; s.credits += r.credits;
+    const D = M.daily(s);
+    if (!D.bonus && D.list.every(x => x.claimed)) { D.bonus = true; s.keys[HX.DAILY_BONUS]++; r.bonus = HX.DAILY_BONUS; }
     M.save(s);
     return r;
   };

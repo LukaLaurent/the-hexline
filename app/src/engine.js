@@ -494,7 +494,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
           if (!e.sl) { e.sl = 1; G.usage.stasis = (G.usage.stasis || 0) + 1; }
           e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.boss ? s.slow * .5 : s.slow);
           e.slowT = .5 * G.B.slowDur;
-          if (s.stun && !e.stunned) { e.stunned = true; e.haltT = Math.max(e.haltT, s.stun * G.B.slowDur * (e.boss ? .3 : 1)); }
+          if (s.stun && !(e.stunNext > G.time)) { e.stunNext = G.time + HX.STUN_CD; e.haltT = Math.max(e.haltT, s.stun * G.B.slowDur * (e.boss ? .3 : 1)); }
           if (s.vuln) { e.vuln = s.vuln; e.vulnT = .6; }
           if (!e.psd) { e.psd = true; const f = Math.min(HX.POISON.max, s.dmg / 100) * (e.boss ? HX.POISON.boss : 1); e.psT = HX.POISON.dur; e.psD = e.max * f / HX.POISON.dur; e.psBy = t.key; }
           gainXp(G, t, .02 * e.xpv);

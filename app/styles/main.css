@@ -1333,6 +1333,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .ab.passive { cursor: help; border-style: dashed; }
 .ab.passive:not(.ready) { opacity: .85; }
 .ab.passive.ready { box-shadow: 0 0 18px #ffd23f88; }
+.ab.off, .ab.passive.off, .ab.passive.off:not(.ready) { opacity: .3; }
 
 #ov .card.result.split { gap: 26px; padding: 24px 26px; }
 #ov .card.result .robj { gap: 8px; margin-bottom: 14px; }
@@ -1604,3 +1605,5 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-width: 520px) { #dgift h2 { font-size: 26px; } #dgift p { font-size: 14px; margin-bottom: 22px; } #dgift .row { gap: 18px 26px; } #dgift .it .art { height: 74px; } #dgift .ic { width: 72px; height: 72px; } #dgift .ic .si { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { #dgift, #dgift * { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 @media (max-height: 520px) { #dgift .ic { width: 54px; height: 54px; border-radius: 16px; } #dgift .ic .si { width: 34px; height: 34px; } #dgift h2 { margin: 10px 0 2px; font-size: 24px; } #dgift p { margin-bottom: 14px; font-size: 13px; } #dgift .it { gap: 4px; } #dgift .it .art { height: 62px; } #dgift .it .art svg.tkt { width: 76px; height: auto; } #dgift .it b { font-size: 20px; } #dgift .tap { margin-top: 16px; } #dgift .rays { top: 27px; } }
+.daily.dbonus { border-color: #ffd23f66; background: linear-gradient(90deg, rgba(255,210,63,.08), var(--card) 60%); }
+.daily.dbonus .dt-tx b { color: #ffe27a; }
