@@ -416,6 +416,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return r;
   };
   M.coreUp = function (s, k) {
+    if (k === 'prime') {
+      const P = s.coreLvl.prime || 0, c = HX.PRIME.cost(P);
+      if (!HX.primeOpen(s) || HX.ATTACK_KINDS.some(x => (s.cores[x] || 0) < c.cores) || s.credits < c.credits) return false;
+      HX.ATTACK_KINDS.forEach(x => s.cores[x] -= c.cores); s.credits -= c.credits; s.coreLvl.prime = P + 1;
+      M.save(s);
+      return true;
+    }
     const L = s.coreLvl[k] || 0;
     if (L >= HX.CORES.max) return false;
     const c = HX.CORES.cost(L);

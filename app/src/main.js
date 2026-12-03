@@ -6,7 +6,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!local) return;
     try { fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level, msg: String(msg).slice(0, 2000), t: new Date().toISOString() }) }); } catch (e) { }
   };
-  window.addEventListener('error', e => { HX.log('error', `${e.message} @ ${e.filename}:${e.lineno}`); if (HX.UI) HX.UI.flash(HX.t('error')); });
+  window.addEventListener('error', e => { HX.log('error', `${e.message} @ ${e.filename}:${e.lineno}`); const own = e.filename && e.filename.startsWith(location.origin + '/src/') && e.error && !/ResizeObserver|Script error/i.test(e.message || ''); if (own && HX.UI && (HX.UI.errN = (HX.UI.errN || 0) + 1) <= 1) HX.UI.flash(HX.t('error')); });
   window.addEventListener('unhandledrejection', e => HX.log('error', 'promise: ' + (e.reason && e.reason.stack || e.reason)));
 
   function boot() {

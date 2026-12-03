@@ -75,7 +75,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if ($('cOnl')) $('cOnl').textContent = C.online;
   };
   C.row = function (m) {
-    const x = m.meta || {}, mine = m.user_id && m.user_id === meId(), adm = O().isAdmin();
+    const x = m.meta || {}, mine = m.user_id && m.user_id === meId(), adm = O().isMod();
     const del = adm ? `<button class="cdel" data-del="${m.id}" title="">${I().close}</button>` : '';
     if (x.t === 'dres') return `<div class="csys">${I().trophy}<span>${esc(t('du.chatres', { w: x.w, l: x.l, v: lvl(x.lvl) }))}</span>${del}</div>`;
     const head = `<div class="cmh"><b class="cname" data-pl="${esc(m.user_id)}">${esc(m.name)}</b>${C.top3 && C.top3[m.user_id] ? `<span class="ctop t${C.top3[m.user_id]}" title="${esc(t('ch.top', { n: C.top3[m.user_id] }))}">${I().trophy}#${C.top3[m.user_id]}</span>` : ''}${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
@@ -228,7 +228,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('pl.profile')}</small><h2>${esc(p.name)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="pcard">${U().avatar(p.name, p.frame, 64)}<div><small class="muted">${t('trar.' + (HX.TITLE_RAR[p.title] || 0))}</small>${U().ttl(p.title)}</div></div>
       <div class="pstats">${stat(I().trophy, t('pp.rank'), p.rank ? '#' + HX.fmt(p.rank) : '-')}${stat(I().map, t('pp.best'), p.best ? esc(p.best) + '  ' + esc(t('lv.' + p.best)) : '-')}${stat(I().star, t('stars'), p.stars)}${stat(I().flame, t('pp.hell'), p.hell ? t('wave') + ' ' + p.hell : '-')}${stat(I().duel, t('pp.duels'), p.duelW)}${stat(I().wave, t('pl.runs'), HX.fmt(p.runs))}</div>
-      ${!self && O().isAdmin() ? `<h4>${t('mu.title')}</h4><p class="muted" id="muSt">${p.muted ? esc(t('mu.until', { t: new Date(p.muted).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) })) : t('mu.none')}</p><div class="mutes">${[[10, 'mu.10m'], [60, 'mu.1h'], [1440, 'mu.1d'], [10080, 'mu.7d'], [0, 'mu.off']].map(([m, k]) => `<button class="btn ${m ? 'ghost' : 'ghost'} sm" data-mu="${m}">${t(k)}</button>`).join('')}</div>` : ''}
+      ${!self && O().isMod() ? `<h4>${t('mu.title')}</h4><p class="muted" id="muSt">${p.muted ? esc(t('mu.until', { t: new Date(p.muted).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) })) : t('mu.none')}</p><div class="mutes">${[[10, 'mu.10m'], [60, 'mu.1h'], [1440, 'mu.1d'], [10080, 'mu.7d'], [0, 'mu.off']].map(([m, k]) => `<button class="btn ${m ? 'ghost' : 'ghost'} sm" data-mu="${m}">${t(k)}</button>`).join('')}</div>` : ''}
       ${self ? '' : `<div class="sh-actions two"><button class="btn ghost big" id="ppMent">@ ${t('cm.ment')}</button><button class="btn primary big" id="ppDuel">${I().duel} ${t('pp.duel')}</button></div>`}`;
     $('shClose').onclick = U().closeSheet;
     $('sheet').querySelectorAll('[data-mu]').forEach(b => b.onclick = async () => {

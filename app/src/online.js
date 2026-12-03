@@ -237,6 +237,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     go();
   };
 
+  O.isMod = () => O.isAdmin() || HX.role(HX.save, 'mod');
   O.isAdmin = () => O.mock || !!(O.auth() && O.auth().user && O.auth().user.id === cfg().admin);
   O.reports = async function () {
     if (O.mock) return mockDb().db.reports.map(r => Object.assign({ name: 'mock' }, r));

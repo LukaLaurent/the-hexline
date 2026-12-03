@@ -553,12 +553,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   P.key = function (e) {
     if (!P.G || !document.body.classList.contains('ingame')) return;
-    if (e.key === ' ') { e.preventDefault(); if (P.tipOpen) return; P.paused ? P.resume() : P.pause(); }
+    if (e.repeat) return;
+    const tg = e.target && e.target.tagName;
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const kb = (HX.save && HX.save.opt.keys) || {}, key = HX.keyOf(e);
+    for (const ab of Object.keys(HX.KEYBIND)) if ((kb[ab] || HX.KEYBIND[ab]).includes(key)) { e.preventDefault(); P.ability(ab); return; }
+    if (e.key === 'p' || e.key === 'P') { if (P.tipOpen) return; P.paused ? P.resume() : P.pause(); }
     else if (e.key === 'Escape') { if (!P.cancelPick()) P.closeAll(); }
     else if (e.key === 'f' || e.key === 'F') P.cycleSpeed();
     else if (e.key === 'n' || e.key === 'N') $('bNext').click();
-    else if (e.key === '1') P.ability('barrage');
-    else if (e.key === '2') P.ability('halt');
   };
 
   HX.Play = P;

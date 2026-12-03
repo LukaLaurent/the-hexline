@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123f';
+HX.VERSION = '1.26123g';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -253,6 +253,12 @@ HX.TILE_SLOT = k => ({ cr: Math.round(2e6 * Math.pow(1.3, k) / 1e4) * 1e4, v: 10
 HX.TILE_DROP = .0006;
 HX.TILE_ENCHANT = [{ cr: 50000, v: 5 }, { cr: 250000, v: 15 }, { cr: 1500000, v: 40 }, { cr: 8000000, v: 100 }];
 HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
+HX.PRIME = { dmg: .03, cost: L => ({ cores: 2 + L, credits: Math.round(250000 * Math.pow(1.35, L) / 1000) * 1000 }) };
+HX.KEYBIND = { barrage: ['1', 'a'], halt: ['2', 'z'] };
+HX.keyName = k => k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k;
+HX.keyOf = e => { const m = /^Digit(\d)$/.exec(e.code || '') || /^Numpad(\d)$/.exec(e.code || ''); return m ? m[1] : String(e.key || '').toLowerCase(); };
+HX.role = (s, r) => !!s && Array.isArray(s.grants) && s.grants.includes(r);
+HX.primeOpen = s => HX.ATTACK_KINDS.every(k => ((s.coreLvl || {})[k] || 0) >= HX.CORES.max);
 HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
 HX.DAILY = ['kill', 'waves', 'duel', 'energized', 'boss', 'mine', 'endless'];
 HX.DAILY_BONUS = 2;
@@ -298,6 +304,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123g', items: ['news.126123m', 'news.126123n', 'news.126123o'] },
   { v: '1.26123f', items: ['news.126123k', 'news.126123l'] },
   { v: '1.26123e', items: ['news.126123i', 'news.126123j'] },
   { v: '1.26123d', items: ['news.126123g', 'news.126123h'] },

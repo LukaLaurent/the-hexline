@@ -157,6 +157,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const tl = G.tiles && G.tiles[t.key];
     if (tl) { const v = E.tileVal(tl); if (tl.k === 'dmg') s.dmg *= 1 + v; else if (tl.k === 'range') s.range *= 1 + v; else if (tl.k === 'rate') s.rate *= 1 + v; else if (tl.k === 'crit' && s.crit !== undefined) s.crit += v; else if (HX.TILES[tl.k] && HX.TILES[tl.k].mi !== undefined) { if (s.mine) s.mine *= 1 + v; if (s.cps) s.cps *= 1 + v; } }
     const cl = B.core[k] || 0;
+    if (B.core.prime && s.dmg && HX.ATTACK_KINDS.includes(k)) s.dmg *= 1 + HX.PRIME.dmg * B.core.prime;
     if (cl) {
       if (k === 'pulse') { s.chain = (s.chain || 0) + Math.ceil(cl / 2); s.dmg *= 1 + .03 * cl; }
       else if (k === 'burst' && !s.nova) s.bomblets = (s.bomblets || 0) + cl;

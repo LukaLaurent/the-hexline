@@ -20,6 +20,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     if (refit) V.fit();
   };
+  V.tapAt = function (cx, cy) {
+    if (!cv || !V.onTap) return;
+    const r = cv.getBoundingClientRect(), sx = cx - r.left, sy = cy - r.top, w = V.toWorld(sx, sy);
+    V.onTap(w[0], w[1], sx, sy);
+  };
   V.landscape = () => W > H * 1.05;
 
   V.toScreen = function (x, y) {

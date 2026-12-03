@@ -1610,3 +1610,14 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .daily.dbonus { border-color: #ffd23f66; background: linear-gradient(90deg, rgba(255,210,63,.08), var(--card) 60%); }
 .daily.dbonus .dt-tx b { color: #ffe27a; }
 .ents { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.node.forge.prime { width: 64px; height: 64px; box-shadow: 0 0 18px #ffffff55; }
+.admroles { display: flex; flex-wrap: wrap; gap: 8px; }
+.admrole { display: inline-flex; align-items: center; gap: 8px; }
+.admrole svg { width: 18px; height: 18px; }
+.admrole b { font-size: 12px; opacity: .7; }
+.admrole.on { border-color: var(--violet); color: var(--violet); }
+.admrole.on b { opacity: 1; }
+.kbset { display: flex; gap: 6px; }
+.kbk { min-width: 44px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid #2b3a68; background: #0d1427; color: var(--text, #e8eefc); font: 600 14px/1 inherit; cursor: pointer; white-space: nowrap; }
+.kbk.wait { border-color: var(--violet); color: var(--violet); font-size: 12px; }
+.kbreset { align-self: flex-start; margin: 4px 0 8px; }

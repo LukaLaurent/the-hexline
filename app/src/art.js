@@ -226,6 +226,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     c.fillStyle = '#0a0f1d'; c.font = '900 11px "Exo 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('x2', 0, 1);
   };
   A.core = function (c, k) {
+    if (k === 'prime') {
+      A.glow(c, 0, 0, 38, '#ffffff', .55);
+      rr(c, -20, -20, 40, 40, 10); fs(c, DARK, '#ffffff', 2.5);
+      HX.ATTACK_KINDS.forEach((x, i) => { c.save(); c.rotate(i * Math.PI / 2 + Math.PI / 4); circle(c, 0, -11, 4.2); fs(c, HX.TOWERS[x].color); c.restore(); });
+      c.save(); c.rotate(Math.PI / 6); poly(c, 6, 9); fs(c, '#ffffff33', '#ffffff', 2); c.restore();
+      circle(c, 0, 0, 3.2); fs(c, '#fff');
+      return;
+    }
     const col = HX.TOWERS[k].color;
     A.glow(c, 0, 0, 34, col, .6);
     rr(c, -20, -20, 40, 40, 10); fs(c, DARK, col, 2.5);
