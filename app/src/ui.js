@@ -463,13 +463,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   U.player = function (sc) {
     const sub = U.sub || 'profile';
-    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].concat(HX.Online.isAdmin() ? [['reports', 'chat', 'rp.list'], ['admin', 'gear', 'adm.tab']] : []).map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
+    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].concat(HX.Online.isAdmin() ? [['reports', 'chat', 'rp.list'], ['admin', 'gear', 'adm.tab']] : []).concat(window.hxDesktop ? [['quit', 'power', 'dk.tab']] : []).map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}${k === 'quit' ? ' quit' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
     if (sub === 'guide') sc.innerHTML = head + U.guideHtml();
     else if (sub === 'admin') { sc.innerHTML = head + '<div class="adm" id="admBox"><div class="spinwrap"><div class="spin"></div></div></div>'; U.adminPanel(); }
     else if (sub === 'reports') { sc.innerHTML = head + '<div class="rplist" id="rpList"><div class="spinwrap"><div class="spin"></div></div></div>'; U.reportList(); }
     else if (sub === 'set') { sc.innerHTML = head + '<div id="setBox"></div>'; U.settings($('setBox')); }
     else { sc.innerHTML = head + U.profileHtml(); U.bindProfile(sc); }
-    sc.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { U.sub = b.dataset.sub; HX.Sound.play('ui'); U.show('player'); });
+    sc.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { if (b.dataset.sub === 'quit') { HX.Sound.play('ui'); U.quitAsk(); return; } U.sub = b.dataset.sub; HX.Sound.play('ui'); U.show('player'); });
   };
   U.profileHtml = function () {
     const s = S(), P = HX.Online.profile || {}, title = s.title || 'rookie', frame = s.frame || 'basic';
@@ -534,7 +534,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <h3 class="ttl">${t('perf')}</h3>
       ${row(t('o.res'), seg('res', [[1, '100%'], [.75, '75%'], [.5, '50%']]))}
       ${row(t('o.fps'), seg('fps', [[60, '60'], [30, '30']]))}
-      ${window.hxDesktop ? `<button class="btn ghost" id="dkQuit">${t('dk.quit')}</button>` : ''}
       <button class="btn ghost danger" id="stReset">${t('resetsave')}</button>
       ${HX.Online.signedIn && HX.Online.signedIn() ? `<button class="btn ghost danger" id="stDel">${t('delacc')}</button>` : ''}
       <div class="about"><div class="ai">${HX.appIcon}</div><div><b>THE HEXLINE</b><small>${t('version', { v: HX.VERSION })}</small><a class="gpriv" href="privacy.html" target="_blank" rel="noopener">${t('on.privlink')}</a></div><a class="nfx" href="https://novafox.fr" target="_blank" rel="noopener"><span class="nfxorb"><svg class="nfxfox" viewBox="20 14 160 168"><defs><clipPath id="nfxHead"><path d="M100 58C140 58 172 80 170 112C168 136 130 160 100 174C70 160 32 136 30 112C28 80 60 58 100 58Z"/></clipPath></defs><path d="M52 92C44 60 46 34 58 22C72 30 88 50 96 70Z" fill="#F28C28"/><path d="M148 92C156 60 154 34 142 22C128 30 112 50 104 70Z" fill="#F28C28"/><path d="M60 80C56 60 58 44 63 36C72 44 80 56 86 68Z" fill="#20252B"/><path d="M140 80C144 60 142 44 137 36C128 44 120 56 114 68Z" fill="#20252B"/><circle cx="66" cy="50" r="1.6" fill="#F5F3EF"/><circle cx="71" cy="60" r="1" fill="#F5F3EF"/><circle cx="134" cy="52" r="1.2" fill="#F5F3EF"/><path d="M100 58C140 58 172 80 170 112C168 136 130 160 100 174C70 160 32 136 30 112C28 80 60 58 100 58Z" fill="#F28C28"/><path clip-path="url(#nfxHead)" d="M100 180C82 168 50 150 36 124C58 128 80 122 100 136C120 122 142 128 164 124C150 150 118 168 100 180Z" fill="#F5F3EF"/><path d="M100 74C101 81 103 83 110 84C103 85 101 87 100 94C99 87 97 85 90 84C97 83 99 81 100 74Z" fill="#F5F3EF"/><ellipse cx="76" cy="110" rx="7" ry="9" fill="#20252B"/><ellipse cx="124" cy="110" rx="7" ry="9" fill="#20252B"/><circle cx="78.5" cy="106" r="2.4" fill="#FFFFFF"/><circle cx="126.5" cy="106" r="2.4" fill="#FFFFFF"/><ellipse cx="100" cy="163" rx="9" ry="6.5" fill="#20252B"/></svg></span><span class="nfxtx"><small>${t('bynova')}</small><b>NOVAFOX</b><em>novafox.fr</em></span></a></div></div>`;
@@ -555,11 +554,26 @@ var HX = globalThis.HX || (globalThis.HX = {});
       });
       fsIn.onchange = () => { D.fullscreen(fsIn.checked); HX.Sound.play('ui'); };
       stIn.onchange = () => { D.set('fsStart', stIn.checked); HX.Sound.play('ui'); };
-      $('dkQuit').onclick = () => U.confirm(t('dk.quitq'), () => D.quit());
     }
     $('stReset').onclick = () => U.confirm(t('resetsaveq'), async () => { const r = await HX.Online.call('resetSave'); if (!r.error) { U.view = null; U.show('sectors'); } });
   };
 
+  U.quitAsk = function () {
+    if (!window.hxDesktop || document.querySelector('.confirm')) return;
+    U.confirm(t('dk.quitq'), () => window.hxDesktop.quit());
+  };
+  U.escKey = function (e) {
+    if (e.key !== 'Escape' || !window.hxDesktop || document.body.classList.contains('ingame')) return;
+    const tg = e.target && e.target.tagName;
+    if (tg === 'INPUT' || tg === 'TEXTAREA') { e.target.blur(); return; }
+    const c = document.querySelectorAll('.confirm');
+    if (c.length) { const no = c[c.length - 1].querySelector('[data-a="0"]'); if (no) no.click(); return; }
+    const sw = $('sheetWrap');
+    if (sw && !sw.classList.contains('hidden')) { U.closeSheet(); return; }
+    if (!$('nav')) return;
+    U.quitAsk();
+  };
+  window.addEventListener('keydown', e => U.escKey(e));
   U.confirm = function (msg, yes, no) {
     const d = document.createElement('div');
     d.className = 'confirm';

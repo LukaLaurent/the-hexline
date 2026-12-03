@@ -21,6 +21,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     gear: s(`<circle r="4.5"/><path d="M0 -12 V-8 M0 8 V12 M-12 0 H-8 M8 0 H12 M-8.5 -8.5 L-5.7 -5.7 M5.7 5.7 L8.5 8.5 M-8.5 8.5 L-5.7 5.7 M5.7 -5.7 L8.5 -8.5"/><circle r="8.5"/>`),
     lock: s(`<path d="M-5 -2 V-6 A5 5 0 0 1 5 -6 V-2"/><rect x="-8" y="-3" width="16" height="12" rx="2.5" fill="currentColor" stroke="none"/>`),
     check: s(`<path d="M-7 0 L-2 5 L8 -6" stroke-width="3"/>`),
+    power: s(`<path d="M0 -11 V-2"/><path d="M-6.5 -7.5 A9.5 9.5 0 1 0 6.5 -7.5"/>`),
     close: s(`<path d="M-7 -7 L7 7 M7 -7 L-7 7" stroke-width="2.8"/>`),
     fit: s(`<path d="M-10 -4 V-10 H-4 M4 -10 H10 V-4 M10 4 V10 H4 M-4 10 H-10 V4"/>`),
     plus: s(`<path d="M-8 0 H8 M0 -8 V8" stroke-width="2.8"/>`),
