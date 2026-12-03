@@ -169,7 +169,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   C.newDuel = function (target) {
     const s = HX.save;
-    if (!HX.LEVELS.some((L, i) => !L.tutorial && HX.Meta.unlocked(s, i))) { U().flash(t('du.nolevel')); return; }
+    if (!HX.LEVELS.some((L, i) => !L.tutorial && !L.exp && HX.Meta.unlocked(s, i))) { U().flash(t('du.nolevel')); return; }
     const st = { pct: 50, to: target ? 'p' : 'chat' };
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('cm.duels')}</small><h2>${t('du.new')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="arenacard">${C.arenaSvg(84)}<div><b>${t('lv.' + HX.DUEL_MAP.id)}</b><p class="muted">${t('du.arenad')}</p></div></div>

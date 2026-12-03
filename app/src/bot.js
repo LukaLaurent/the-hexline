@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   function bestTile(G, kind, worst) {
     const range = HX.TOWERS[kind].tiers[0].range * G.B.range[kind];
     let best = null, bv = worst ? -Infinity : 0;
-    for (let r = 0; r < HX.ROWS; r++) for (let c = 0; c < HX.COLS; c++) {
+    for (let r = 0; r < E().rows(G.def); r++) for (let c = 0; c < E().cols(G.def); c++) {
       if (!E().canPlace(G, kind, c, r)) continue;
       let v = coverage(G, c, r, range);
       if (worst) v = -v;

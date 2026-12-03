@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123d';
+HX.VERSION = '1.26123e';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -53,7 +53,7 @@ HX.TOWERS = {
   }
 };
 HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault', 'miner', 'extractor'];
-HX.EXTRACT = [1, 1.25, 1.3, 1.5, 1.75, 2];
+HX.EXTRACT = [1, 1.25, 1.3, 1.5, 1.75, 2, 2.3];
 HX.TIER_MAX = 8;
 HX.TIER_GAIN = 1.3;
 HX.TIER_GAIN_ECO = 1.15;
@@ -110,7 +110,8 @@ HX.SECTORS = [
   { id: 'S2', mul: 1, reward: 1.5 },
   { id: 'S3', mul: 1, reward: 2.1 },
   { id: 'S4', mul: 1, reward: 2.8 },
-  { id: 'S5', mul: 1, reward: 3.6 }
+  { id: 'S5', mul: 1, reward: 3.6 },
+  { id: 'S6', mul: 1, reward: 4.4, exp: true }
 ];
 
 (function () {
@@ -124,8 +125,8 @@ HX.SECTORS = [
   ].map(p => { const q = p.map(([c, r]) => [c + 1, r + 1]); return [[q[0][0], 0], ...q, [q[q.length - 1][0], HX.ROWS - 1]]; });
 
   function rng(seed) { seed = (seed * 7919 + 104729) % 2147483647; const f = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; for (let i = 0; i < 8; i++) f(); return f; }
-  function serp(seed) {
-    const R = rng(seed), C = HX.COLS, L = HX.ROWS;
+  function serp(seed, C = HX.COLS, L = HX.ROWS) {
+    const R = rng(seed);
     let c = 1 + Math.floor(R() * (C - 2)), r;
     const p = [[c, 0]];
     r = 2 + Math.floor(R() * 2);
@@ -161,6 +162,18 @@ HX.SECTORS = [
     p.push([last[0], L - 1]);
     return p;
   }
+  function multi(seed, n, C, L) {
+    const R = rng(seed), cc = Math.floor(C / 2), out = [];
+    for (let i = 0; i < n; i++) {
+      const lo = Math.floor(i * C / n) + 1, hi = Math.floor((i + 1) * C / n) - 2;
+      let c = R() < .5 ? lo : hi, r = 1 + Math.floor(R() * 3);
+      const p = [[c, 0], [c, r]];
+      while (r < L - 8) { c = c === lo ? hi : lo; p.push([c, r]); r += 3 + Math.floor(R() * 2); p.push([c, r]); }
+      p.push([c, L - 4]); if (c !== cc) p.push([cc, L - 4]); p.push([cc, L - 1]);
+      out.push(p.filter((q, k) => !k || q[0] !== p[k - 1][0] || q[1] !== p[k - 1][1]));
+    }
+    return out;
+  }
   const mains = ['drone', 'dart', 'bulwark', 'glider', 'splitter', 'brute'];
   const bossOf = { drone: 'monolith', dart: 'swarmcore', bulwark: 'aegis', glider: 'phaser', splitter: 'fission', brute: 'colossus' };
   const mixS1 = [[], ['drone'], ['drone', 'dart'], ['drone', 'bulwark'], ['dart', 'mender'], ['bulwark', 'mender', 'glider', 'splitter']];
@@ -180,21 +193,35 @@ HX.SECTORS = [
       levels.push({ id: `${s}-${i + 1}`, sector: s, main: m, mix, boss: bossOf[m], diff: diffs[i], path: (s + i) % 2 ? serp(s * 101 + i * 37) : comb(s * 53 + i * 19) });
     });
   }
+  const S6 = [
+    [1, ['drone', 'dart'], [0, 1, 2], 300],
+    [2, ['bulwark', 'glider'], [1, 2, 3], 260],
+    [2, ['splitter', 'brute'], [2, 3, 4], 280],
+    [3, ['drone', 'bulwark', 'splitter'], [0, 2, 4], 240],
+    [2, ['dart', 'glider', 'brute'], [0, 1, 2, 3, 4], 320],
+    [3, ['drone', 'dart', 'bulwark', 'glider', 'splitter', 'brute'], [0, 1, 2, 3, 4], 300]
+  ];
+  S6.forEach(([n, ms, minerals, diff], i) => {
+    const cols = 15, rows = 23, paths = n === 1 ? [serp(611 + i * 43, cols, rows)] : multi(613 + i * 47, n, cols, rows);
+    levels.push({ id: `6-${i + 1}`, sector: 6, exp: true, cols, rows, paths, path: paths[0], mains: ms, main: ms[0], bosses: ms.map(m => bossOf[m]), boss: bossOf[ms[0]], mix: HX.ENEMY_KINDS.slice(), minerals, diff });
+  });
   for (const L of levels) if (HX.CALIBRATED && HX.CALIBRATED[L.id]) L.diff = HX.CALIBRATED[L.id];
-  { let prev = 0; for (const L of levels) { if (L.tutorial) continue; if (prev) L.diff = Math.min(L.diff, prev * 1.35); prev = L.diff; } }
+  { let prev = 0; for (const L of levels) { if (L.tutorial || L.exp) continue; if (prev) L.diff = Math.min(L.diff, prev * 1.35); prev = L.diff; } }
   for (const L of levels) {
     if (L.tutorial) continue;
     const n = +L.id.split('-')[1];
-    L.waves = n === 5 ? 35 : n === 6 ? 40 : 30;
-    const road = new Set();
-    for (let i = 0; i < L.path.length - 1; i++) { const a = L.path[i], b = L.path[i + 1], m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= m; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`); }
+    L.waves = L.sector === 6 ? [40, 40, 45, 45, 50, 50][n - 1] : L.sector === 5 ? (n === 5 ? 45 : n === 6 ? 50 : 40) : n === 5 ? 35 : n === 6 ? 40 : 30;
+    const road = new Set(), C = L.cols || HX.COLS, RW = L.rows || HX.ROWS;
+    for (const P of L.paths || [L.path]) for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= m; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`); }
     const dist = (c, r) => { let d = 99; road.forEach(k => { const [x, y] = k.split(',').map(Number); d = Math.min(d, Math.abs(x - c) + Math.abs(y - r)); }); return d; };
     const R = rng(L.id.charCodeAt(0) * 131 + L.id.charCodeAt(2) * 17), dep = [];
-    for (let tries = 0; dep.length < 5 && tries < 600; tries++) {
-      const c = Math.floor(R() * HX.COLS), r = 2 + Math.floor(R() * (HX.ROWS - 4)), d = dist(c, r);
+    const nd = L.exp ? 9 : 5;
+    for (let tries = 0; dep.length < nd && tries < 900; tries++) {
+      const c = Math.floor(R() * C), r = 2 + Math.floor(R() * (RW - 4)), d = dist(c, r);
       if (d >= 1 && d <= 3 && !dep.some(([x, y]) => Math.abs(x - c) + Math.abs(y - r) < 3)) dep.push([c, r]);
     }
     L.deposits = dep;
+    if (L.minerals) L.depMin = dep.map((_, i) => L.minerals[i % L.minerals.length]);
   }
   HX.LEVELS = levels;
 })();
@@ -274,6 +301,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123e', items: ['news.126123i', 'news.126123j'] },
   { v: '1.26123d', items: ['news.126123g', 'news.126123h'] },
   { v: '1.26123c', items: ['news.126123e', 'news.126123f'] },
   { v: '1.26123b', items: ['news.126123a', 'news.126123b', 'news.126123c', 'news.126123d'] },

@@ -33,7 +33,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   S.tileInv = save => (save.tiles || []).map(x => ({ id: x.id, k: x.k, r: x.r }));
   S.duelEv = run => ({ id: 'duel', kind: 'duel', level: run.level, seed: run.seed, mods: {}, ramp: HX.RANKED.ramp, mode: 'h', open: true });
-  S.duelReady = save => HX.LEVELS.some((L, i) => !L.tutorial && M().unlocked(save, i));
+  S.duelReady = save => HX.LEVELS.some((L, i) => !L.tutorial && !L.exp && M().unlocked(save, i));
   S.arena = o => !o.level || o.level === HX.DUEL_MAP.id;
   S.duelOpts = function (save, b) {
     if (!S.duelReady(save)) return null;
@@ -49,7 +49,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (arena) tl = o.tiles ? { tileInv: S.tileInv(save), tileCap: HX.DUEL.tiles, fixed: [] } : { tileInv: [], tileCap: 0, fixed: [] };
     else {
       const idx = HX.LEVELS.findIndex(L => L.id === o.level);
-      if (idx < 0 || !M().unlocked(save, idx)) return fail('locked');
+      if (idx < 0 || HX.LEVELS[idx].exp || !M().unlocked(save, idx)) return fail('locked');
       tl = o.tiles ? { tileInv: S.tileInv(save), tileCap: M().tileCap(save, o.level), fixed: (save.fixedTiles || {})[o.level] || [] } : { tileInv: [], tileCap: 0, fixed: [] };
     }
     return { run: { kind: 'duel', board: null, level: arena ? HX.DUEL_MAP.id : o.level, seed: o.seed, opts: Object.assign({ ver: HX.VERSION, duel: d.id, hell: !!o.hell, tilesOn: !!o.tiles, endless: true, mods: o.hell ? {} : { threat: o.threat }, auto: !!body.auto, boost: null, voidOn: false, duelDef: arena && o.foes ? o.foes : null, B: o.upg === false ? E().defaultBuffs() : M().buffs(save) }, tl) } };
@@ -263,7 +263,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (!row || !prof || !prof.name) return fail('player', 404);
       const d = M().fix(row.data), st = d.stats || {};
       let best = null;
-      HX.LEVELS.forEach(L => { if (!L.tutorial && M().cleared(d, L)) best = L.id; });
+      HX.LEVELS.forEach(L => { if (!L.tutorial && !L.exp && M().cleared(d, L)) best = L.id; });
       const sc = io.getScore ? await io.getScore(id, 'g:all') : null;
       return { player: { id, name: prof.name, title: prof.title || 'rookie', frame: prof.frame || 'basic', stars: M().totalStars(d), best, hell: st.hell || 0, runs: st.runs || 0, duelW: st.duelW || 0, rank: sc ? await io.rank('g:all', sc) : null, muted: admin && prof.muted_until && new Date(prof.muted_until) > now ? prof.muted_until : null } };
     }
@@ -452,7 +452,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         delete r.ev;
       }
       if (r.done && run.kind === 'duel') { r.duel = await S.duelDone(uid, save, run, r.duelRes, io, edit, now); run.result.duel = r.duel; }
-      if (r.done && r.score && io.putScore && !G_QUIT(r)) {
+      if (r.done && r.score && io.putScore && !G_QUIT(r) && !(HX.LEVELS.find(L => L.id === run.level) || {}).exp) {
         const board = 'l:' + run.level + ':f';
         r.best = await io.putScore(uid, board, Object.assign({ ver: HX.VERSION }, r.score));
         r.rank = await io.rank(board, r.best);

@@ -121,6 +121,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('game').classList.remove('hidden');
     document.body.classList.add('ingame');
     if (!window.hxDesktop && !(history.state && history.state.hxRun)) history.pushState({ hxRun: 1 }, '');
+    V().dims(P.G.def);
     V().resize(true);
     P.closeAll();
     $('ov').classList.add('hidden');

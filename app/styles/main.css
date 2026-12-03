@@ -867,6 +867,8 @@ header.top h1 { margin: 0; font-size: clamp(24px, 4.2vw, 34px); font-weight: 800
 .tilebar { bottom: calc(150px + var(--sab)); }
 
 .bell.exp.on { color: #0a0f1d; background: var(--violet); border-color: var(--violet); box-shadow: 0 0 14px #a78bff66; }
+.exptag { display: flex; align-items: flex-start; gap: 8px; color: var(--violet); font-size: 13px; line-height: 1.4; margin: 10px 0 4px; }
+.exptag svg { flex: none; width: 18px; height: 18px; }
 .xmap { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: radial-gradient(circle at 40% 40%, #111a38, #070b16 70%); }
 .xplane { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .xplane svg { display: block; overflow: visible; }
@@ -1607,3 +1609,4 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-height: 520px) { #dgift .ic { width: 54px; height: 54px; border-radius: 16px; } #dgift .ic .si { width: 34px; height: 34px; } #dgift h2 { margin: 10px 0 2px; font-size: 24px; } #dgift p { margin-bottom: 14px; font-size: 13px; } #dgift .it { gap: 4px; } #dgift .it .art { height: 62px; } #dgift .it .art svg.tkt { width: 76px; height: auto; } #dgift .it b { font-size: 20px; } #dgift .tap { margin-top: 16px; } #dgift .rays { top: 27px; } }
 .daily.dbonus { border-color: #ffd23f66; background: linear-gradient(90deg, rgba(255,210,63,.08), var(--card) 60%); }
 .daily.dbonus .dt-tx b { color: #ffe27a; }
+.ents { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }

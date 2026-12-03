@@ -28,14 +28,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('spill').onclick = () => { HX.Sound.play('ui'); U.surgeSheet(); };
     U.surgePill(); setInterval(U.surgePill, 30000);
     $('apX').onclick = () => { const s = S(); s.seen.apromo = true; M().save(s); HX.Sound.play('ui'); U.wallet(); };
-    $('expT').onclick = () => { HX.Sound.play('ui'); U.flash(t('exp.none')); };
+    $('expT').onclick = () => { const s = S(); s.opt.exp = !s.opt.exp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.exp ? 'exp.on' : 'exp.off')); U.wallet(); if (U.tab === 'sectors') U.show('sectors'); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
 
   U.wallet = function () {
     const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
     $('report').classList.toggle('pin', U.rvShow());
-    $('expT').classList.remove('on'); $('expT').title = t('exp.none');
+    $('expT').classList.toggle('on', !!S().opt.exp); $('expT').title = t('exp.title');
     const ap = $('apill'), desk = !window.hxDesktop && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     ap.classList.toggle('hidden', !(desk && HX.ready && !S().seen.apromo));
     ap.querySelector('.ao span').textContent = t('ap.pill'); ap.querySelector('.ao small').textContent = t('ap.new');
@@ -80,14 +80,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.boostIcon = (bo, L) => bo.kind === 'dust' ? Art().dustImg(L.main, 1, 30) : bo.kind === 'mineral' ? Art().mineralImg(Math.max(0, L.sector - 1), 30) : I().credit;
   U.modsHtml = mods => Object.keys(mods).filter(k => k !== 'threat').map(k => `<span title="${t('modd.' + k)}">${t('mod.' + k)}</span>`).join('');
   U.sectorsExp = function (sc) {
-    const s = S(), COL = ['#3dff9a', '#35e0ff', '#a78bff', '#ff9a3c', '#ff4fa3', '#ffd23f'];
-    const CEN = [[0, 0], [620, -260], [1120, 330], [620, 900], [-60, 1020], [-560, 520]];
+    const s = S(), COL = ['#3dff9a', '#35e0ff', '#a78bff', '#ff9a3c', '#ff4fa3', '#ffd23f', '#ff5a5a'];
+    const CEN = [[0, 0], [620, -260], [1120, 330], [620, 900], [-60, 1020], [-560, 520], [-800, -140]];
     const pos = [], secs = [];
-    HX.SECTORS.forEach((_, si) => {
+    HX.SECTORS.forEach((sx, si) => {
+      if (sx.exp && !s.opt.exp) return;
       const lv = HX.LEVELS.filter(L => L.sector === si), [cx, cy] = CEN[si];
       const open = M().unlocked(s, HX.LEVELS.indexOf(lv[0]));
       secs.push({ si, cx, cy, open, n: lv.length });
-      const prev = CEN[si - 1], next = CEN[si + 1], into = prev ? Math.atan2(prev[1] - cy, prev[0] - cx) : Math.PI * .8, out = next ? Math.atan2(next[1] - cy, next[0] - cx) : into + Math.PI;
+      const prev = CEN[si - 1], next = HX.SECTORS[si + 1] && (!HX.SECTORS[si + 1].exp || s.opt.exp) ? CEN[si + 1] : null, into = prev ? Math.atan2(prev[1] - cy, prev[0] - cx) : Math.PI * .8, out = next ? Math.atan2(next[1] - cy, next[0] - cx) : into + Math.PI;
       let span = ((out - into) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); if (span < Math.PI) span -= Math.PI * 2; if (Math.abs(span) < .5) span = Math.PI * 1.6;
       const n = lv.length, a0r = into + span / (n + 1) * .6, step = (span - span / (n + 1) * 1.2) / Math.max(1, n - 1);
       lv.forEach((L, k) => { const a = a0r + step * k, r = 205; pos.push({ L, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, si }); });
@@ -104,7 +105,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       g += `<path d="M${a.x.toFixed(0)},${a.y.toFixed(0)} Q${mx.toFixed(0)},${my.toFixed(0)} ${b.x.toFixed(0)},${b.y.toFixed(0)}" class="xlink ${cross ? 'cross' : ''} ${on ? 'on' : ''}" style="--c:${COL[b.si]}"/>`;
     }
     for (const z of secs) {
-      const lv = HX.LEVELS.filter(L => L.sector === z.si), stars = z.si ? t('sstars', { a: M().sectorStars(s, z.si), b: lv.length * 3 }) : t('tutwaves', { n: '8-10' });
+      const lv = HX.LEVELS.filter(L => L.sector === z.si), stars = HX.SECTORS[z.si].exp ? t('exp.title') : z.si ? t('sstars', { a: M().sectorStars(s, z.si), b: lv.length * 3 }) : t('tutwaves', { n: '8-10' });
       g += `<text x="${z.cx}" y="${z.cy - 26}" class="xsl" style="--c:${COL[z.si]}">${z.si ? t('sectorN', { n: z.si }) : t('tutorial')}</text><text x="${z.cx}" y="${z.cy + 14}" class="xsn ${z.open ? '' : 'dim'}">${t('sector' + z.si + '.name')}</text><text x="${z.cx}" y="${z.cy + 44}" class="xss">${z.open ? stars : t('locked')}</text>`;
     }
     for (const p of pos) {
@@ -125,7 +126,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       g += '</g>';
     }
     {
-      const cur = HX.Ranked.current(), MX = CEN.reduce((a, c) => a + c[0], 0) / CEN.length, MY = CEN.reduce((a, c) => a + c[1], 0) / CEN.length;
+      const cur = HX.Ranked.current(), MX = CEN.slice(0, 6).reduce((a, c) => a + c[0], 0) / 6, MY = CEN.slice(0, 6).reduce((a, c) => a + c[1], 0) / 6;
       const rock = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = 158 + Math.sin(i * 2.7) * 16 + Math.cos(i * 1.3) * 10; rock.push((MX + Math.cos(a) * r).toFixed(0) + ',' + (MY + Math.sin(a) * r * .82).toFixed(0)); }
       g = g.replace('<path ', `<defs><linearGradient id="mtail" x1="1" y1=".5" x2="0" y2=".5"><stop offset="0" stop-color="#ffb84d" stop-opacity=".55"/><stop offset=".5" stop-color="#ff4fd8" stop-opacity=".22"/><stop offset="1" stop-color="#7a5cff" stop-opacity="0"/></linearGradient><radialGradient id="mrock" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#5b4a8a"/><stop offset=".55" stop-color="#2a2150"/><stop offset="1" stop-color="#130f2a"/></radialGradient><radialGradient id="mglow"><stop offset="0" stop-color="#ffb84d" stop-opacity=".35"/><stop offset="1" stop-color="#ff4fd8" stop-opacity="0"/></radialGradient></defs>
         <path d="M${MX + 40},${MY + 110} Q${MX - 260},${MY + 60} ${MX - 470},${MY - 20} Q${MX - 270},${MY - 60} ${MX + 30},${MY - 120} Z" fill="url(#mtail)" class="mtail"/>
@@ -208,10 +209,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
         ${boost ? `<div class="boostb k-${boost.kind || 'credits'}">${U.boostIcon(boost, L)}<span><b>${t('boost')}</b><small>${t('boostd.' + (boost.kind || 'credits'), { c: boost.credits.toFixed(1), l: boost.loot.toFixed(1), v: U.boostVal(boost).toFixed(1), h: Math.floor((boost.until - Date.now()) / 3600000), m: Math.floor((boost.until - Date.now()) / 60000) % 60 })}</small></span></div>` : ''}
         ${rec.stars === 3 ? '' : `<h4>${t('objectives')}</h4>
         <div class="objl">${[t('obj.0', { n: L.waves }), t('obj.1'), t('obj.2', { n: bt })].map((x, k) => `<div class="${rec.obj[k] ? 'ok' : ''}"><i>${rec.obj[k] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`}
-        <h4>${t('ev.board')}</h4><div class="lvrank">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="l:${L.id}:${m}"></small><button class="btn ghost sm" data-lb="${m}">${I().trophy}</button><button class="btn ghost sm" data-lp="${m}">${I().play}</button></div>`).join('')}</div>
+        ${L.exp ? `<p class="exptag">${I().flask} ${t('exp.lv')}</p>` : `<h4>${t('ev.board')}</h4><div class="lvrank">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="l:${L.id}:${m}"></small><button class="btn ghost sm" data-lb="${m}">${I().trophy}</button><button class="btn ghost sm" data-lp="${m}">${I().play}</button></div>`).join('')}</div>`}
         <div class="duo">
-          <div class="box"><small>${t('mostly')}</small><div class="ent">${Art().enemyImg(L.main, 40)}<div><b style="color:${B.color}">${t('e.' + L.main)}</b><p>${t('ed.' + L.main)}</p></div></div></div>
-          <div class="box boss"><small>${t('bossevery')}</small><div class="ent">${Art().enemyImg(L.boss, 40)}<div><b style="color:${HX.BOSSES[L.boss].color}">${t('b.' + L.boss)}</b><p>${t('bd.' + L.boss)}</p></div></div></div>
+          ${L.mains ? `<div class="box"><small>${t('mostly')}</small><div class="ents">${L.mains.map(k => `<span title="${t('e.' + k)}">${Art().enemyImg(k, 36)}</span>`).join('')}</div></div>
+          <div class="box boss"><small>${t('bossevery')}</small><div class="ents">${L.bosses.map(k => `<span title="${t('b.' + k)}">${Art().enemyImg(k, 36)}</span>`).join('')}</div></div>` : `<div class="box"><small>${t('mostly')}</small><div class="ent">${Art().enemyImg(L.main, 40)}<div><b style="color:${B.color}">${t('e.' + L.main)}</b><p>${t('ed.' + L.main)}</p></div></div></div>
+          <div class="box boss"><small>${t('bossevery')}</small><div class="ent">${Art().enemyImg(L.boss, 40)}<div><b style="color:${HX.BOSSES[L.boss].color}">${t('b.' + L.boss)}</b><p>${t('bd.' + L.boss)}</p></div></div></div>`}
         </div>
         <h4>${t('modifiers')} ${open ? `<small class="mults"><span>${I().credit} x<b id="thM">${mult.toFixed(2)}</b></span><span class="lm">${I().bag} x<b id="thL">${drop.toFixed(2)}</b></span></small>` : ''}</h4>
         ${open ? `<div class="threat"><div class="th-top"><b>${t('threat')} <span id="thV">${th}</span></b><small id="thH"></small></div><div class="th-row"><button class="rb" id="thMinus">${I().minus}</button><input type="range" id="thr" min="0" max="${capT}" step="1" value="${th}"><button class="rb" id="thPlus">${I().plus}</button></div><small id="thR"></small></div>
@@ -221,7 +223,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <h4>${t('drops')} <small>${t('perkill')}</small></h4>
         <div class="drops">
           <div class="dt e" title="${t('r.' + L.boss)}">${Art().relicImg(L.boss, 38)}<em>${pct(Math.min(1, HX.LOOT.relic * drop * (M().buffs(s).relicDrop || 1)))}</em></div>
-          ${(() => { const sg = HX.surgeAt(Date.now()), x = sg.min === mi ? sg.mm : 1, bl = boost ? boost.loot || 1 : 1, bx = boost ? boost.mineral || 1 : 1; return `<div class="dt m ${x > bx ? 'surge' : ''}" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop * bl * Math.max(x, bx))}</em>${x > bx ? `<i>x${x}</i>` : ''}</div>`; })()}
+          ${(L.minerals || [mi]).map(mi => { const sg = HX.surgeAt(Date.now()), x = sg.min === mi ? sg.mm : 1, bl = boost ? boost.loot || 1 : 1, bx = boost ? boost.mineral || 1 : 1, sh = L.minerals ? L.minerals.length : 1; return `<div class="dt m ${x > bx ? 'surge' : ''}" title="${t('m.' + HX.MINERAL_KEYS[mi])}">${Art().mineralImg(mi, 38)}<em>${pct(HX.MINERALS[mi].chance * drop * bl * Math.max(x, bx) / sh)}</em>${x > bx ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
           ${dl.map(([k, r]) => { const sg = HX.surgeAt(Date.now()), x = sg.dust === k ? sg.dm : 1, bl = boost ? boost.loot || 1 : 1, bx = boost ? boost.dust || 1 : 1; return `<div class="dt r${r} ${x > bx ? 'surge' : ''}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 38)}<em>${pct(HX.RARITY[r].chance * drop * bl * Math.max(x, bx))}</em>${x > bx ? `<i>x${x}</i>` : ''}</div>`; }).join('')}
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
           ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
@@ -791,7 +793,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const cx = $('cxpill'), cu = (HX.save && HX.save.cx2) || 0; if (cx) { cx.classList.toggle('hidden', cu <= Date.now()); if (cu > Date.now()) cx.innerHTML = `${I().credit}<b>x2</b><small>${U.surgeLeft({ until: cu })}</small>`; }
   };
   U.surgeSheet = function () {
-    const sg = HX.surgeAt(Date.now()), lv = HX.LEVELS.filter(L => !L.tutorial && L.main === sg.dust), ml = HX.LEVELS.filter(L => !L.tutorial && L.sector === sg.min + 1);
+    const sg = HX.surgeAt(Date.now()), lv = HX.LEVELS.filter(L => !L.tutorial && !L.exp && L.main === sg.dust), ml = HX.LEVELS.filter(L => !L.tutorial && L.sector === sg.min + 1);
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('sg.sub', { t: U.surgeLeft(sg) })}</small><h2>${t('sg.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       <div class="sgcards"><div class="sgc d"><div class="sgimg">${[0, 1, 2].map(r => Art().dustImg(sg.dust, r, 44)).join('')}</div><b>x${sg.dm}</b><span>${t('sg.dust', { k: HX.dustName(sg.dust, 0) })}</span><small>${t('sg.where')} ${lv.map(L => L.id).join(', ')}</small></div>
       <div class="sgc m"><div class="sgimg">${Art().mineralImg(sg.min, 52)}</div><b>x${sg.mm}</b><span>${t('sg.min', { k: t('m.' + HX.MINERAL_KEYS[sg.min]) })}</span><small>${t('sg.mwhere', { s: sg.min + 1 })}</small></div></div>

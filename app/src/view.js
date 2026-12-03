@@ -5,6 +5,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   let cv, ctx, dpr = 1, W = 0, H = 0, board = null, boardFor = null, boardDep = -1;
   const A = () => HX.Art;
   const PX = 72;
+  V.C = HX.COLS; V.R = HX.ROWS;
+  V.dims = def => { V.C = (def && def.cols) || HX.COLS; V.R = (def && def.rows) || HX.ROWS; };
 
   V.init = function (canvas) {
     cv = canvas;
@@ -33,7 +35,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!W) return;
     const a = V.landscape() ? -Math.PI / 2 : 0, c = Math.cos(a), n = Math.sin(a);
     const pad = V.landscape() ? { t: 54, b: 12, l: 86, r: 170 } : V.pad;
-    const pts = [[-.3, -1.4], [HX.COLS + .3, -1.4], [-.3, HX.ROWS + .3], [HX.COLS + .3, HX.ROWS + .3]].map(([x, y]) => [c * x - n * y, n * x + c * y]);
+    const pts = [[-.3, -1.4], [V.C + .3, -1.4], [-.3, V.R + .3], [V.C + .3, V.R + .3]].map(([x, y]) => [c * x - n * y, n * x + c * y]);
     const minX = Math.min(...pts.map(p => p[0])), maxX = Math.max(...pts.map(p => p[0])), minY = Math.min(...pts.map(p => p[1])), maxY = Math.max(...pts.map(p => p[1]));
     const aw = W - pad.l - pad.r, ah = H - pad.t - pad.b;
     const s = Math.min(aw / (maxX - minX), ah / (maxY - minY));
@@ -51,8 +53,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   V.pan = function (dx, dy) { V.cam.ox += dx; V.cam.oy += dy; V.clamp(); };
   V.clamp = function () {
-    const ctr = V.toScreen(HX.COLS / 2, HX.ROWS / 2 - .5);
-    const mx = W * .5 + V.cam.s * HX.ROWS * .5, my = H * .5 + V.cam.s * HX.ROWS * .5;
+    const ctr = V.toScreen(V.C / 2, V.R / 2 - .5);
+    const mx = W * .5 + V.cam.s * V.R * .5, my = H * .5 + V.cam.s * V.R * .5;
     const dx = Math.max(-mx, Math.min(mx, ctr[0] - W / 2)) - (ctr[0] - W / 2), dy = Math.max(-my, Math.min(my, ctr[1] - H / 2)) - (ctr[1] - H / 2);
     V.cam.ox += dx; V.cam.oy += dy;
   };
@@ -106,11 +108,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   function buildBoard(G) {
-    const bw = (HX.COLS + 1) * PX, bh = (HX.ROWS + 2) * PX;
+    const C = HX.Engine.cols(G.def), R = HX.Engine.rows(G.def), bw = (C + 1) * PX, bh = (R + 2) * PX;
     const b = document.createElement('canvas'); b.width = bw; b.height = bh;
     const c = b.getContext('2d');
     c.translate(.5 * PX, 1.5 * PX);
-    for (let r = 0; r < HX.ROWS; r++) for (let q = 0; q < HX.COLS; q++) {
+    for (let r = 0; r < R; r++) for (let q = 0; q < C; q++) {
       if (G.L.road.has(`${q},${r}`) || G.deposits.has(`${q},${r}`)) continue;
       A().rr(c, q * PX + 3, r * PX + 3, PX - 6, PX - 6, 9); A().fs(c, '#121a30', '#1c2848', 1.5);
       A().circle(c, q * PX + PX / 2, r * PX + PX / 2, 1.6); A().fs(c, '#26345c');
@@ -125,15 +127,24 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
     }
     c.lineJoin = 'round';
-    c.beginPath(); G.L.pts.forEach(([x, y], i) => i ? c.lineTo(x * PX, y * PX) : c.moveTo(x * PX, y * PX));
-    c.strokeStyle = '#1a2440'; c.lineWidth = PX - 4; c.stroke();
-    c.strokeStyle = '#05080f'; c.lineWidth = PX - 10; c.stroke();
-    for (let d = 1; d < G.L.len - .6; d += 1) {
-      const [x, y, a] = HX.Engine.at(G, d);
-      c.save(); c.translate(x * PX, y * PX); c.rotate(a); c.beginPath(); c.moveTo(-5, -6); c.lineTo(2, 0); c.lineTo(-5, 6); c.lineCap = 'round'; A().fs(c, null, '#2b3a68', 2.4); c.restore();
+    for (const P of G.L.paths) {
+      c.beginPath(); P.pts.forEach(([x, y], i) => i ? c.lineTo(x * PX, y * PX) : c.moveTo(x * PX, y * PX));
+      c.strokeStyle = '#1a2440'; c.lineWidth = PX - 4; c.stroke();
     }
-    const [sx, sy] = G.L.pts[0];
-    c.save(); c.translate(sx * PX, (sy + .5) * PX); A().glow(c, 0, 0, 50, '#ff4d6d', .45); c.setLineDash([6, 5]); A().circle(c, 0, 0, 22); A().fs(c, null, '#ff4d6d', 3); c.setLineDash([]); A().circle(c, 0, 0, 11); A().fs(c, '#3a0b16', '#ff4d6d', 2); c.restore();
+    for (const P of G.L.paths) {
+      c.beginPath(); P.pts.forEach(([x, y], i) => i ? c.lineTo(x * PX, y * PX) : c.moveTo(x * PX, y * PX));
+      c.strokeStyle = '#05080f'; c.lineWidth = PX - 10; c.stroke();
+    }
+    G.L.paths.forEach((P, pi) => {
+      for (let d = 1; d < P.len - .6; d += 1) {
+        const [x, y, a] = HX.Engine.at(G, d, pi);
+        c.save(); c.translate(x * PX, y * PX); c.rotate(a); c.beginPath(); c.moveTo(-5, -6); c.lineTo(2, 0); c.lineTo(-5, 6); c.lineCap = 'round'; A().fs(c, null, '#2b3a68', 2.4); c.restore();
+      }
+    });
+    for (const P of G.L.paths) {
+      const [sx, sy] = P.pts[0];
+      c.save(); c.translate(sx * PX, (sy + .5) * PX); A().glow(c, 0, 0, 50, '#ff4d6d', .45); c.setLineDash([6, 5]); A().circle(c, 0, 0, 22); A().fs(c, null, '#ff4d6d', 3); c.setLineDash([]); A().circle(c, 0, 0, 11); A().fs(c, '#3a0b16', '#ff4d6d', 2); c.restore();
+    }
     return b;
   }
 
@@ -177,7 +188,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (boardFor !== G || boardDep !== G.deposits.size) { board = buildBoard(G); boardFor = G; boardDep = G.deposits.size; }
     const { s, a, ox, oy } = V.cam, c = Math.cos(a), n = Math.sin(a);
     ctx.setTransform(dpr * s * c, dpr * s * n, -dpr * s * n, dpr * s * c, dpr * ox, dpr * oy);
-    ctx.drawImage(board, -.5, -1.5, HX.COLS + 1, HX.ROWS + 2);
+    ctx.drawImage(board, -.5, -1.5, HX.Engine.cols(G.def) + 1, HX.Engine.rows(G.def) + 2);
     V.drawCore(G);
     const tileHi = (q, r, col, w = .05) => { ctx.save(); ctx.lineWidth = w; ctx.strokeStyle = col; A().rr(ctx, q + .04, r + .04, .92, .92, .13); ctx.stroke(); ctx.restore(); };
     if (V.hover && !V.sel && HX.Engine.canBuild(G, V.hover[0], V.hover[1])) tileHi(V.hover[0], V.hover[1], 'rgba(53,224,255,.35)', .03);

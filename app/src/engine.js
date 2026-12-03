@@ -8,19 +8,23 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return () => { let seed = G.rs | 0; seed = seed + 0x6D2B79F5 | 0; G.rs = seed; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
 
+  E.cols = def => def.cols || HX.COLS;
+  E.rows = def => def.rows || HX.ROWS;
   E.layout = function (def) {
-    const pts = [[def.path[0][0] + .5, -.9], ...def.path.map(([c, r]) => [c + .5, r + .5])];
-    const seg = [];
-    let len = 0;
-    for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(l); len += l; }
-    const road = new Set();
-    for (let i = 0; i < def.path.length - 1; i++) {
-      const a = def.path[i], b = def.path[i + 1], n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
-      for (let k = 0; k <= n; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`);
-    }
-    const samples = [];
-    for (let d = 0; d <= len; d += .25) samples.push(at(pts, seg, d));
-    return { pts, seg, len, road, samples, core: pts[pts.length - 1] };
+    const road = new Set(), samples = [], paths = (def.paths || [def.path]).map(path => {
+      const pts = [[path[0][0] + .5, -.9], ...path.map(([c, r]) => [c + .5, r + .5])];
+      const seg = [];
+      let len = 0;
+      for (let i = 0; i < pts.length - 1; i++) { const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); seg.push(l); len += l; }
+      for (let i = 0; i < path.length - 1; i++) {
+        const a = path[i], b = path[i + 1], n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+        for (let k = 0; k <= n; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`);
+      }
+      for (let d = 0; d <= len; d += .25) samples.push(at(pts, seg, d));
+      return { pts, seg, len };
+    });
+    const p0 = paths[0];
+    return { paths, pts: p0.pts, seg: p0.seg, len: p0.len, road, samples, core: p0.pts[p0.pts.length - 1] };
   };
   function at(pts, seg, d) {
     for (let i = 0; i < seg.length; i++) {
@@ -29,7 +33,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     const z = pts[pts.length - 1]; return [z[0], z[1], Math.PI / 2];
   }
-  E.at = (G, d) => at(G.L.pts, G.L.seg, Math.max(0, d));
+  E.at = (G, d, p) => { const P = G.L.paths[p | 0] || G.L.paths[0]; return at(P.pts, P.seg, Math.max(0, d)); };
+  E.left = (G, e) => (G.L.paths[e.p | 0] || G.L.paths[0]).len - e.d;
 
   E.defaultBuffs = function () {
     const per = v => Object.fromEntries(HX.TOWER_KINDS.map(k => [k, v]));
@@ -63,6 +68,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, cx2: !rk && !!opt.cx2, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
     G.depMin = {};
+    if (def.depMin) (def.deposits || []).forEach(([c, r], i) => { G.depMin[`${c},${r}`] = def.depMin[i]; });
     for (const f of opt.fixed || []) if (HX.TILES[f.k]) { const key = `${f.c},${f.r}`; G.tiles[key] = { k: f.k, r: f.rar, fixed: true, ch: f.ch }; E.tileDeposit(G, key, f.k); }
     G.rnd = rng(G);
     return G;
@@ -97,7 +103,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.upgradeCost = (G, t, br) => Math.round((br ? T()[t.kind].br[br].cost : t.tier < 3 ? T()[t.kind].up[t.tier - 1] : T()[t.kind].up[1] * Math.pow(HX.TIER_COST, t.tier - 2)) * G.B.cost[t.kind] * G.B.upgCost * infl(G));
   E.atLimit = G => !!G.mods.limit && Object.keys(G.towers).length >= HX.LIMIT_TOWERS;
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
-  E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < HX.COLS && r < HX.ROWS && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
+  E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < E.cols(G.def) && r < E.rows(G.def) && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
 
   E.tileDeposit = (G, key, k) => { const d = HX.TILES[k]; if (!d || d.mi === undefined || G.L.road.has(key)) return; G.deposits.add(key); G.depMin = G.depMin || {}; G.depMin[key] = d.mi; };
   E.vaultMax = G => HX.VAULT_MAX + (G.B.vaultMax || 0);
@@ -181,6 +187,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     let n = Math.round(7 + w * .85);
     if (boss) n = Math.round(n * .5);
     const share = def.sector >= 2 ? .6 : .7;
+    if (def.mains) {
+      for (let i = 0; i < n; i++) list.push(G.rnd() < share ? def.mains[Math.floor(G.rnd() * def.mains.length)] : def.mix[Math.floor(G.rnd() * def.mix.length)]);
+      return { list, boss: boss ? def.bosses[(w / 10 - 1) % def.bosses.length] : null };
+    }
     for (let i = 0; i < n; i++) list.push((G.rnd() < share || !def.mix.length) ? def.main : def.mix[Math.floor(G.rnd() * def.mix.length)]);
     return { list, boss: boss ? def.boss : null };
   }
@@ -190,7 +200,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.timer = G.ranked ? HX.RANKED.gap : HX.WAVE_GAP;
     if (G.ranked) G.threat = G.ranked.ramp * (G.w - 1);
     if (G.endless && !G.ranked && G.w > 1 && (G.w - 1) % 10 === 0) {
-      const m = G.w - 1, mi = Math.max(0, G.def.sector - 1);
+      const m = G.w - 1, mi = G.def.minerals ? G.def.minerals[(m / 10 - 1) % G.def.minerals.length] : Math.max(0, G.def.sector - 1);
       G.loot.mineral[mi] += 2 + Math.floor(m / 10);
       if (m % 20 === 0) G.loot.keys[m % 100 === 0 ? 2 : m % 60 === 0 ? 1 : 0]++;
       G.runCredits += 30 * m;
@@ -200,8 +210,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const { list, boss } = waveList(G, G.w);
     let t = G.time;
     const en = !G.def.tutorial && !G.ranked && G.w >= HX.ENERGY.from && G.rnd() < HX.ENERGY.chance ? Math.floor(G.rnd() * list.length) : -1;
-    list.forEach((k, i) => { G.queue.push({ t, k, boss: false, w: G.w, en: i === en }); t += (HX.ENEMIES[k].gap || .8); });
-    if (boss) { G.queue.push({ t: G.time + 3, k: boss, boss: true, w: G.w }); G.ev.push({ type: 'boss', k: boss }); }
+    const np = G.L.paths.length;
+    list.forEach((k, i) => { const q = { t, k, boss: false, w: G.w, en: i === en }; if (np > 1) q.p = i % np; G.queue.push(q); t += (HX.ENEMIES[k].gap || .8) / (np > 1 ? Math.sqrt(np) : 1); });
+    if (boss) { const q = { t: G.time + 3, k: boss, boss: true, w: G.w }; if (np > 1) q.p = (G.w / 10) % np; G.queue.push(q); G.ev.push({ type: 'boss', k: boss }); }
     G.queue.sort((a, b) => a.t - b.t);
     for (const key in G.towers) {
       const tw = G.towers[key];
@@ -225,15 +236,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return 0;
   };
 
-  function spawn(G, k, boss, w, d = 0, child = false, hpOverride = null) {
+  function spawn(G, k, boss, w, d = 0, child = false, hpOverride = null, path = 0) {
     const base = boss ? HX.BOSSES[k] : HX.ENEMIES[k];
     const hp = hpOverride || base.hp * (boss ? Math.pow(E.hpMul(w), .85) : E.hpMul(w)) * E.diff(G, w) * HX.threatHp(G.threat);
     const e = {
       id: ++G.uid, k, boss, child, hp, max: hp, spd: base.spd * (G.mods.overdrive ? 1.25 : 1), armor: (base.armor || 0) * (1 + w * .02) * Math.sqrt(G.mul), d, w,
       xpv: (base.coin || 4) * (child ? .3 : 1), slow: 0, slowT: 0, haltT: 0, vuln: 0, vulnT: 0, mark: 0, markT: 0, fly: !!base.fly, shield: 0, shieldMax: 0, shieldT: 0, abT: 0, phaseT: 0, x: 0, y: 0, ang: 0, hitT: 0
     };
+    if (path) e.p = path;
     if (base.shield) { e.shieldMax = hp * base.shield; e.shield = e.shieldMax; }
-    const p = E.at(G, d); e.x = p[0]; e.y = p[1]; e.ang = p[2];
+    const p = E.at(G, d, e.p); e.x = p[0]; e.y = p[1]; e.ang = p[2];
     G.enemies.push(e);
     return e;
   }
@@ -299,7 +311,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const ir = roll(G, HX.INGOTS, m);
       if (ir >= 0) { G.loot.ingot[ir]++; G.ev.push({ type: 'drop', ingot: ir, x: e.x, y: e.y }); }
       if (G.def.sector >= 1) {
-        const mi = G.def.sector - 1;
+        const mi = G.def.minerals ? G.def.minerals[Math.floor(G.rnd() * G.def.minerals.length)] : G.def.sector - 1;
         if (G.rnd() < HX.MINERALS[mi].chance * m * Math.max(G.boost.mineral || 1, G.surge && G.surge.min === mi ? G.surge.mm : 1)) { G.loot.mineral[mi]++; G.ev.push({ type: 'drop', mineral: mi, x: e.x, y: e.y }); }
       }
       if (G.voidOn && G.rnd() < HX.VOID.chance * m * (1 + e.w / 40)) { G.loot.void++; G.ev.push({ type: 'drop', void: 1, x: e.x, y: e.y }); }
@@ -312,8 +324,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
         G.ev.push({ type: 'drop', k: e.k, rar, x: e.x, y: e.y });
       }
     }
-    if (!e.child && base.split) for (const o of [-.18, .18]) spawn(G, e.k, false, e.w, Math.max(0, e.d + o), true, e.max * .4);
-    if (!e.child && base.fission) for (const o of [-.25, .25]) spawn(G, e.k, true, e.w, Math.max(0, e.d + o), true, e.max * .35);
+    if (!e.child && base.split) for (const o of [-.18, .18]) spawn(G, e.k, false, e.w, Math.max(0, e.d + o), true, e.max * .4, e.p);
+    if (!e.child && base.fission) for (const o of [-.25, .25]) spawn(G, e.k, true, e.w, Math.max(0, e.d + o), true, e.max * .35, e.p);
     G.ev.push({ type: 'kill', x: e.x, y: e.y, boss: e.boss, k: e.k });
   }
 
@@ -325,7 +337,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const mode = t.target;
     for (const e of G.enemies) {
       if (e.dead || !canHit(t.kind, e) || !inRange(t, e, s.range)) continue;
-      const v = mode === 'first' ? e.d : mode === 'last' ? -e.d : mode === 'strong' ? e.hp : mode === 'weak' ? -e.hp : -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);
+      const v = mode === 'first' ? -E.left(G, e) : mode === 'last' ? E.left(G, e) : mode === 'strong' ? e.hp : mode === 'weak' ? -e.hp : -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);
       if (v > bv) { bv = v; best = e; }
     }
     return best;
@@ -338,7 +350,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       G.proj.push({ kind: 'bolt', x: t.x, y: t.y, tgt: e, tx: e.x, ty: e.y, spd: 14, dmg: s.dmg, chain: s.chain || 0, hit: [e.id], t, color: T().pulse.color });
     } else if (t.kind === 'burst') {
       const lead = Math.min(.9, Math.hypot(e.x - t.x, e.y - t.y) / 7 * e.spd * (e.slowT > 0 ? 1 - e.slow : 1));
-      const p = E.at(G, e.d + lead);
+      const p = E.at(G, e.d + lead, e.p);
       G.proj.push({ kind: 'shell', x: t.x, y: t.y, tx: p[0], ty: p[1], spd: 7, dmg: s.dmg, splash: s.splash, bomblets: s.bomblets || 0, t });
     } else if (t.kind === 'needle') {
       const crit = G.rnd() < s.crit;
@@ -376,7 +388,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (type === 'n') { E.callNext(G); return true; }
     if (type === 'T') {
       const i = G.tileInv.findIndex(x => x.id === p1), c = p2 | 0, r = p3 | 0, key = `${c},${r}`;
-      if (i < 0 || Object.keys(G.tiles).length >= G.tileCap || c < 0 || r < 0 || c >= HX.COLS || r >= HX.ROWS || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false;
+      if (i < 0 || Object.keys(G.tiles).length >= G.tileCap || c < 0 || r < 0 || c >= E.cols(G.def) || r >= E.rows(G.def) || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false;
       const tl = G.tileInv.splice(i, 1)[0];
       G.tiles[key] = { k: tl.k, r: tl.r, id: tl.id };
       E.tileDeposit(G, key, tl.k);
@@ -414,7 +426,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.step++;
     G.time += dt;
     if (G.running && G.w < G.maxW) { G.timer -= dt; if (G.timer <= 0) startWave(G); }
-    while (G.queue.length && G.queue[0].t <= G.time) { const q = G.queue.shift(), e = spawn(G, q.k, q.boss, q.w); if (q.en) { e.en = true; e.hp *= HX.ENERGY.hp; e.max = e.hp; e.xpv *= 2; G.ev.push({ type: 'energy', x: e.x, y: e.y }); } }
+    while (G.queue.length && G.queue[0].t <= G.time) { const q = G.queue.shift(), e = spawn(G, q.k, q.boss, q.w, 0, false, null, q.p); if (q.en) { e.en = true; e.hp *= HX.ENERGY.hp; e.max = e.hp; e.xpv *= 2; G.ev.push({ type: 'energy', x: e.x, y: e.y }); } }
     for (const k in G.abil) if (G.abil[k] > 0) G.abil[k] = Math.max(0, G.abil[k] - dt);
     if (G.harvestT > 0) G.harvestT -= dt;
     if (G.running && !G.mods.silence && !G.def.tutorial) {
@@ -437,13 +449,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (e.psT > 0) { e.psT -= dt; damage(G, e, e.psD * dt, G.towers[e.psBy] || null, { trueDmg: true, quiet: true }); if (e.dead) continue; }
       const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
       if (e.boss && !e.child) {
-        if (base.spawn) { e.abT += dt; if (e.abT >= base.spawn[2]) { e.abT = 0; for (let i = 0; i < base.spawn[1]; i++) spawn(G, base.spawn[0], false, e.w, Math.max(0, e.d - .2 - i * .25), true, HX.ENEMIES[base.spawn[0]].hp * E.hpMul(e.w) * E.diff(G, e.w) * .6); } }
+        if (base.spawn) { e.abT += dt; if (e.abT >= base.spawn[2]) { e.abT = 0; for (let i = 0; i < base.spawn[1]; i++) spawn(G, base.spawn[0], false, e.w, Math.max(0, e.d - .2 - i * .25), true, HX.ENEMIES[base.spawn[0]].hp * E.hpMul(e.w, null, e.p) * E.diff(G, e.w) * .6); } }
         if (base.phase) { e.abT += dt; if (e.abT >= 5.5) { e.abT = 0; e.phaseT = .9; e.d += .5; G.fx.push({ type: 'phase', x: e.x, y: e.y, t: 0, life: .5, color: base.color }); } }
       }
       if (e.shieldMax > 0) { e.shieldT += dt; if (e.shieldT > 3) e.shield = Math.min(e.shieldMax, e.shield + e.shieldMax * .2 * dt); }
       const f = e.haltT > 0 ? 0 : 1 - (e.slowT > 0 ? e.slow : 0);
       e.d += e.spd * f * dt;
-      if (e.d >= G.L.len) {
+      if (E.left(G, e) <= 0) {
         e.dead = true;
         e.escaped = true;
         if (e.boss && !e.child) G.bossLeak = true;
@@ -453,7 +465,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (G.lives <= 0) { G.over = 'lose'; G.ev.push({ type: 'lose' }); }
         continue;
       }
-      const p = E.at(G, e.d); e.x = p[0]; e.y = p[1]; e.ang = p[2];
+      const p = E.at(G, e.d, e.p); e.x = p[0]; e.y = p[1]; e.ang = p[2];
       if (base.heal) for (const o of G.enemies) if (o !== e && !o.dead && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < 1.69) o.hp = Math.min(o.max, o.hp + o.max * base.heal * (o.boss ? .3 : 1) * dt);
     }
 

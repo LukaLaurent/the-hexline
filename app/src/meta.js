@@ -96,7 +96,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.save = s => { const p = {}; for (const k of M.PREFS) p[k] = s[k]; store.set(KEY, JSON.stringify(p)); if (M.onSave) M.onSave(s); };
 
   M.rec = (s, id) => s.levels[id] || { obj: [false, false, false], stars: 0, best: 0, endless: 0 };
-  M.totalStars = s => HX.LEVELS.filter(L => !L.tutorial).reduce((a, L) => a + M.rec(s, L.id).stars, 0);
+  M.totalStars = s => HX.LEVELS.filter(L => !L.tutorial && !L.exp).reduce((a, L) => a + M.rec(s, L.id).stars, 0);
   M.sectorStars = (s, sec) => HX.LEVELS.filter(L => L.sector === sec).reduce((a, L) => a + M.rec(s, L.id).stars, 0);
   M.spentStars = s => HX.STAR_TREE.filter(n => s.star[n.id]).reduce((a, n) => a + n.cost, 0);
   M.freeStars = s => M.totalStars(s) - M.spentStars(s);
@@ -104,12 +104,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.unlocked = function (s, i) {
     const L = HX.LEVELS[i], prev = HX.LEVELS[i - 1];
     if (L.tutorial) return i === 0 || M.cleared(s, prev);
+    if (L.exp) return true;
     if (L.id === '1-1') return M.cleared(s, HX.LEVELS.find(x => x.id === 'T-4'));
     return !!prev && !prev.tutorial && M.cleared(s, prev);
   };
   M.sectorDone = (s, sec) => HX.LEVELS.filter(L => L.sector === sec).every(L => M.rec(s, L.id).stars === 3);
   M.boostFor = function (s, L) {
-    if (!L || L.tutorial || !M.sectorDone(s, L.sector)) return null;
+    if (!L || L.tutorial || L.exp || !M.sectorDone(s, L.sector)) return null;
     const ms = HX.BOOST.hours * 3600000, slot = Math.floor(Date.now() / ms);
     const lv = HX.LEVELS.filter(x => x.sector === L.sector);
     if (lv[(slot + L.sector * 7) % lv.length] !== L) return null;
@@ -119,7 +120,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     else out[kind] = Math.min(HX.BOOST.maxDrop, HX.BOOST[kind] + B.boostLoot * 2);
     return out;
   };
-  M.voidOpen = s => HX.LEVELS.filter(L => !L.tutorial).every(L => M.rec(s, L.id).stars === 3);
+  M.voidOpen = s => HX.LEVELS.filter(L => !L.tutorial && !L.exp).every(L => M.rec(s, L.id).stars === 3);
   M.modsOpen = (s, id) => M.rec(s, id).stars === 3;
 
   M.lvl = (s, n) => n.root ? 1 : (s.lab[n.id] === true ? 1 : (s.lab[n.id] || 0));
@@ -233,7 +234,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.buySlot = function (s, levelId) {
     const idx = HX.LEVELS.findIndex(L => L.id === levelId);
     if (idx < 0 || HX.LEVELS[idx].tutorial || !M.unlocked(s, idx)) return false;
-    const L = HX.Engine.layout(HX.LEVELS[idx]), free = HX.COLS * HX.ROWS - L.road.size;
+    const L = HX.Engine.layout(HX.LEVELS[idx]), free = HX.Engine.cols(HX.LEVELS[idx]) * HX.Engine.rows(HX.LEVELS[idx]) - L.road.size;
     if (M.tileCap(s, levelId) >= free) return false;
     s.tileSlots = s.tileSlots || {};
     const k = s.tileSlots[levelId] || 0, cost = HX.TILE_SLOT(k);
@@ -299,7 +300,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     M.save(s);
     return true;
   };
-  M.topSector = s => Math.max(1, ...HX.LEVELS.map((L, i) => !L.tutorial && M.unlocked(s, i) ? L.sector : 1));
+  M.topSector = s => Math.max(1, ...HX.LEVELS.map((L, i) => !L.tutorial && !L.exp && M.unlocked(s, i) ? L.sector : 1));
   M.openChests = function (s, rar, n) {
     const all = [], seen = {};
     for (let i = 0; i < n; i++) { const r = M.openChest(s, rar); if (!r) break; for (const x of r) { const k = x.type + '|' + x.key + '|' + x.tier; if (seen[k]) seen[k].q += x.q; else all.push(seen[k] = Object.assign({}, x)); } }
@@ -403,7 +404,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   M.quickReward = function (s, c) {
     const sec = M.topSector(s), rw = HX.SECTORS[sec].reward;
-    const kind = (HX.LEVELS.filter((L, i) => !L.tutorial && M.unlocked(s, i)).pop() || HX.LEVELS.find(L => !L.tutorial)).main;
+    const kind = (HX.LEVELS.filter((L, i) => !L.tutorial && !L.exp && M.unlocked(s, i)).pop() || HX.LEVELS.find(L => !L.tutorial)).main;
     return [{ type: 'credits', q: Math.round(120 * rw / 10) * 10 }, { type: 'dust', k: kind, q: Math.round(12 * (1 + .3 * sec)) }, { type: 'credits', q: Math.round(260 * rw / 10) * 10 }][c.slot];
   };
   M.claimQuick = function (s, i) {

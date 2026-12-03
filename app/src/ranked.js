@@ -4,7 +4,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const R = {};
   HX.RANKED = { coins: 1000, gap: 12, ramp: .6, maxW: Infinity, fullMaxW: Infinity, fullRamp: 4, diff: .9, lvlMax: 10, maxSteps: 60 * 60 * 120, maxLog: 60000 };
   R.hash = function (str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) || 1; };
-  const levels = () => HX.LEVELS.filter(L => !L.tutorial);
+  const levels = () => HX.LEVELS.filter(L => !L.tutorial && !L.exp);
   const pad = n => String(n).padStart(2, '0');
   R.day = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
   R.week = function (d) {
