@@ -210,7 +210,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       A().turret(ctx, t.kind, vt, t.br, t.ang, t.fireT);
       if (big) { ctx.translate(0, 26); ctx.rotate(-V.cam.a); const col = HX.TOWERS[t.kind].color; ctx.beginPath(); ctx.roundRect(-15, -10, 30, 20, 6); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = col; ctx.font = '800 16px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('T' + t.tier, 0, .5); }
       ctx.restore();
-      if (t.lvl > 1) { ctx.save(); ctx.translate(t.x + .3, t.y - .3); ctx.rotate(-V.cam.a); ctx.beginPath(); ctx.arc(0, 0, .15, 0, Math.PI * 2); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = .03; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.font = '800 .17px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.lvl, 0, .01); ctx.restore(); }
+      if (t.lvl > 1) { ctx.save(); ctx.translate(t.x + .3, t.y - .3); ctx.rotate(-V.cam.a); ctx.beginPath(); ctx.arc(0, 0, .15, 0, Math.PI * 2); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = .03; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1; ctx.scale(1 / k, 1 / k); ctx.fillStyle = '#ffd23f'; ctx.font = `800 ${Math.max(6, .17 * k).toFixed(1)}px "Exo 2", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(t.lvl), 0, .01 * k); ctx.restore(); }
     }
     for (const e of G.enemies) {
       ctx.save(); ctx.translate(e.x, e.y);

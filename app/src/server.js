@@ -477,10 +477,17 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   const G_QUIT = r => !r.result || r.result.waves <= 0;
-  S.BAD = ['fuck', 'motherfuck', 'shit', 'bitch', 'cunt', 'asshole', 'pussy', 'bastard', 'nigg', 'fagg', 'whore', 'slut', 'wanker', 'encul', 'niqu', 'connar', 'connass', 'salop', 'putain', 'merde', 'batard', 'pede', 'tapette', 'fdp', 'ntm', 'nique'];
-  S.BAD1 = ['dick', 'cock', 'twat', 'fag', 'pute', 'putes', 'con', 'cons', 'conne', 'pd', 'tg', 'chier', 'couille', 'couilles', 'salaud', 'bougnoule', 'negro', 'enfoire', 'cul', 'stfu', 'kys'];
+  S.BAD = ['fuck', 'motherfuck', 'shit', 'bitch', 'cunt', 'asshole', 'pussy', 'bastard', 'nigg', 'fagg', 'whore', 'slut', 'wanker', 'encul', 'niqu', 'connar', 'connass', 'salop', 'putain', 'merde', 'batard', 'pede', 'tapette', 'fdp', 'ntm', 'nique', 'branl', 'bougnoul', 'chatte', 'nichon', 'suceu', 'suceus', 'teub', 'zizi', 'pouffiass', 'grognass', 'trouduc', 'emmerd', 'tafiol', 'gouine', 'negre', 'youpin', 'fck'];
+  S.BAD1 = ['dick', 'cock', 'twat', 'fag', 'pute', 'putes', 'con', 'cons', 'conne', 'pd', 'tg', 'chier', 'couille', 'couilles', 'salaud', 'bougnoule', 'negro', 'enfoire', 'cul', 'stfu', 'kys', 'bite', 'bites', 'bitte', 'bittes', 'zob', 'chibre', 'pine', 'suce', 'sucer', 'suces', 'fion', 'tepu', 'tchoin', 'catin', 'conasse', 'mongol', 'mongole', 'gogol', 'tamere', 'tonpere', 'ptn', 'bz', 'nkm', 'vtff', 'vtf', 'tdc'];
   S.norm = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(.)\1+/g, '$1').replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's').replace(/\$/g, 's');
-  S.clean = text => { let prev = ''; return text.replace(/[\p{L}\p{N}$]+/gu, w => { const n = S.norm(w), bad = S.BAD.some(b => n.startsWith(S.norm(b))) || S.BAD1.includes(n) || (n === 'gueule' && prev === 'ta'); prev = n; return bad ? '*'.repeat(w.length) : w; }); };
+  S.isBad = n => S.BAD.some(b => n.startsWith(S.norm(b))) || S.BAD1.includes(n);
+  S.clean = text => {
+    const mask = w => w.replace(/[\p{L}\p{N}$]/gu, '*');
+    text = text.replace(/\S+/gu, c => { const j = c.replace(/[^\p{L}\p{N}$]+/gu, ''); return j.length > 1 && /[^\p{L}\p{N}$]/u.test(c.replace(/^[^\p{L}\p{N}$]+|[^\p{L}\p{N}$]+$/gu, '')) && S.isBad(S.norm(j)) ? mask(c) : c; });
+    text = text.replace(/(?<![\p{L}\p{N}$])[\p{L}\p{N}$](?:[\s._*'-]+[\p{L}\p{N}$](?![\p{L}\p{N}$])){2,}/gu, c => S.isBad(S.norm(c.replace(/[^\p{L}\p{N}$]+/gu, ''))) ? mask(c) : c);
+    let prev = '';
+    return text.replace(/[\p{L}\p{N}$]+/gu, w => { const n = S.norm(w), bad = S.isBad(n) || (n === 'gueule' && prev === 'ta') || (n === 'mere' && prev === 'ta'); prev = n; return bad ? '*'.repeat(w.length) : w; });
+  };
   S.stats = async function (io, now) {
     const rows = (await io.listPlayers()).filter(r => r.data), t = now.getTime ? now.getTime() : Date.now(), n = rows.length || 1, sum = f => rows.reduce((a, r) => a + (+f(r.data) || 0), 0);
     const use = {}, lv = {}, reach = {}, sect = {}, lab = {}, keys = [0, 0, 0, 0];

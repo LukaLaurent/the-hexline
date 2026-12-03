@@ -61,6 +61,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     C.chat = r.chat || [];
     C.online = r.online || 0;
     C.render();
+    C.loadTop();
+  };
+  C.loadTop = async function () {
+    if (C.topAt && Date.now() - C.topAt < 120000) return;
+    C.topAt = Date.now();
+    try { const rows = await O().top('g:all', 3), m = {}; (rows || []).forEach((x, i) => { const id = x.user_id || x.uid; if (id) m[id] = i + 1; }); const ch = JSON.stringify(m) !== JSON.stringify(C.top3 || {}); C.top3 = m; if (ch && $('cList')) C.render(); } catch (e) { C.topAt = 0; }
   };
   C.loadOnline = async function () {
     const r = await O().call('online');
@@ -72,7 +78,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const x = m.meta || {}, mine = m.user_id && m.user_id === meId(), adm = O().isAdmin();
     const del = adm ? `<button class="cdel" data-del="${m.id}" title="">${I().close}</button>` : '';
     if (x.t === 'dres') return `<div class="csys">${I().trophy}<span>${esc(t('du.chatres', { w: x.w, l: x.l, v: lvl(x.lvl) }))}</span>${del}</div>`;
-    const head = `<div class="cmh"><b class="cname" data-pl="${esc(m.user_id)}">${esc(m.name)}</b>${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
+    const head = `<div class="cmh"><b class="cname" data-pl="${esc(m.user_id)}">${esc(m.name)}</b>${C.top3 && C.top3[m.user_id] ? `<span class="ctop t${C.top3[m.user_id]}" title="${esc(t('ch.top', { n: C.top3[m.user_id] }))}">${I().trophy}#${C.top3[m.user_id]}</span>` : ''}${m.title ? U().ttl(m.title) : ''}<small>${hm(m.created_at)}</small>${del}</div>`;
     const body = x.t === 'duel' ? `<div class="dmini"><div class="dct">${I().duel}<span>${t('du.open1')}</span></div>${C.kv(x)}${x.st && x.st !== 'open' ? `<small class="muted">${x.by ? esc(t('du.takenby', { n: x.by })) : t('du.s.' + x.st)}</small>` : mine ? `<small class="muted">${t('du.yours')}</small>` : `<button class="btn primary sm" data-acc="${esc(x.d)}">${I().play} ${t('du.take')}</button>`}</div>` : `<p>${C.mtext(m)}</p>`;
     const meN = (O().profile && O().profile.name || '').toLowerCase().replace(/ /g, '_'), hit = !mine && meN && new RegExp('@' + meN.replace(/[-_]/g, '\\$&') + '\\b', 'i').test(m.text || '');
     return `<div class="cmsg ${mine ? 'me' : ''} ${hit ? 'hit' : ''}"><span class="cav" role="button" tabindex="0" data-pl="${esc(m.user_id)}">${U().avatar(m.name, m.frame, 36)}</span><div class="cbd">${head}${body}</div></div>`;

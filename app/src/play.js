@@ -35,6 +35,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
       b.onpointerleave = e => { if (e.pointerType === 'mouse') P.abHint(V().castMode); };
     });
     window.addEventListener('keydown', P.key);
+    const live = () => P.G && !P.G.over && document.body.classList.contains('ingame');
+    window.addEventListener('popstate', () => {
+      if (P.skipPop) { P.skipPop = false; return; }
+      if (!live()) return;
+      history.pushState({ hxRun: 1 }, '');
+      if (!P.paused) P.pause();
+    });
+    window.addEventListener('mouseup', e => { if ((e.button === 3 || e.button === 4) && live()) { e.preventDefault(); if (!P.paused) P.pause(); } });
+    window.addEventListener('beforeunload', e => { if (!window.hxDesktop && live()) { e.preventDefault(); e.returnValue = ''; } });
   };
 
   P.act = function (type, ...args) {
@@ -111,6 +120,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     V().reset();
     $('game').classList.remove('hidden');
     document.body.classList.add('ingame');
+    if (!window.hxDesktop && !(history.state && history.state.hxRun)) history.pushState({ hxRun: 1 }, '');
     V().resize(true);
     P.closeAll();
     $('ov').classList.add('hidden');
@@ -536,6 +546,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('ov').classList.add('hidden');
     $('game').classList.add('hidden');
     document.body.classList.remove('ingame');
+    if (history.state && history.state.hxRun) { P.skipPop = true; history.back(); }
     HX.UI.show(HX.UI.tab || 'sectors');
   };
 
