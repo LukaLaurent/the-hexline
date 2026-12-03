@@ -74,6 +74,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (r && r.save) { HX.Meta.useUi = action === 'load'; HX.save = HX.Meta.merge(r.save); HX.Meta.useUi = false; if (action === 'load') HX.Meta.save(HX.save); }
       if (r && r.profile) O.profile = Object.assign({}, O.profile || {}, r.profile);
       if (r && r.inbox) { O.inbox = r.inbox; if (HX.UI.wallet) HX.UI.wallet(); }
+      if (r && r.gift && HX.UI.dailyGift) HX.UI.dailyGift(r.gift);
       if (r && r.error === 'version') O.updateReady('?');
       else if (r && (r.error === 'offline' || r.error === 'server' || r.error === 'engine')) O.lost();
       if (r && r.ach && r.ach.length) r.ach.forEach(id => HX.UI.flash(t('ach.got', { t: t('ttl.' + (HX.ACH.find(a => a.id === id) || {}).title) || id })));

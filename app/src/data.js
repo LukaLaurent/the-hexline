@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123b';
+HX.VERSION = '1.26123c';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -246,6 +246,7 @@ HX.CHEST_LOOT = [
   [{ t: 'core', n: 2 }, { t: 'tile', n: 2, rar: [[2, .65], [3, .35]] }, { t: 'void', q: () => [15, 30] }, { t: 'dust', tier: 2, n: 2, q: () => [2, 4] }, { t: 'ingot', tier: 2, q: () => [3, 6] }, { t: 'relic', q: () => [3, 4] }, { t: 'mineral', q: () => [20, 35] }, { t: 'credits', q: c => [18000 * c.rw, 32000 * c.rw] }, { t: 'gem', key: 'credits' }, { t: 'gem', key: 'loot' }]
 ];
 HX.VAULT_MAX = 3;
+HX.DAILY_GIFT = { tickets: 1, keys: [[0, 5], [1, 1]] };
 HX.WHEEL = [
   { k: 'credits', q: 10000, w: 18 }, { k: 'key', r: 0, q: 10, w: 14 }, { k: 'dust', w: 14 }, { k: 'key', r: 1, q: 5, w: 10 },
   { k: 'credits', q: 40000, w: 8 }, { k: 'gem', g: 'credits', q: 3, w: 7 }, { k: 'mineral', w: 9 }, { k: 'gem', g: 'loot', q: 3, w: 7 },
@@ -271,6 +272,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123c', items: ['news.126123e', 'news.126123f'] },
   { v: '1.26123b', items: ['news.126123a', 'news.126123b', 'news.126123c', 'news.126123d'] },
   { v: '1.26122o', items: ['news.126122zz'] },
   { v: '1.26122n', items: ['news.126122zy'] },

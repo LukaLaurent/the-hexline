@@ -22,6 +22,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     lock: s(`<path d="M-5 -2 V-6 A5 5 0 0 1 5 -6 V-2"/><rect x="-8" y="-3" width="16" height="12" rx="2.5" fill="currentColor" stroke="none"/>`),
     check: s(`<path d="M-7 0 L-2 5 L8 -6" stroke-width="3"/>`),
     power: s(`<path d="M0 -11 V-2"/><path d="M-6.5 -7.5 A9.5 9.5 0 1 0 6.5 -7.5"/>`),
+    gift: s(`<rect x="-10" y="-3" width="20" height="13" rx="2"/><rect x="-11.5" y="-7" width="23" height="5" rx="1.5"/><path d="M0 -7 V10"/><path d="M0 -7 C-3 -12 -9 -11 -7 -7.5 M0 -7 C3 -12 9 -11 7 -7.5"/>`),
     close: s(`<path d="M-7 -7 L7 7 M7 -7 L-7 7" stroke-width="2.8"/>`),
     fit: s(`<path d="M-10 -4 V-10 H-4 M4 -10 H10 V-4 M10 4 V10 H4 M-4 10 H-10 V4"/>`),
     plus: s(`<path d="M-8 0 H8 M0 -8 V8" stroke-width="2.8"/>`),

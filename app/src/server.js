@@ -412,7 +412,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       return fail('op');
     }
-    if (action === 'load') { await S.settle(uid, save, io, edit, now); const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: io.getMessages ? await io.getMessages(uid) : [] }); }
+    if (action === 'load') { await S.settle(uid, save, io, edit, now); const gift = S.dailyGift(save, now); const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: io.getMessages ? await io.getMessages(uid) : [], gift }); }
     if (action === 'name') {
       const name = String(body.name || '').trim();
       if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return fail('name');
@@ -445,7 +445,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         const best = await io.putScore(uid, run.board, Object.assign({ ver: HX.VERSION }, r.ranked));
         const rank = await io.rank(run.board, best);
         const got = S.rankAch(save, r.ev, rank);
-        if (r.ev.kind === 'level') { const pts = await S.refreshGlobal(io); if (pts && pts[uid]) r.global = await io.rank('g:all', pts[uid]); }
+        if (r.ev.kind === 'level') { const pts = await S.refreshGlobal(io), m = String(run.board).endsWith(':h') ? 'h' : 'f'; if (pts && pts[m][uid]) { r.global = await io.rank(S.GBOARD[m], pts[m][uid]); r.gmode = m; } }
         r.ach = (r.ach || []).concat(got); r.best = best; r.rank = rank;
         run.result = Object.assign(run.result || {}, { best, rank, ach: r.ach });
         delete r.ev;
@@ -512,17 +512,30 @@ var HX = globalThis.HX || (globalThis.HX = {});
     };
   };
   S.gPts = rank => Math.round(100 / Math.sqrt(rank));
+  S.dailyGift = function (save, now) {
+    const day = R().day(now);
+    if (save.giftDay === day) return null;
+    const first = !save.giftDay;
+    save.giftDay = day;
+    if (first && !(save.stats && save.stats.runs)) return null;
+    const g = HX.DAILY_GIFT;
+    save.tickets = (save.tickets || 0) + g.tickets;
+    for (const [k, q] of g.keys) save.keys[k] = (save.keys[k] || 0) + q;
+    return { tickets: g.tickets, keys: g.keys };
+  };
   S.refreshGlobal = async function (io) {
     if (!io.levelScores || !io.setGlobal) return null;
-    const by = {}, pts = {};
+    const by = {}, pts = { f: {}, h: {} };
     for (const x of await io.levelScores()) (by[x.board] = by[x.board] || []).push(x);
     for (const b in by) {
-      const list = by[b].sort((a, c) => c.score - a.score);
-      list.forEach((x, i) => { x.rank = i && x.score === list[i - 1].score ? list[i - 1].rank : i + 1; pts[x.uid] = (pts[x.uid] || 0) + S.gPts(x.rank); });
+      const m = b.endsWith(':h') ? 'h' : 'f', list = by[b].sort((a, c) => c.score - a.score);
+      list.forEach((x, i) => { x.rank = i && x.score === list[i - 1].score ? list[i - 1].rank : i + 1; pts[m][x.uid] = (pts[m][x.uid] || 0) + S.gPts(x.rank); });
     }
-    await io.setGlobal(Object.entries(pts).map(([uid, score]) => ({ uid, score })));
+    const all = new Set([...Object.keys(pts.f), ...Object.keys(pts.h)]);
+    for (const m of ['f', 'h']) await io.setGlobal([...all].map(uid => ({ uid, score: pts[m][uid] || 0 })), S.GBOARD[m]);
     return pts;
   };
+  S.GBOARD = { f: 'g:all', h: 'g:hell' };
   S.PAY_FROM = Date.UTC(2026, 11, 2, 20);
   S.PAY_GRACE = 3600e3;
   S.paid = new Set();
@@ -539,7 +552,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       S.paid.add(id);
       if (!(await io.claimPayout(id))) continue;
       const ev = kind === 'global' ? null : R().base(id, now);
-      const boards = kind === 'global' ? [['g:all', null]] : [[id + ':h', 'h'], [id + ':f', 'f']], msgs = [];
+      const boards = kind === 'global' ? [['g:all', 'f'], ['g:hell', 'h']] : [[id + ':h', 'h'], [id + ':f', 'f']], msgs = [];
       for (const [board, m] of boards) {
         const top = await io.top(board, kind === 'global' ? 5 : 500);
         for (let i = 0; i < top.length; i++) {
@@ -588,7 +601,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       async lastReport(uid) { const r = db.reports.find(x => x.user_id === uid); return r ? r.created_at : null; },
       async putScore(uid, board, res) { const k = uid + '|' + board, p = db.scores[k]; if (!p || res.score > p.score) db.scores[k] = Object.assign({ uid, board }, res); return Math.max(p ? p.score : 0, res.score); },
       async levelScores() { return Object.values(db.scores).filter(x => x.board.startsWith('l:')).map(x => ({ uid: x.uid, board: x.board, score: x.score })); },
-      async setGlobal(list) { for (const x of list) db.scores[x.uid + '|g:all'] = { uid: x.uid, board: 'g:all', score: x.score, wave: x.score, lives: 0, kills: 0 }; },
+      async setGlobal(list, board = 'g:all') { for (const x of list) { if (x.score > 0) db.scores[x.uid + '|' + board] = { uid: x.uid, board, score: x.score, wave: x.score, lives: 0, kills: 0 }; else delete db.scores[x.uid + '|' + board]; } },
       async claimPayout(id) { db.payouts = db.payouts || {}; if (db.payouts[id]) return false; db.payouts[id] = new Date().toISOString(); return true; },
       async deleteUser(id) { delete db.saves[id]; delete db.profiles[id]; for (const k of Object.keys(db.scores)) if (k.startsWith(id + '|')) delete db.scores[k]; for (const k of Object.keys(db.runs)) if (db.runs[k].user === id) delete db.runs[k]; db.messages = (db.messages || []).filter(m => m.user_id !== id); db.chat = (db.chat || []).filter(m => m.user_id !== id); db.reports = db.reports.filter(r => r.user_id !== id); for (const k of Object.keys(db.duels || {})) if (db.duels[k].from_id === id || db.duels[k].to_id === id) delete db.duels[k]; },
       async sumLevels(uid) { return Object.values(db.scores).filter(x => x.uid === uid && x.board.startsWith('l:')).reduce((a, x) => a + x.wave, 0); },

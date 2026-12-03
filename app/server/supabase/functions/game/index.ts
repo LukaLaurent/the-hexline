@@ -96,9 +96,10 @@ const io = {
     const rows = r.ok ? await r.json() : [];
     return rows.map((x: any) => ({ uid: x.user_id, board: x.board, score: x.score }));
   },
-  async setGlobal(list: any[]) {
+  async setGlobal(list: any[], board = 'g:all') {
     if (!list.length) return;
-    await db('scores?on_conflict=user_id,board', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(list.map(x => ({ user_id: x.uid, board: 'g:all', score: x.score | 0, wave: x.score | 0, lives: 0, kills: 0, version: 'global' }))) });
+    await db('scores?on_conflict=user_id,board', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(list.map(x => ({ user_id: x.uid, board, score: x.score | 0, wave: x.score | 0, lives: 0, kills: 0, version: 'global' }))) });
+    await db(`scores?board=eq.${encodeURIComponent(board)}&score=lte.0`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
   },
   async top(board: string, lim: number) {
     const r = await db(`scores?board=eq.${encodeURIComponent(board)}&select=user_id,score,wave&order=score.desc,created_at.asc&limit=${lim | 0}`);
