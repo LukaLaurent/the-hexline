@@ -12,14 +12,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   U.mount = function () {
     $('app').innerHTML = `
-      <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}</nav>
+      <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}${window.hxDesktop ? `<button id="navQuit" class="navquit">${I().power}<span data-t="dk.tab"></span></button>` : ''}</nav>
       <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="cxpill hidden" id="cxpill"></span><button class="spill" id="spill"></button><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     const rot = document.createElement('div');
     rot.id = 'rotate';
     rot.innerHTML = `<svg viewBox="-30 -30 60 60" class="rot-ic" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="-11" y="-19" width="22" height="38" rx="4"/><path d="M-3 14 H3"/></svg><b></b><small></small>`;
     document.body.appendChild(rot);
-    $('nav').querySelectorAll('button').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
+    $('nav').querySelectorAll('button[data-tab]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
+    if ($('navQuit')) $('navQuit').onclick = () => { HX.Sound.play('ui'); U.quitAsk(); };
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
     $('report').onclick = () => { HX.Sound.play('ui'); U.reportSheet(); };
@@ -463,13 +464,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   U.player = function (sc) {
     const sub = U.sub || 'profile';
-    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].concat(HX.Online.isAdmin() ? [['reports', 'chat', 'rp.list'], ['admin', 'gear', 'adm.tab']] : []).concat(window.hxDesktop ? [['quit', 'power', 'dk.tab']] : []).map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}${k === 'quit' ? ' quit' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
+    const head = `<div class="subtabs seg">${[['profile', 'user', 'pl.profile'], ['set', 'gear', 'tab.settings'], ['guide', 'help', 'guide']].concat(HX.Online.isAdmin() ? [['reports', 'chat', 'rp.list'], ['admin', 'gear', 'adm.tab']] : []).map(([k, ic, l]) => `<button data-sub="${k}" class="${sub === k ? 'on' : ''}">${I()[ic]} ${t(l)}</button>`).join('')}</div>`;
     if (sub === 'guide') sc.innerHTML = head + U.guideHtml();
     else if (sub === 'admin') { sc.innerHTML = head + '<div class="adm" id="admBox"><div class="spinwrap"><div class="spin"></div></div></div>'; U.adminPanel(); }
     else if (sub === 'reports') { sc.innerHTML = head + '<div class="rplist" id="rpList"><div class="spinwrap"><div class="spin"></div></div></div>'; U.reportList(); }
     else if (sub === 'set') { sc.innerHTML = head + '<div id="setBox"></div>'; U.settings($('setBox')); }
     else { sc.innerHTML = head + U.profileHtml(); U.bindProfile(sc); }
-    sc.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { if (b.dataset.sub === 'quit') { HX.Sound.play('ui'); U.quitAsk(); return; } U.sub = b.dataset.sub; HX.Sound.play('ui'); U.show('player'); });
+    sc.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { U.sub = b.dataset.sub; HX.Sound.play('ui'); U.show('player'); });
   };
   U.profileHtml = function () {
     const s = S(), P = HX.Online.profile || {}, title = s.title || 'rookie', frame = s.frame || 'basic';
