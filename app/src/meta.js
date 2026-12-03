@@ -104,7 +104,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.unlocked = function (s, i) {
     const L = HX.LEVELS[i], prev = HX.LEVELS[i - 1];
     if (L.tutorial) return i === 0 || M.cleared(s, prev);
-    if (L.exp) return true;
     if (L.id === '1-1') return M.cleared(s, HX.LEVELS.find(x => x.id === 'T-4'));
     return !!prev && !prev.tutorial && M.cleared(s, prev);
   };

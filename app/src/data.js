@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123e';
+HX.VERSION = '1.26123f';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -194,15 +194,12 @@ HX.SECTORS = [
     });
   }
   const S6 = [
-    [1, ['drone', 'dart'], [0, 1, 2], 300],
-    [2, ['bulwark', 'glider'], [1, 2, 3], 260],
-    [2, ['splitter', 'brute'], [2, 3, 4], 280],
-    [3, ['drone', 'bulwark', 'splitter'], [0, 2, 4], 240],
-    [2, ['dart', 'glider', 'brute'], [0, 1, 2, 3, 4], 320],
-    [3, ['drone', 'dart', 'bulwark', 'glider', 'splitter', 'brute'], [0, 1, 2, 3, 4], 300]
+    [2, ['drone', 'dart', 'bulwark'], [0, 1, 2], 300],
+    [2, ['glider', 'splitter', 'brute'], [2, 3, 4], 330],
+    [3, ['drone', 'dart', 'bulwark', 'glider', 'splitter', 'brute'], [0, 1, 2, 3, 4], 340]
   ];
   S6.forEach(([n, ms, minerals, diff], i) => {
-    const cols = 15, rows = 23, paths = n === 1 ? [serp(611 + i * 43, cols, rows)] : multi(613 + i * 47, n, cols, rows);
+    const cols = 17, rows = 27, paths = multi(613 + i * 47, n, cols, rows);
     levels.push({ id: `6-${i + 1}`, sector: 6, exp: true, cols, rows, paths, path: paths[0], mains: ms, main: ms[0], bosses: ms.map(m => bossOf[m]), boss: bossOf[ms[0]], mix: HX.ENEMY_KINDS.slice(), minerals, diff });
   });
   for (const L of levels) if (HX.CALIBRATED && HX.CALIBRATED[L.id]) L.diff = HX.CALIBRATED[L.id];
@@ -210,12 +207,12 @@ HX.SECTORS = [
   for (const L of levels) {
     if (L.tutorial) continue;
     const n = +L.id.split('-')[1];
-    L.waves = L.sector === 6 ? [40, 40, 45, 45, 50, 50][n - 1] : L.sector === 5 ? (n === 5 ? 45 : n === 6 ? 50 : 40) : n === 5 ? 35 : n === 6 ? 40 : 30;
+    L.waves = L.sector === 6 ? [50, 60, 70][n - 1] : L.sector === 5 ? [45, 50, 55, 60, 65, 70][n - 1] : L.sector === 4 && n >= 4 ? [35, 40, 45][n - 4] : n === 5 ? 35 : n === 6 ? 40 : 30;
     const road = new Set(), C = L.cols || HX.COLS, RW = L.rows || HX.ROWS;
     for (const P of L.paths || [L.path]) for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= m; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`); }
     const dist = (c, r) => { let d = 99; road.forEach(k => { const [x, y] = k.split(',').map(Number); d = Math.min(d, Math.abs(x - c) + Math.abs(y - r)); }); return d; };
     const R = rng(L.id.charCodeAt(0) * 131 + L.id.charCodeAt(2) * 17), dep = [];
-    const nd = L.exp ? 9 : 5;
+    const nd = L.exp ? 11 : 5;
     for (let tries = 0; dep.length < nd && tries < 900; tries++) {
       const c = Math.floor(R() * C), r = 2 + Math.floor(R() * (RW - 4)), d = dist(c, r);
       if (d >= 1 && d <= 3 && !dep.some(([x, y]) => Math.abs(x - c) + Math.abs(y - r) < 3)) dep.push([c, r]);
@@ -301,6 +298,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123f', items: ['news.126123k', 'news.126123l'] },
   { v: '1.26123e', items: ['news.126123i', 'news.126123j'] },
   { v: '1.26123d', items: ['news.126123g', 'news.126123h'] },
   { v: '1.26123c', items: ['news.126123e', 'news.126123f'] },

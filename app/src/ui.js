@@ -110,14 +110,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     for (const p of pos) {
       const { L, x, y, si } = p, i = HX.LEVELS.indexOf(L), rec = M().rec(s, L.id), open = M().unlocked(s, i), done = M().cleared(s, L);
-      const isCur = open && (L.tutorial ? !done : rec.stars < 3) && !cur, r = L.tutorial ? 40 : 46;
+      const isCur = open && (L.tutorial ? !done : rec.stars < 3) && !cur, r = L.tutorial ? 40 : L.exp ? 62 : 46;
       if (isCur) cur = [x, y];
       g += `<g class="xlv lvn ${open ? 'open' : 'locked'} ${isCur ? 'cur' : ''}" data-i="${i}" style="--c:${COL[si]}">`;
       if (isCur) g += `<circle cx="${x}" cy="${y}" r="${r + 26}" class="xhalo"/>`;
       g += `<polygon points="${hexPts(x, y, r)}" class="xhx ${rec.stars === 3 || (L.tutorial && done) ? 'full' : ''}"/>`;
       if (!open) g += icon(I().lock, x, y, 24, 'lk');
       else if (L.tutorial) { const k = L.towers[L.towers.length - 1]; g += `<image href="${Art().url(`t-${k}-1-null`, 46, c => Art().tower(c, k, 1, null), 1.4)}" x="${x - 23}" y="${y - 23}" width="46" height="46"/>`; }
-      else g += `<image href="${Art().url('e-' + L.main, 50, c => Art().enemy(c, L.main), 2)}" x="${x - 25}" y="${y - 25}" width="50" height="50"/>`;
+      else { const z = L.exp ? 68 : 50; g += `<image href="${Art().url('e-' + L.main, z, c => Art().enemy(c, L.main), 2)}" x="${x - z / 2}" y="${y - z / 2}" width="${z}" height="${z}"/>`; }
       g += `<text x="${x}" y="${y - r - 12}" class="xid">${L.id}</text>`;
       if (L.tutorial) { if (done) g += icon(I().check, x, y + r + 16, 22, 'son'); }
       else for (let k = 0; k < 3; k++) g += icon(I().star, x - 22 + k * 22, y + r + 16, 19, rec.obj[k] ? 'son' : 'soff');

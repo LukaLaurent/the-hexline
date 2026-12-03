@@ -317,7 +317,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (HX.BETA) grant('beta');
     if (uid === HX.ADMIN) grant('dev');
     const edit = async (id, fn) => { for (let k = 0; k < 4; k++) { const r = await io.loadSave(id); if (!r) return false; const d = M().fix(r.data); fn(d); if (await io.saveSave(id, d, r.rev)) return true; } return false; };
-    const closeRun = async old => { const G = old.state ? E().restore(old.state) : S.createGame(old); if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; } await io.putRun(uid, old); return r; };
+    const drop = async old => { old.done = true; old.result = { waves: 0, gone: true }; await io.putRun(uid, old); return { done: true, result: old.result }; };
+    const closeRun = async old => { if (old.level !== HX.DUEL_MAP.id && !HX.LEVELS.some(L => L.id === old.level)) return drop(old); let G; try { G = old.state ? E().restore(old.state) : S.createGame(old); } catch (e) { return drop(old); } if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; } await io.putRun(uid, old); return r; };
     if (action === 'deleteMe') { if (!io.deleteUser || body.confirm !== 'DELETE') return fail('delete'); await io.deleteUser(uid); await S.refreshGlobal(io); return { deleted: true }; }
     if (action === 'read') { await io.markRead(uid); return { inbox: await io.getMessages(uid) }; }
     if (action === 'duel') {
