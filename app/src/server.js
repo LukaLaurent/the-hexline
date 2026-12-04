@@ -9,7 +9,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const strip = s => { const o = JSON.parse(JSON.stringify(s)); for (const k of M().PREFS) delete o[k]; return o; };
   S.fresh = () => strip(M().fresh());
 
+  S.sbBase = sector => { const d = HX.LEVELS.filter(L => L.sector === sector && !L.exp && !L.tutorial).map(L => L.diff); return Math.round(d.reduce((a, b) => a + b, 0) / d.length * HX.SANDBOX.base * 100) / 100; };
+  S.sandboxRun = function (save, body, now, admin) {
+    if (!admin && !HX.role(save, 'exp')) return fail('locked');
+    const c = body.sandbox || {}, top = M().topSector(save), seed = 1 + Math.floor(Math.random() * 2147483000), t = now && now.getTime ? now.getTime() : Date.now();
+    const sb = { n: Math.max(1, Math.min(3, c.n | 0)), size: Math.max(0, Math.min(3, c.size | 0)), tier: Math.max(0, Math.min(top - 1, 4, c.tier | 0)), sector: top, base: S.sbBase(top), seed };
+    const mods = {};
+    for (const k of Object.keys(HX.MODS)) if (c.mods && c.mods[k]) mods[k] = true;
+    const cap = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(save).threatCap));
+    mods.threat = Math.max(0, Math.min(cap, Math.floor(+c.threat || 0)));
+    return { run: { kind: 'play', board: null, level: 'X-1', seed, opts: { ver: HX.VERSION, endless: true, mods, sb, cx2: (save.cx2 || 0) > t, surge: HX.surgeAt(t), auto: !!body.auto, boost: null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: [], tileCap: 0, fixed: [] } } };
+  };
   S.startRun = function (save, body, now, admin) {
+    if (body.sandbox) return S.sandboxRun(save, body, now, admin);
     if (body.board) {
       const ev = R().board(body.board, now);
       if (!ev || !ev.open) return fail('board');
@@ -132,8 +144,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   S.createGame = function (run) {
     if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B, { tileInv: [], fixed: run.opts.fixed });
-    const idx = run.level === HX.DUEL_MAP.id ? -1 : HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
-    return E().create(idx, { cx2: !!o.cx2, surge: o.surge || undefined, duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
+    const idx = run.opts.sb ? -2 : run.level === HX.DUEL_MAP.id ? -1 : HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
+    return E().create(idx, { sb: o.sb || undefined, cx2: !!o.cx2, surge: o.surge || undefined, duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
   };
   S.stepRun = function (save, run, body) {
     if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
@@ -178,7 +190,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     save.lastRun = duel ? null : { credits: r.credits, loot: r.loot, used: {} };
     const got = P().check(save);
     const duelRes = duel ? Object.assign(R().result(G), { credits: r.credits, loot: S.lootPart(G.loot) }) : undefined;
-    const score = !duel && !G.def.tutorial && run.kind === 'play' ? R().result(G) : undefined;
+    const score = !duel && !G.def.tutorial && !G.sb && run.kind === 'play' ? R().result(G) : undefined;
     run.result = { result: r, ach: got, duelRes };
     return { done: true, result: r, ach: got, duelRes, score };
   };
@@ -320,7 +332,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (uid === HX.ADMIN) grant('dev');
     const edit = async (id, fn) => { for (let k = 0; k < 4; k++) { const r = await io.loadSave(id); if (!r) return false; const d = M().fix(r.data); fn(d); if (await io.saveSave(id, d, r.rev)) return true; } return false; };
     const drop = async old => { old.done = true; old.result = { waves: 0, gone: true }; await io.putRun(uid, old); return { done: true, result: old.result }; };
-    const closeRun = async old => { if (old.level !== HX.DUEL_MAP.id && !HX.LEVELS.some(L => L.id === old.level)) return drop(old); let G; try { G = old.state ? E().restore(old.state) : S.createGame(old); } catch (e) { return drop(old); } if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; } await io.putRun(uid, old); return r; };
+    const closeRun = async old => { if (!(old.opts && old.opts.sb) && old.level !== HX.DUEL_MAP.id && !HX.LEVELS.some(L => L.id === old.level)) return drop(old); let G; try { G = old.state ? E().restore(old.state) : S.createGame(old); } catch (e) { return drop(old); } if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; } await io.putRun(uid, old); return r; };
     if (action === 'deleteMe') { if (!io.deleteUser || body.confirm !== 'DELETE') return fail('delete'); await io.deleteUser(uid); await S.refreshGlobal(io); return { deleted: true }; }
     if (action === 'read') { await io.markRead(uid); return { inbox: await io.getMessages(uid) }; }
     if (action === 'duel') {
@@ -445,7 +457,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const id = await io.putRun(uid, Object.assign({ step: 0, state: null, done: false }, st.run));
       if (duel) await io.patchDuel(duel.id, { [side + '_run']: id }, null);
       const o = st.run.opts;
-      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, surge: o.surge || null, cx2: !!o.cx2, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
+      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, surge: o.surge || null, cx2: !!o.cx2, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, sb: o.sb || null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
     }
     if (action === 'step') {
       const run = await io.getRun(uid, body.id);

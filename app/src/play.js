@@ -103,12 +103,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.starting = true;
     const S = HX.save, L = HX.LEVELS[idx];
     let res;
-    if (opt.sandbox) {
-      const seed = 1 + Math.floor(Math.random() * 2147483000), sb = opt.sandbox;
-      res = { run: { kind: 'sandbox', seed, B: HX.Meta.buffs(S), endless: true, mods: Object.assign({}, sb.mods || {}, { threat: sb.threat || 0 }), auto: !!S.opt.autoCall, def: HX.sandboxDef(sb, seed) } };
-      P.starting = false;
-    } else {
-    const body = opt.duel ? { duel: opt.duel, auto: !!S.opt.autoCall } : opt.ranked ? { board: opt.ranked.id, auto: !!S.opt.autoCall } : { level: L.id, endless: !!opt.endless, mods: opt.mods || {}, auto: !!S.opt.autoCall };
+    {
+    const body = opt.sandbox ? { sandbox: opt.sandbox, auto: !!S.opt.autoCall } : opt.duel ? { duel: opt.duel, auto: !!S.opt.autoCall } : opt.ranked ? { board: opt.ranked.id, auto: !!S.opt.autoCall } : { level: L.id, endless: !!opt.endless, mods: opt.mods || {}, auto: !!S.opt.autoCall };
     HX.UI.busy(true);
     res = await HX.Online.call('start', body);
     HX.UI.busy(false);
@@ -117,7 +113,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : res && res.error === 'duel' ? 'du.gone' : 'rk.fail')); if (opt.duel) HX.Community.loadDuels(); return; }
     const run = res.run;
     const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, surge: run.surge || undefined, cx2: !!run.cx2, ranked: run.rk || undefined, duelDef: run.duelDef || undefined, def: run.def || undefined }, tx));
+    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, surge: run.surge || undefined, cx2: !!run.cx2, ranked: run.rk || undefined, duelDef: run.duelDef || undefined, sb: run.sb || undefined }, tx));
     Object.assign(P.G, { log: [], run: run.id, sent: 0, li: 0, q: [] });
     if (run.kind === 'ranked') opt.ranked = HX.Ranked.board(run.board);
     P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null, duel: opt.duel || null, vs: run.vs || null, sandbox: opt.sandbox || null };
@@ -507,16 +503,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const ov = $('ov');
     ov.innerHTML = `<div class="spinwrap"><div class="spin"></div></div>`;
     ov.classList.remove('hidden');
-    if (G.def.sandbox) {
-      HX.Sound.play('lose');
-      ov.innerHTML = `<div class="card result lose sbres"><small class="rlvl">${I().flask} ${t('sb.title')}</small><h2>${G.quit ? t('quitT') : t('endlessover')}</h2>
-        <div class="rstats"><div><small>${t('wave')}</small><b>${Math.max(0, G.w - 1)}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div><div><small>${t('sb.danger')}</small><b>x${HX.sandboxDanger(P.opt.sandbox).toFixed(2)}</b></div></div>
-        <p class="muted">${t('sb.norw')}</p>${P.dmgBtn(G)}
-        <div class="row2"><button class="btn ghost" id="rReplay">${t('sb.again')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
-      $('rReplay').onclick = () => { P.G = null; P.start(-2, P.opt); };
-      $('rCont').onclick = () => P.exit();
-      return;
-    }
     P.sync();
     const res = await Promise.race([P.sendChunk(G, G.step, !!G.quit), new Promise(z => setTimeout(() => z({ error: 'timeout' }), 30000))]);
     if (P.G !== G) return;
@@ -540,6 +526,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgBtn(G)}
       ${G.def.tutorial || P.opt.duel || (!r.credits && lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
+    if (P.opt.sandbox) $('rReplay').textContent = t('sb.again');
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
     ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') { ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); const ex = ov.querySelector('.exs'); if (ex && ex.dataset.n) ex.lastChild.textContent = t('exearned', { n: HX.fmt(+ex.dataset.n * 2) }); } else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });

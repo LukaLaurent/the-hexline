@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123h';
+HX.VERSION = '1.26123i';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -228,8 +228,8 @@ HX.SECTORS = [
     const paths = n === 1 ? [serp(seed, cols, rows)] : multi(seed, n, cols, rows);
     const pool = mains.slice(), ms = [];
     while (ms.length < 3) ms.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
-    const minerals = [0].concat([1, 2, 3, 4].filter(i => cfg.min && cfg.min[i]));
-    const L = { id: 'X-1', sector: 1, exp: true, sandbox: true, cols, rows, paths, path: paths[0], mains: ms, main: ms[0], bosses: ms.map(m => bossOf[m]), boss: bossOf[ms[0]], mix: HX.ENEMY_KINDS.slice(), minerals, diff: Math.max(1, +cfg.base || 1) * HX.sandboxHp(cfg), waves: 30 };
+    const minerals = Array.from({ length: HX.sandboxTier(cfg) + 1 }, (_, i) => i);
+    const L = { id: 'X-1', sector: Math.max(1, Math.min(5, cfg.sector | 0)), exp: true, sandbox: true, cols, rows, paths, path: paths[0], mains: ms, main: ms[0], bosses: ms.map(m => bossOf[m]), boss: bossOf[ms[0]], mix: HX.ENEMY_KINDS.slice(), minerals, diff: Math.max(1, +cfg.base || 1) * HX.sandboxHp(cfg), waves: 30 };
     place(L, R, Math.round(cols * rows / 40));
     return L;
   };
@@ -266,9 +266,10 @@ HX.TILE_DROP = .0006;
 HX.TILE_ENCHANT = [{ cr: 50000, v: 5 }, { cr: 250000, v: 15 }, { cr: 1500000, v: 40 }, { cr: 8000000, v: 100 }];
 HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
 HX.PRIME = { dmg: .03, cost: L => ({ cores: 2 + L, credits: Math.round(250000 * Math.pow(1.35, L) / 1000) * 1000 }) };
-HX.SANDBOX = { sizes: [[11, 17], [13, 21], [15, 23], [17, 27]], entr: [1, 1.35, 1.75], mineral: .15 };
-HX.sandboxHp = cfg => 1 + HX.SANDBOX.mineral * [1, 2, 3, 4].filter(i => cfg.min && cfg.min[i]).length;
-HX.sandboxDanger = cfg => HX.SANDBOX.entr[Math.max(0, Math.min(2, (cfg.n | 0) - 1))] * HX.sandboxHp(cfg) * HX.threatHp(cfg.threat || 0) * (1 + Object.keys(HX.MODS).filter(k => cfg.mods && cfg.mods[k]).reduce((a, k) => a + HX.MODS[k].credits, 0));
+HX.SANDBOX = { sizes: [[11, 17], [13, 21], [15, 23], [17, 27]], size: [1.1, 1, .95, .9], entr: [1, 1.2, 1.4], min: [0, .15, .2, .25, .3], base: 1.4 };
+HX.sandboxTier = cfg => Math.max(0, Math.min(4, cfg.tier | 0));
+HX.sandboxHp = cfg => 1 + HX.SANDBOX.min.slice(1, HX.sandboxTier(cfg) + 1).reduce((a, b) => a + b, 0);
+HX.sandboxRw = cfg => HX.SANDBOX.entr[Math.max(0, Math.min(2, (cfg.n | 0) - 1))] * (HX.SANDBOX.size[cfg.size | 0] || 1) * HX.sandboxHp(cfg);
 HX.KEYBIND = { barrage: ['1', 'a'], halt: ['2', 'z'] };
 HX.keyName = k => k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k;
 HX.keyOf = e => { const m = /^Digit(\d)$/.exec(e.code || '') || /^Numpad(\d)$/.exec(e.code || ''); return m ? m[1] : String(e.key || '').toLowerCase(); };
@@ -319,6 +320,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123i', items: ['news.126123r', 'news.126123s'] },
   { v: '1.26123h', items: ['news.126123p', 'news.126123q'] },
   { v: '1.26123g', items: ['news.126123m', 'news.126123n', 'news.126123o'] },
   { v: '1.26123f', items: ['news.126123k', 'news.126123l'] },

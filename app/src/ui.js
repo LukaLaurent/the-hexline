@@ -402,19 +402,25 @@ var HX = globalThis.HX || (globalThis.HX = {});
     wrap.onwheel = e => { if (e.target.closest('.node-card:not(.hidden),.tree-tools')) return; e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); };
   };
 
-  U.sbCfg = () => { let c = null; try { c = JSON.parse(localStorage.getItem('hexline.sb')); } catch (e) { } return Object.assign({ n: 1, size: 1, min: {}, mods: {}, threat: 0 }, c || {}); };
+  U.sbCfg = () => { let c = null; try { c = JSON.parse(localStorage.getItem('hexline.sb')); } catch (e) { } c = Object.assign({ n: 1, size: 1, tier: 0, mods: {}, threat: 0 }, c || {}); delete c.min; delete c.base; return c; };
   U.sandboxSheet = function () {
-    const s = S(), c = U.sbCfg(), capT = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(s).threatCap));
-    c.threat = Math.min(capT, c.threat || 0);
+    const s = S(), c = U.sbCfg(), capT = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(s).threatCap)), top = M().topSector(s), maxT = Math.min(4, top - 1);
+    c.threat = Math.min(capT, c.threat || 0); c.tier = Math.min(maxT, c.tier | 0);
     const keep = () => localStorage.setItem('hexline.sb', JSON.stringify(c));
-    const seg = (key, vals) => `<div class="seg sm sbseg">${vals.map(([v, l]) => `<button data-sb="${key}" data-v="${v}" class="${c[key] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const pct = v => (v >= 1 ? '+' : '-') + Math.round(Math.abs(v - 1) * 100) + '%';
+    const chip = v => `<em class="sbchip ${v > 1.001 ? 'up' : v < .999 ? 'down' : ''}">${Math.abs(v - 1) < .001 ? t('sb.even') : pct(v) + ' ' + t('sb.rw')}</em>`;
     const draw = () => {
-      $('sheet').innerHTML = `<div class="sh-head"><div><small>${I().flask} ${t('exp.title')}</small><h2>${t('sb.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+      const hp = HX.sandboxHp(c) * HX.threatHp(c.threat), mc = Object.keys(HX.MODS).filter(k => c.mods[k]).reduce((a, k) => a + HX.MODS[k].credits, 0);
+      const rw = HX.sandboxRw(c) * (1 + mc + HX.threatCredits(c.threat) - 1);
+      const entr = [1, 2, 3].map(n => `<button class="sbcard ${c.n === n ? 'on' : ''}" data-sb="n" data-v="${n}"><span class="sbspawn">${'<i></i>'.repeat(n)}</span><b>${n}</b><small>${t(n > 1 ? 'sb.entrs' : 'sb.entr1')}</small>${chip(HX.SANDBOX.entr[n - 1])}</button>`).join('');
+      const sizes = HX.SANDBOX.sizes.map(([w, h], i) => `<button class="sbcard ${c.size === i ? 'on' : ''}" data-sb="size" data-v="${i}"><span class="sbgrid"><i style="width:${w * 2}px;height:${h * 2}px"></i></span><b>${t('sb.sz' + i)}</b><small>${w} x ${h}</small>${chip(HX.SANDBOX.size[i])}</button>`).join('');
+      const mins = HX.MINERALS.map((m, i) => { const lock = i > maxT, on = i <= c.tier; return `<button class="sbstep ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-mi="${i}" ${lock ? 'disabled' : ''} style="--mc:${m.color}"><span class="sbgem">${lock ? I().lock : Art().mineralImg(i, 30)}</span><b>${t('m.' + HX.MINERAL_KEYS[i])}</b><small>${lock ? t('sb.secn', { n: i + 1 }) : i ? '+' + Math.round(HX.SANDBOX.min[i] * 100) + '% ' + t('sb.hp') : t('sb.base')}</small></button>`; }).join('');
+      $('sheet').innerHTML = `<div class="sh-head"><div><small>${I().flask} ${t('exp.title')}  ·  ${t('sector')} ${top}</small><h2>${t('sb.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
         <p class="exptag">${I().flask} ${t('sb.d')}</p>
-        <div class="sbdanger"><small>${t('sb.danger')}</small><b>x${HX.sandboxDanger(c).toFixed(2)}</b></div>
-        <h4>${t('sb.entr')}</h4>${seg('n', [1, 2, 3].map(n => [n, `${n}  ·  x${HX.SANDBOX.entr[n - 1]}`]))}
-        <h4>${t('sb.size')}</h4>${seg('size', HX.SANDBOX.sizes.map(([w, h], i) => [i, `${t('sb.sz' + i)}  ${w}x${h}`]))}
-        <h4>${t('sb.min')}</h4><div class="sbmins">${HX.MINERALS.map((m, i) => `<button class="sbmin ${!i || c.min[i] ? 'on' : ''} ${i ? '' : 'fixed'}" data-mi="${i}" ${i ? '' : 'disabled'}>${Art().mineralImg(i, 30)}<span>${t('m.' + HX.MINERAL_KEYS[i])}</span><small>${i ? '+' + Math.round(HX.SANDBOX.mineral * 100) + '% ' + t('sb.hp') : t('sb.base')}</small></button>`).join('')}</div>
+        <div class="sbsum"><div class="hp"><small>${t('sb.hpT')}</small><b>x${hp.toFixed(2)}</b></div><div class="rw"><small>${t('sb.rwT')}</small><b>x${rw.toFixed(2)}</b></div></div>
+        <h4>${t('sb.entr')}</h4><div class="sbcards c3">${entr}</div>
+        <h4>${t('sb.size')}</h4><div class="sbcards c4">${sizes}</div>
+        <h4>${t('sb.min')}</h4><p class="muted sbhint">${t('sb.minh')}</p><div class="sbtrack">${mins}</div>
         <h4>${t('modifiers')}</h4>
         <div class="threat"><div class="th-top"><b>${t('threat')} <span id="thV">${c.threat}</span></b><small>${t('hpx', { v: HX.fmtx(HX.threatHp(c.threat)) })}</small></div><div class="th-row"><button class="rb" id="thMinus">${I().minus}</button><input type="range" id="thr" min="0" max="${capT}" step="1" value="${c.threat}"><button class="rb" id="thPlus">${I().plus}</button></div></div>
         <div class="mods">${Object.keys(HX.MODS).map(k => `<button class="mod ${c.mods[k] ? 'on' : ''}" data-m="${k}"><i>${c.mods[k] ? I().check : ''}</i><span><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></span></button>`).join('')}</div>
@@ -422,16 +428,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('shClose').onclick = U.closeSheet;
       const re = () => { keep(); const y = $('sheet').scrollTop; draw(); $('sheet').scrollTop = y; };
       $('sheet').querySelectorAll('[data-sb]').forEach(b => b.onclick = () => { c[b.dataset.sb] = +b.dataset.v; HX.Sound.play('ui'); re(); });
-      $('sheet').querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const i = +b.dataset.mi; c.min[i] = !c.min[i]; HX.Sound.play('ui'); re(); });
+      $('sheet').querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const i = +b.dataset.mi; c.tier = i === c.tier ? Math.max(0, i - 1) : i; HX.Sound.play('ui'); re(); });
       $('sheet').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { c.mods[b.dataset.m] = !c.mods[b.dataset.m]; HX.Sound.play('ui'); re(); });
       const step = v => { c.threat = Math.max(0, Math.min(capT, v)); re(); };
       $('thr').onchange = e => step(+e.target.value);
       $('thr').oninput = e => { $('thV').textContent = e.target.value; };
       $('thMinus').onclick = () => step(c.threat - 1); $('thPlus').onclick = () => step(c.threat + 1);
-      $('sbGo').onclick = () => {
-        const top = M().topSector(s), base = Math.max(...HX.LEVELS.filter(L => L.sector === top && !L.exp && !L.tutorial).map(L => L.diff));
-        keep(); U.closeSheet(); HX.Play.start(-2, { sandbox: Object.assign(JSON.parse(JSON.stringify(c)), { base }) });
-      };
+      $('sbGo').onclick = () => { keep(); U.closeSheet(); HX.Play.start(-2, { sandbox: JSON.parse(JSON.stringify(c)) }); };
     };
     draw();
     U.openSheet();

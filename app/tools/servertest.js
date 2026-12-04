@@ -16,7 +16,7 @@ async function play(start, who = uid, stopW = 25) {
   if (r.error) return { error: r.error };
   const run = r.run;
   const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ surge: run.surge || undefined, cx2: !!run.cx2, buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
+  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(run.sb ? -2 : HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ sb: run.sb || undefined, surge: run.surge || undefined, cx2: !!run.cx2, buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
   const log = [];
   if (start.tile && G.tileInv.length) { outer: for (let r = 2; r < 15; r++) for (let c = 0; c < 11; c++) if (!G.L.road.has(c + ',' + r)) { const a = [G.step, 'T', G.tileInv[0].id, c, r]; if (E.apply(G, a)) { log.push(a); break outer; } } }
   G.fixedSeen = Object.values(G.tiles).filter(x => x.fixed).length;
@@ -356,5 +356,19 @@ async function play(start, who = uid, stopW = 25) {
     ok('harvest fires on the first tower hit once ready', f2 >= 60 && G2.harvestT > 0, 'fired at ' + f2.toFixed(1));
   }
   r = await S.route(HX.ADMIN, 'online', { version: V }, io);
+  {
+    const lock = await call('start', { sandbox: { n: 3, size: 0, tier: 4 } });
+    ok('beta map needs the experimental role', lock.error === 'locked');
+    io.db.saves[uid].data.grants = (io.db.saves[uid].data.grants || []).concat('exp');
+    const before = JSON.parse(JSON.stringify(io.db.saves[uid].data));
+    const top = M.topSector(before);
+    const p = await play({ sandbox: { n: 3, size: 0, tier: 4, threat: 2, mods: { overdrive: true, bogus: true } } }, uid, 22);
+    const after = io.db.saves[uid].data, rs = io.db.runs ? Object.values(io.db.runs).pop() : null;
+    ok('beta map run is checked by the server', p.res && p.res.done && !p.res.error, p.res && p.res.error);
+    ok('beta map gives credits', p.res.result.credits > 0 && after.credits > before.credits, 'credits ' + p.res.result.credits);
+    ok('beta map leaves no level record', !after.levels['X-1'] && !(after.stats.lv || {})['X-1']);
+    ok('beta map clamps setup to the top sector', p.G.def.sector === top && p.G.def.minerals.length === Math.min(5, top) && p.G.L.paths.length === 3, 'sector ' + p.G.def.sector + ' minerals ' + p.G.def.minerals.join(','));
+    ok('beta map drops unknown modifiers', !p.G.mods.bogus && p.G.mods.overdrive);
+  }
   ok('admin sees who is online', r.list && r.list.some(p => p.name === 'Rival'));
 })();

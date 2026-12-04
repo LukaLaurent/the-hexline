@@ -45,7 +45,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.diff = (G, w) => G.mul * (1 + ((G.rdiff || G.def.diff || 1) - 1) * (.3 + .7 * Math.min(1, (w - 1) / 15)));
 
   E.create = function (levelIdx, opt = {}) {
-    const def = opt.def ? opt.def : levelIdx === -1 && opt.duelDef ? Object.assign({}, HX.levelDef(-1), opt.duelDef) : HX.levelDef(levelIdx);
+    const def = opt.sb ? HX.sandboxDef(opt.sb, opt.sb.seed) : levelIdx === -1 && opt.duelDef ? Object.assign({}, HX.levelDef(-1), opt.duelDef) : HX.levelDef(levelIdx);
     const rk = opt.ranked || null, hell = !!rk && rk.mode !== 'f';
     const B = hell ? E.defaultBuffs() : (opt.buffs || E.defaultBuffs());
     if (hell) for (const k in B.lvlMax) B.lvlMax[k] = HX.RANKED.lvlMax;
@@ -56,7 +56,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     let ml = 0;
     for (const k in mods) if (mods[k] && HX.MODS[k]) ml += HX.MODS[k].loot || 0;
     const G = {
-      duelDef: levelIdx === -1 && opt.duelDef ? opt.duelDef : null, ranked: rk, rdiff: rk ? HX.RANKED.diff : 0, step: 0, usage: {}, enKills: 0, mined: 0, modLoot: 1 + ml * (B.modMult || 1),
+      duelDef: levelIdx === -1 && opt.duelDef ? opt.duelDef : null, ranked: rk, rdiff: rk ? HX.RANKED.diff : 0, step: 0, usage: {}, enKills: 0, mined: 0, modLoot: (1 + ml * (B.modMult || 1)) * (opt.sb ? HX.sandboxRw(opt.sb) : 1), sb: opt.sb || null,
       idx: levelIdx, def, L: E.layout(def), B, mods, endless, mul: HX.SECTORS[def.sector].mul,
       coins: hell ? HX.RANKED.coins : HX.START_COINS + B.startCoins, lives, maxLives: lives, w: 0, maxW,
       timer: 0, running: false, queue: [], enemies: [], towers: {}, proj: [], fx: [], ev: [], time: 0, over: null,
@@ -86,7 +86,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   E.restore = function (str) {
     const o = JSON.parse(str), G = o;
-    G.def = o.idx === -1 && o.duelDef ? Object.assign({}, HX.levelDef(-1), o.duelDef) : HX.levelDef(o.idx); G.L = E.layout(G.def);
+    G.def = o.sb ? HX.sandboxDef(o.sb, o.sb.seed) : o.idx === -1 && o.duelDef ? Object.assign({}, HX.levelDef(-1), o.duelDef) : HX.levelDef(o.idx); G.L = E.layout(G.def);
     G.maxW = o.maxW === -1 ? Infinity : o.maxW;
     G.deposits = new Set(o.deposits);
     G.fx = []; G.ev = [];
