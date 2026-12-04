@@ -45,7 +45,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.diff = (G, w) => G.mul * (1 + ((G.rdiff || G.def.diff || 1) - 1) * (.3 + .7 * Math.min(1, (w - 1) / 15)));
 
   E.create = function (levelIdx, opt = {}) {
-    const def = levelIdx === -1 && opt.duelDef ? Object.assign({}, HX.levelDef(-1), opt.duelDef) : HX.levelDef(levelIdx);
+    const def = opt.def ? opt.def : levelIdx === -1 && opt.duelDef ? Object.assign({}, HX.levelDef(-1), opt.duelDef) : HX.levelDef(levelIdx);
     const rk = opt.ranked || null, hell = !!rk && rk.mode !== 'f';
     const B = hell ? E.defaultBuffs() : (opt.buffs || E.defaultBuffs());
     if (hell) for (const k in B.lvlMax) B.lvlMax[k] = HX.RANKED.lvlMax;

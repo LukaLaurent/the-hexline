@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}${window.hxDesktop ? `<button id="navQuit" class="navquit">${I().power}<span data-t="dk.tab"></span></button>` : ''}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="cxpill hidden" id="cxpill"></span><button class="spill" id="spill"></button><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="cxpill hidden" id="cxpill"></span><button class="spill" id="spill"></button><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="sbpill hidden" id="sbpill">${I().flask}<span></span></button><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     const rot = document.createElement('div');
     rot.id = 'rotate';
@@ -28,6 +28,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('spill').onclick = () => { HX.Sound.play('ui'); U.surgeSheet(); };
     U.surgePill(); setInterval(U.surgePill, 30000);
     $('apX').onclick = () => { const s = S(); s.seen.apromo = true; M().save(s); HX.Sound.play('ui'); U.wallet(); };
+    $('sbpill').onclick = () => { HX.Sound.play('ui'); U.sandboxSheet(); };
     $('expT').onclick = () => { const s = S(); if (!U.expOk()) return; s.opt.xp = !s.opt.xp; M().save(s); HX.Sound.play('ui'); U.flash(t(s.opt.xp ? 'exp.on' : 'exp.off')); U.wallet(); if (U.tab === 'sectors') U.show('sectors'); };
     window.addEventListener('resize', () => { clearTimeout(U.rt); U.rt = setTimeout(() => { if (!document.body.classList.contains('ingame') && (U.tab === 'sectors' || U.tab === 'research')) U.show(U.tab); }, 150); });
   };
@@ -35,7 +36,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.wallet = function () {
     const cr = S().credits, short = innerWidth < 520 && cr >= 1e5, u = cr >= 1e12 ? [1e12, 'T'] : cr >= 1e9 ? [1e9, 'B'] : cr >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
     $('report').classList.toggle('pin', U.rvShow());
-    $('expT').classList.toggle('hidden', !U.expOk()); $('expT').classList.toggle('on', U.expOn()); $('expT').title = t('exp.title');
+    $('expT').classList.toggle('hidden', !U.expOk()); $('sbpill').classList.toggle('hidden', !U.expOn()); $('sbpill').querySelector('span').textContent = t('sb.pill'); $('expT').classList.toggle('on', U.expOn()); $('expT').title = t('exp.title');
     const ap = $('apill'), desk = !window.hxDesktop && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     ap.classList.toggle('hidden', !(desk && HX.ready && !S().seen.apromo));
     ap.querySelector('.ao span').textContent = t('ap.pill'); ap.querySelector('.ao small').textContent = t('ap.new');
@@ -401,6 +402,40 @@ var HX = globalThis.HX || (globalThis.HX = {});
     wrap.onwheel = e => { if (e.target.closest('.node-card:not(.hidden),.tree-tools')) return; e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0015, -e.deltaY)); };
   };
 
+  U.sbCfg = () => { let c = null; try { c = JSON.parse(localStorage.getItem('hexline.sb')); } catch (e) { } return Object.assign({ n: 1, size: 1, min: {}, mods: {}, threat: 0 }, c || {}); };
+  U.sandboxSheet = function () {
+    const s = S(), c = U.sbCfg(), capT = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(s).threatCap));
+    c.threat = Math.min(capT, c.threat || 0);
+    const keep = () => localStorage.setItem('hexline.sb', JSON.stringify(c));
+    const seg = (key, vals) => `<div class="seg sm sbseg">${vals.map(([v, l]) => `<button data-sb="${key}" data-v="${v}" class="${c[key] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const draw = () => {
+      $('sheet').innerHTML = `<div class="sh-head"><div><small>${I().flask} ${t('exp.title')}</small><h2>${t('sb.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
+        <p class="exptag">${I().flask} ${t('sb.d')}</p>
+        <div class="sbdanger"><small>${t('sb.danger')}</small><b>x${HX.sandboxDanger(c).toFixed(2)}</b></div>
+        <h4>${t('sb.entr')}</h4>${seg('n', [1, 2, 3].map(n => [n, `${n}  ·  x${HX.SANDBOX.entr[n - 1]}`]))}
+        <h4>${t('sb.size')}</h4>${seg('size', HX.SANDBOX.sizes.map(([w, h], i) => [i, `${t('sb.sz' + i)}  ${w}x${h}`]))}
+        <h4>${t('sb.min')}</h4><div class="sbmins">${HX.MINERALS.map((m, i) => `<button class="sbmin ${!i || c.min[i] ? 'on' : ''} ${i ? '' : 'fixed'}" data-mi="${i}" ${i ? '' : 'disabled'}>${Art().mineralImg(i, 30)}<span>${t('m.' + HX.MINERAL_KEYS[i])}</span><small>${i ? '+' + Math.round(HX.SANDBOX.mineral * 100) + '% ' + t('sb.hp') : t('sb.base')}</small></button>`).join('')}</div>
+        <h4>${t('modifiers')}</h4>
+        <div class="threat"><div class="th-top"><b>${t('threat')} <span id="thV">${c.threat}</span></b><small>${t('hpx', { v: HX.fmtx(HX.threatHp(c.threat)) })}</small></div><div class="th-row"><button class="rb" id="thMinus">${I().minus}</button><input type="range" id="thr" min="0" max="${capT}" step="1" value="${c.threat}"><button class="rb" id="thPlus">${I().plus}</button></div></div>
+        <div class="mods">${Object.keys(HX.MODS).map(k => `<button class="mod ${c.mods[k] ? 'on' : ''}" data-m="${k}"><i>${c.mods[k] ? I().check : ''}</i><span><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></span></button>`).join('')}</div>
+        <div class="sh-actions"><button class="btn primary big" id="sbGo">${I().play} ${t('sb.go')}</button></div>`;
+      $('shClose').onclick = U.closeSheet;
+      const re = () => { keep(); const y = $('sheet').scrollTop; draw(); $('sheet').scrollTop = y; };
+      $('sheet').querySelectorAll('[data-sb]').forEach(b => b.onclick = () => { c[b.dataset.sb] = +b.dataset.v; HX.Sound.play('ui'); re(); });
+      $('sheet').querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const i = +b.dataset.mi; c.min[i] = !c.min[i]; HX.Sound.play('ui'); re(); });
+      $('sheet').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { c.mods[b.dataset.m] = !c.mods[b.dataset.m]; HX.Sound.play('ui'); re(); });
+      const step = v => { c.threat = Math.max(0, Math.min(capT, v)); re(); };
+      $('thr').onchange = e => step(+e.target.value);
+      $('thr').oninput = e => { $('thV').textContent = e.target.value; };
+      $('thMinus').onclick = () => step(c.threat - 1); $('thPlus').onclick = () => step(c.threat + 1);
+      $('sbGo').onclick = () => {
+        const top = M().topSector(s), base = Math.max(...HX.LEVELS.filter(L => L.sector === top && !L.exp && !L.tutorial).map(L => L.diff));
+        keep(); U.closeSheet(); HX.Play.start(-2, { sandbox: Object.assign(JSON.parse(JSON.stringify(c)), { base }) });
+      };
+    };
+    draw();
+    U.openSheet();
+  };
   U.coreCard = function (k) {
     if (k === 'prime') return U.primeCard();
     const s = S(), el = $('nodeCard'), L = s.coreLvl[k] || 0, c = HX.CORES.cost(L), have = s.cores[k] || 0, maxed = L >= HX.CORES.max;
@@ -1128,13 +1163,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.notesSheet = function () {
     const s = S(), N = U.notes(), inbox = HX.Online.inbox.slice(), unread = inbox.some(m => !m.read);
     const fresh = inbox.filter(m => !m.read), old = inbox.filter(m => m.read);
-    const mh = m => `<div class="msg ${m.read ? '' : 'new'}" data-mid="${m.id}"><div class="mh">${m.meta ? `<i class="mdu">${I().duel}</i><b>${t('du.title')}</b>` : `${HX.appIcon}<b>${t('msg.from')}</b>`}<small>${new Date(m.created_at || m.at).toLocaleString(HX.lang)}</small></div>${m.text || m.meta ? '<p></p>' : ''}${m.gift ? `<div class="mg">${I().chest}<span>${giftTxt(m.gift)}</span></div>` : ''}${m.meta && m.meta.d ? `<button class="btn ghost sm mgo">${I().duel} ${t('du.open')}</button>` : ''}</div>`;
+    const evc = m => { const x = m.meta, rk = x.r <= 3 ? 'r' + x.r : 'rx', hell = x.m === 'h', head = x.k === 'global' ? t(hell ? 'ev.ghell' : 'ev.global') : t('ev.' + x.k) + (x.lvl ? '  ·  ' + x.lvl : ''); return `<div class="msg evrw ${rk} ${hell ? 'hell' : ''} ${m.read ? '' : 'new'}" data-mid="${m.id}"><div class="evmed"><svg viewBox="0 0 60 60"><path d="M30 4 L52 16 L52 44 L30 56 L8 44 L8 16Z" class="m1"/><path d="M30 11 L46 20 L46 40 L30 49 L14 40 L14 20Z" class="m2"/></svg><b>#${x.r}</b></div><div class="evbd"><div class="evtop"><small>${head}</small><span class="evmode">${hell ? I().flame : I().wave}${t('mode.' + (x.m || 'f'))}</span></div><h5>${t('ev.place', { r: x.r })}</h5><div class="evkeys">${(x.keys || []).map(([i, q]) => `<span title="${t('key.' + i)}">${Art().keyImg(i, 30)}${q > 1 ? `<em>x${q}</em>` : ''}</span>`).join('')}</div></div><small class="evdate">${new Date(m.created_at || m.at).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' })}</small></div>`; };
+    const kindOf = x => x.t === 'ment' || x.t === 'mute' ? [I().chat, t('tab.community')] : [I().duel, t('du.title')];
+    const mh = m => m.meta && m.meta.t === 'evrw' ? evc(m) : `<div class="msg ${m.read ? '' : 'new'}" data-mid="${m.id}"><div class="mh">${m.meta ? `<i class="mdu">${kindOf(m.meta)[0]}</i><b>${kindOf(m.meta)[1]}</b>` : `${HX.appIcon}<b>${t('msg.from')}</b>`}<small>${new Date(m.created_at || m.at).toLocaleString(HX.lang)}</small></div>${m.text || m.meta ? '<p></p>' : ''}${m.gift ? `<div class="mg">${I().chest}<span>${giftTxt(m.gift)}</span></div>` : ''}${m.meta && m.meta.d ? `<button class="btn ghost sm mgo">${I().duel} ${t('du.open')}</button>` : ''}</div>`;
     $('sheet').innerHTML = `<div class="sh-head"><div><h2>${t('notes')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
       ${fresh.length ? `<h4>${t('msg.title')}</h4><div class="inbox">${fresh.map(mh).join('')}</div>` : ''}
       ${old.length ? `<details class="oldnews oldmsg"><summary>${t('msg.old', { n: old.length })}</summary><div class="inbox">${old.map(mh).join('')}</div></details>` : ''}
       <h4>${t('whatsnew')}</h4>${(nv => nv(HX.NEWS[0], N.fresh) + `<details class="oldnews"><summary>${t('oldver', { n: HX.NEWS.length - 1 })}</summary>${HX.NEWS.slice(1).map(n => nv(n, false)).join('')}</details>`)((n, fresh) => `<div class="news ${fresh ? 'new' : ''}"><b>${t('version', { v: n.v })}</b><ul>${n.items.map(k => `<li>${t(k)}</li>`).join('')}</ul></div>`)}`;
     $('shClose').onclick = U.closeSheet;
-    $('sheet').querySelectorAll('.msg').forEach(el => { const m = inbox.find(x => String(x.id) === el.dataset.mid); if (!m) return; const p = el.querySelector('p'); if (p) p.textContent = HX.Community.msgText(m); const go = el.querySelector('.mgo'); if (go) go.onclick = () => { U.closeSheet(); HX.Community.open('duels'); }; });
+    $('sheet').querySelectorAll('.msg').forEach(el => { const m = inbox.find(x => String(x.id) === el.dataset.mid); if (!m) return; const p = el.querySelector('.mh ~ p'); if (p) p.textContent = HX.Community.msgText(m); const go = el.querySelector('.mgo'); if (go) go.onclick = () => { U.closeSheet(); HX.Community.open('duels'); }; });
     inbox.forEach(m => { m.read = true; });
     if (unread) HX.Online.call('read').then(() => U.wallet());
     s.news = HX.NEWS[0].v; M().save(s);

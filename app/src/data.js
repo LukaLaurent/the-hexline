@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123g';
+HX.VERSION = '1.26123h';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -174,6 +174,18 @@ HX.SECTORS = [
     }
     return out;
   }
+  function place(L, R, nd) {
+    const road = new Set(), C = L.cols || HX.COLS, RW = L.rows || HX.ROWS;
+    for (const P of L.paths || [L.path]) for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= m; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`); }
+    const dist = (c, r) => { let d = 99; road.forEach(k => { const [x, y] = k.split(',').map(Number); d = Math.min(d, Math.abs(x - c) + Math.abs(y - r)); }); return d; };
+    const dep = [];
+    for (let tries = 0; dep.length < nd && tries < 900; tries++) {
+      const c = Math.floor(R() * C), r = 2 + Math.floor(R() * (RW - 4)), d = dist(c, r);
+      if (d >= 1 && d <= 3 && !dep.some(([x, y]) => Math.abs(x - c) + Math.abs(y - r) < 3)) dep.push([c, r]);
+    }
+    L.deposits = dep;
+    if (L.minerals) L.depMin = dep.map((_, i) => L.minerals[i % L.minerals.length]);
+  }
   const mains = ['drone', 'dart', 'bulwark', 'glider', 'splitter', 'brute'];
   const bossOf = { drone: 'monolith', dart: 'swarmcore', bulwark: 'aegis', glider: 'phaser', splitter: 'fission', brute: 'colossus' };
   const mixS1 = [[], ['drone'], ['drone', 'dart'], ['drone', 'bulwark'], ['dart', 'mender'], ['bulwark', 'mender', 'glider', 'splitter']];
@@ -208,19 +220,19 @@ HX.SECTORS = [
     if (L.tutorial) continue;
     const n = +L.id.split('-')[1];
     L.waves = L.sector === 6 ? [50, 60, 70][n - 1] : L.sector === 5 ? [45, 50, 55, 60, 65, 70][n - 1] : L.sector === 4 && n >= 4 ? [35, 40, 45][n - 4] : n === 5 ? 35 : n === 6 ? 40 : 30;
-    const road = new Set(), C = L.cols || HX.COLS, RW = L.rows || HX.ROWS;
-    for (const P of L.paths || [L.path]) for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= m; k++) road.add(`${a[0] + Math.sign(b[0] - a[0]) * k},${a[1] + Math.sign(b[1] - a[1]) * k}`); }
-    const dist = (c, r) => { let d = 99; road.forEach(k => { const [x, y] = k.split(',').map(Number); d = Math.min(d, Math.abs(x - c) + Math.abs(y - r)); }); return d; };
-    const R = rng(L.id.charCodeAt(0) * 131 + L.id.charCodeAt(2) * 17), dep = [];
-    const nd = L.exp ? 11 : 5;
-    for (let tries = 0; dep.length < nd && tries < 900; tries++) {
-      const c = Math.floor(R() * C), r = 2 + Math.floor(R() * (RW - 4)), d = dist(c, r);
-      if (d >= 1 && d <= 3 && !dep.some(([x, y]) => Math.abs(x - c) + Math.abs(y - r) < 3)) dep.push([c, r]);
-    }
-    L.deposits = dep;
-    if (L.minerals) L.depMin = dep.map((_, i) => L.minerals[i % L.minerals.length]);
+    place(L, rng(L.id.charCodeAt(0) * 131 + L.id.charCodeAt(2) * 17), L.exp ? 11 : 5);
   }
   HX.LEVELS = levels;
+  HX.sandboxDef = function (cfg, seed) {
+    const R = rng(seed), [cols, rows] = HX.SANDBOX.sizes[cfg.size] || HX.SANDBOX.sizes[1], n = Math.max(1, Math.min(3, cfg.n | 0));
+    const paths = n === 1 ? [serp(seed, cols, rows)] : multi(seed, n, cols, rows);
+    const pool = mains.slice(), ms = [];
+    while (ms.length < 3) ms.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
+    const minerals = [0].concat([1, 2, 3, 4].filter(i => cfg.min && cfg.min[i]));
+    const L = { id: 'X-1', sector: 1, exp: true, sandbox: true, cols, rows, paths, path: paths[0], mains: ms, main: ms[0], bosses: ms.map(m => bossOf[m]), boss: bossOf[ms[0]], mix: HX.ENEMY_KINDS.slice(), minerals, diff: Math.max(1, +cfg.base || 1) * HX.sandboxHp(cfg), waves: 30 };
+    place(L, R, Math.round(cols * rows / 40));
+    return L;
+  };
 })();
 HX.DUEL_MAP = { id: 'D-1', sector: 2, duel: true, main: 'drone', mix: ['dart', 'bulwark', 'glider', 'splitter', 'mender', 'brute'], boss: 'colossus', diff: 2, waves: 30, path: [[1, 0], [1, 15], [9, 15], [9, 2], [3, 2], [3, 13], [7, 13], [7, 4], [5, 4], [5, 10]], deposits: [[2, 8], [8, 9], [0, 12], [10, 5], [4, 11]] };
 HX.levelDef = i => i === -1 ? HX.DUEL_MAP : HX.LEVELS[i];
@@ -254,6 +266,9 @@ HX.TILE_DROP = .0006;
 HX.TILE_ENCHANT = [{ cr: 50000, v: 5 }, { cr: 250000, v: 15 }, { cr: 1500000, v: 40 }, { cr: 8000000, v: 100 }];
 HX.CORES = { max: 5, chance: .04, cost: L => ({ cores: L + 1, credits: Math.round(4000 * Math.pow(2.6, L) / 100) * 100 }) };
 HX.PRIME = { dmg: .03, cost: L => ({ cores: 2 + L, credits: Math.round(250000 * Math.pow(1.35, L) / 1000) * 1000 }) };
+HX.SANDBOX = { sizes: [[11, 17], [13, 21], [15, 23], [17, 27]], entr: [1, 1.35, 1.75], mineral: .15 };
+HX.sandboxHp = cfg => 1 + HX.SANDBOX.mineral * [1, 2, 3, 4].filter(i => cfg.min && cfg.min[i]).length;
+HX.sandboxDanger = cfg => HX.SANDBOX.entr[Math.max(0, Math.min(2, (cfg.n | 0) - 1))] * HX.sandboxHp(cfg) * HX.threatHp(cfg.threat || 0) * (1 + Object.keys(HX.MODS).filter(k => cfg.mods && cfg.mods[k]).reduce((a, k) => a + HX.MODS[k].credits, 0));
 HX.KEYBIND = { barrage: ['1', 'a'], halt: ['2', 'z'] };
 HX.keyName = k => k === ' ' ? 'Space' : k.length === 1 ? k.toUpperCase() : k;
 HX.keyOf = e => { const m = /^Digit(\d)$/.exec(e.code || '') || /^Numpad(\d)$/.exec(e.code || ''); return m ? m[1] : String(e.key || '').toLowerCase(); };
@@ -304,6 +319,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123h', items: ['news.126123p', 'news.126123q'] },
   { v: '1.26123g', items: ['news.126123m', 'news.126123n', 'news.126123o'] },
   { v: '1.26123f', items: ['news.126123k', 'news.126123l'] },
   { v: '1.26123e', items: ['news.126123i', 'news.126123j'] },

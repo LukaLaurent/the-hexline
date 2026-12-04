@@ -102,18 +102,25 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (P.starting) return;
     P.starting = true;
     const S = HX.save, L = HX.LEVELS[idx];
+    let res;
+    if (opt.sandbox) {
+      const seed = 1 + Math.floor(Math.random() * 2147483000), sb = opt.sandbox;
+      res = { run: { kind: 'sandbox', seed, B: HX.Meta.buffs(S), endless: true, mods: Object.assign({}, sb.mods || {}, { threat: sb.threat || 0 }), auto: !!S.opt.autoCall, def: HX.sandboxDef(sb, seed) } };
+      P.starting = false;
+    } else {
     const body = opt.duel ? { duel: opt.duel, auto: !!S.opt.autoCall } : opt.ranked ? { board: opt.ranked.id, auto: !!S.opt.autoCall } : { level: L.id, endless: !!opt.endless, mods: opt.mods || {}, auto: !!S.opt.autoCall };
     HX.UI.busy(true);
-    const res = await HX.Online.call('start', body);
+    res = await HX.Online.call('start', body);
     HX.UI.busy(false);
     P.starting = false;
+    }
     if (!res || res.error || !res.run) { HX.UI.flash(t(res && res.error === 'locked' ? 'locked' : res && res.error === 'duel' ? 'du.gone' : 'rk.fail')); if (opt.duel) HX.Community.loadDuels(); return; }
     const run = res.run;
     const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, surge: run.surge || undefined, cx2: !!run.cx2, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
+    P.G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E().create(idx, Object.assign({ buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, surge: run.surge || undefined, cx2: !!run.cx2, ranked: run.rk || undefined, duelDef: run.duelDef || undefined, def: run.def || undefined }, tx));
     Object.assign(P.G, { log: [], run: run.id, sent: 0, li: 0, q: [] });
     if (run.kind === 'ranked') opt.ranked = HX.Ranked.board(run.board);
-    P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null, duel: opt.duel || null, vs: run.vs || null };
+    P.opt = { idx, mods: opt.mods || {}, endless: !!opt.endless, ranked: opt.ranked || null, duel: opt.duel || null, vs: run.vs || null, sandbox: opt.sandbox || null };
     P.paused = false; P.acc = 0; P.tipOpen = false;
     P.speed = S.opt.keepSpeed ? Math.min(S.speed || 1, P.maxSpeed()) : 1;
     P.tips = opt.onboard || opt.ranked ? [] : (P.G.def.tips || []).map(x => x.slice());
@@ -500,6 +507,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const ov = $('ov');
     ov.innerHTML = `<div class="spinwrap"><div class="spin"></div></div>`;
     ov.classList.remove('hidden');
+    if (G.def.sandbox) {
+      HX.Sound.play('lose');
+      ov.innerHTML = `<div class="card result lose sbres"><small class="rlvl">${I().flask} ${t('sb.title')}</small><h2>${G.quit ? t('quitT') : t('endlessover')}</h2>
+        <div class="rstats"><div><small>${t('wave')}</small><b>${Math.max(0, G.w - 1)}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div><div><small>${t('sb.danger')}</small><b>x${HX.sandboxDanger(P.opt.sandbox).toFixed(2)}</b></div></div>
+        <p class="muted">${t('sb.norw')}</p>${P.dmgBtn(G)}
+        <div class="row2"><button class="btn ghost" id="rReplay">${t('sb.again')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
+      $('rReplay').onclick = () => { P.G = null; P.start(-2, P.opt); };
+      $('rCont').onclick = () => P.exit();
+      return;
+    }
     P.sync();
     const res = await Promise.race([P.sendChunk(G, G.step, !!G.quit), new Promise(z => setTimeout(() => z({ error: 'timeout' }), 30000))]);
     if (P.G !== G) return;
