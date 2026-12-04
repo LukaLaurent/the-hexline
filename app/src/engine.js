@@ -143,7 +143,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.stat = function (G, t) {
     const base = t.br ? T()[t.kind].br[t.br] : T()[t.kind].tiers[Math.min(3, t.tier) - 1], B = G.B, k = t.kind;
     const s = Object.assign({}, base);
-    if (t.tier > 3) { const m = Math.pow(HX.TIER_GAIN, t.tier - 3), me = Math.pow(HX.TIER_GAIN_ECO, t.tier - 3); s.dmg *= m; if (s.yield) s.yield *= me; if (s.cps) s.cps *= me; if (s.mine) s.mine *= me; }
+    if (t.tier > 3) { const m = Math.pow(HX.TIER_GAIN, t.tier - 3), me = Math.pow(HX.TIER_GAIN_ECO, t.tier - 3); s.dmg *= m; if (s.yield) s.yield *= me; if (s.cps) s.cps *= me; if (s.mine) s.mine *= me; if (k === 'stasis') { const x = t.tier - 3, q = HX.STASIS_TIER; s.range *= 1 + q.range * x; s.slow += q.slow * x; if (s.stun) s.stun *= 1 + q.stun * x; if (s.vuln) s.vuln += q.vuln * x; s.poison = HX.POISON.max + q.poison * x; } }
     s.dmg *= B.dmg[k];
     s.rate *= B.rate[k];
     s.range *= B.range[k];
@@ -509,7 +509,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
           e.slowT = .5 * G.B.slowDur;
           if (s.stun && !(e.stunNext > G.time)) { e.stunNext = G.time + HX.STUN_CD; e.haltT = Math.max(e.haltT, s.stun * G.B.slowDur * (e.boss ? .3 : 1)); }
           if (s.vuln) { e.vuln = s.vuln; e.vulnT = .6; }
-          if (!e.psd) { e.psd = true; const f = Math.min(HX.POISON.max, s.dmg / 100) * (e.boss ? HX.POISON.boss : 1); e.psT = HX.POISON.dur; e.psD = e.max * f / HX.POISON.dur; e.psBy = t.key; }
+          if (!e.psd) { e.psd = true; const f = Math.min(s.poison || HX.POISON.max, s.dmg / 100) * (e.boss ? HX.POISON.boss : 1); e.psT = HX.POISON.dur; e.psD = e.max * f / HX.POISON.dur; e.psBy = t.key; }
           gainXp(G, t, .02 * e.xpv);
         }
         t.active = any;

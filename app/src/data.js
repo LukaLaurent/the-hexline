@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123i';
+HX.VERSION = '1.26123j';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -302,6 +302,7 @@ HX.WHEEL = [
 ];
 HX.CX2_MIN = 60;
 HX.POISON = { dur: 4, max: .3, boss: .2 };
+HX.STASIS_TIER = { range: .04, slow: .02, stun: .1, vuln: .03, poison: .03 };
 HX.KEY_PRICE = { 2: 100000, 3: 1000000 };
 HX.SURGE = { hours: 4, mults: [1.5, 2, 2.5, 3] };
 HX.surgeAt = t => {
@@ -320,6 +321,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123j', items: ['news.126123t', 'news.126123u'] },
   { v: '1.26123i', items: ['news.126123r', 'news.126123s'] },
   { v: '1.26123h', items: ['news.126123p', 'news.126123q'] },
   { v: '1.26123g', items: ['news.126123m', 'news.126123n', 'news.126123o'] },

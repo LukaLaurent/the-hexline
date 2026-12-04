@@ -1684,3 +1684,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .sbstep.on .sbgem { border-color: var(--mc); box-shadow: 0 0 12px color-mix(in srgb, var(--mc) 55%, transparent); }
 .sbstep.on b { opacity: 1; }
 .sbstep.lock { cursor: default; opacity: .45; }
+.tp-ic { position: relative; flex: none; display: inline-flex; }
+.tierb { position: absolute; right: -6px; bottom: -4px; min-width: 22px; padding: 1px 5px; border-radius: 7px; font-style: normal; font-size: 11px; font-weight: 900; line-height: 15px; text-align: center; color: #0b1020; background: var(--tc, #35e0ff); box-shadow: 0 0 0 2px #0e1630, 0 0 10px color-mix(in srgb, var(--tc, #35e0ff) 60%, transparent); }
+.tierb.hi { background: linear-gradient(135deg, #ffd23f, var(--tc, #35e0ff)); }
