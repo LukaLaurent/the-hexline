@@ -121,7 +121,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (!rec || O.inbox.some(x => x.id === rec.id)) return;
         O.inbox.unshift(rec);
         HX.Community.onMessage(rec);
-        HX.Sound.play('relic');
+        HX.Sound.play('notify');
         if (HX.Play.G && HX.Play.toast) HX.Play.toast(t('msg.new')); else HX.UI.flash(t('msg.new'));
         HX.UI.wallet();
       };

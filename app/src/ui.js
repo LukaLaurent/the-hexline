@@ -19,7 +19,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     rot.id = 'rotate';
     rot.innerHTML = `<svg viewBox="-30 -30 60 60" class="rot-ic" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="-11" y="-19" width="22" height="38" rx="4"/><path d="M-3 14 H3"/></svg><b></b><small></small>`;
     document.body.appendChild(rot);
-    $('nav').querySelectorAll('button[data-tab]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.show(b.dataset.tab); });
+    $('nav').querySelectorAll('button[data-tab]').forEach(b => b.onclick = () => { HX.Sound.play('tab'); U.show(b.dataset.tab); });
     if ($('navQuit')) $('navQuit').onclick = () => { HX.Sound.play('ui'); U.quitAsk(); };
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
@@ -244,8 +244,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       if ($('shPlay')) $('shPlay').onclick = () => { U.closeSheet(); HX.Play.start(i, {}); };
       $('sheet').querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.boardSheet('l:' + L.id, b.dataset.lb); });
-      $('sheet').querySelectorAll('[data-en]').forEach(b => b.onclick = () => { const [c, r] = b.dataset.en.split(',').map(Number), f = M().placed(S(), L.id).find(x => x.c === c && x.r === r), cost = HX.TILE_ENCHANT[f.rar]; U.confirm(t('enchantq', { cr: HX.fmt(cost.cr), v: cost.v }), async () => { const x = await HX.Online.call('enchant', { level: L.id, c, r }); if (x.error) { U.flash(t('notenoughm')); return; } HX.Sound.play('upgrade'); U.flash(t('enchanted', { l: L.id })); U.wallet(); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; }); });
-      if ($('shSlot')) $('shSlot').onclick = () => { const sc2 = HX.TILE_SLOT((S().tileSlots || {})[L.id] || 0); U.confirm(t('tileslotq', { l: L.id, cr: HX.fmt(sc2.cr), v: sc2.v }), async () => { const x = await HX.Online.call('slot', { level: L.id }); if (x.error) { U.flash(t('notenoughm')); return; } HX.Sound.play('upgrade'); U.wallet(); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; }); };
+      $('sheet').querySelectorAll('[data-en]').forEach(b => b.onclick = () => { const [c, r] = b.dataset.en.split(',').map(Number), f = M().placed(S(), L.id).find(x => x.c === c && x.r === r), cost = HX.TILE_ENCHANT[f.rar]; U.confirm(t('enchantq', { cr: HX.fmt(cost.cr), v: cost.v }), async () => { const x = await HX.Online.call('enchant', { level: L.id, c, r }); if (x.error) { U.flash(t('notenoughm')); return; } HX.Sound.play('buy'); U.flash(t('enchanted', { l: L.id })); U.wallet(); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; }); });
+      if ($('shSlot')) $('shSlot').onclick = () => { const sc2 = HX.TILE_SLOT((S().tileSlots || {})[L.id] || 0); U.confirm(t('tileslotq', { l: L.id, cr: HX.fmt(sc2.cr), v: sc2.v }), async () => { const x = await HX.Online.call('slot', { level: L.id }); if (x.error) { U.flash(t('notenoughm')); return; } HX.Sound.play('buy'); U.wallet(); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; }); };
       $('sheet').querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { U.closeSheet(); HX.Play.start(i, { ranked: HX.Ranked.board('l:' + L.id + ':' + b.dataset.lp) }); });
       $('sheet').querySelectorAll('[data-me]').forEach(el => HX.Online.mine(el.dataset.me).then(m => { el.textContent = m ? t('ev.mine', { w: m.wave, r: m.rank }) : t('ev.none'); }).catch(() => { }));
       if ($('shEndless')) $('shEndless').onclick = () => { U.closeSheet(); HX.Play.start(i, { mods: { ...mods, threat: Math.min(capT, mods.threat || 0) }, endless: true }); };
@@ -253,8 +253,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     draw();
     U.openSheet();
   };
-  U.openSheet = () => { $('sheet').scrollTop = 0; $('sheetWrap').classList.remove('hidden'); requestAnimationFrame(() => $('sheetWrap').classList.add('open')); };
-  U.closeSheet = () => { $('sheetWrap').classList.remove('open'); setTimeout(() => $('sheetWrap').classList.add('hidden'), 180); };
+  U.openSheet = () => { if ($('sheetWrap').classList.contains('hidden')) HX.Sound.play('open', .15); $('sheet').scrollTop = 0; $('sheetWrap').classList.remove('hidden'); requestAnimationFrame(() => $('sheetWrap').classList.add('open')); };
+  U.closeSheet = () => { if (!$('sheetWrap').classList.contains('hidden')) HX.Sound.play('close', .15); $('sheetWrap').classList.remove('open'); setTimeout(() => $('sheetWrap').classList.add('hidden'), 180); };
 
   U.effText = function (e) {
     const [type, k, v] = e;
@@ -450,7 +450,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ${maxed ? `<div class="owned">${I().check} ${t('maxlvl')}</div>` : `<button class="btn primary big" id="ncBuy" ${can ? '' : 'disabled'}>${t('upgrade')}  ·  ${t('lvl', { n: L + 1 })}</button>`}`;
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
-    if ($('ncBuy')) $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('core', { k }); if (r.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('upgrade'); U.wallet(); const v = Object.assign({}, U.view); U.research($('screen')); Object.assign(U.view, v); U.coreCard(k); };
+    if ($('ncBuy')) $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('core', { k }); if (r.error) { U.fail(); return; } HX.Sound.play('buy'); U.wallet(); const v = Object.assign({}, U.view); U.research($('screen')); Object.assign(U.view, v); U.coreCard(k); };
   };
   U.primeCard = function () {
     const s = S(), el = $('nodeCard'), P = s.coreLvl.prime || 0, c = HX.PRIME.cost(P);
@@ -462,7 +462,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <button class="btn primary big" id="ncBuy" ${can ? '' : 'disabled'}>${t('upgrade')}  ·  ${t('lvl', { n: P + 1 })}</button>`;
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
-    $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('core', { k: 'prime' }); if (r.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('upgrade'); U.wallet(); const v = Object.assign({}, U.view); U.research($('screen')); Object.assign(U.view, v); U.primeCard(); };
+    $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('core', { k: 'prime' }); if (r.error) { U.fail(); return; } HX.Sound.play('buy'); U.wallet(); const v = Object.assign({}, U.view); U.research($('screen')); Object.assign(U.view, v); U.primeCard(); };
   };
   U.nodeCard = function (n) {
     const s = S(), tree = treeOf(n), el = $('nodeCard'), st = M().nodeState(s, tree, n), miss = M().missing(s, tree, n);
@@ -482,7 +482,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     const head = `${tree === 'star' ? t('startree') : t('labtree')}  ·  ${['eco', 'ability', 'combat', 'prog'].includes(n.b) ? t(n.b) : t('t.' + n.b)}${n.inf === true ? '  ·  ' + t('inf') : ''}`;
     const action = maxed ? `<div class="owned">${I().check} ${multi ? t('maxlvl') : t('owned')}${n.inf === true ? '  ·  ' + t('lvl', { n: lv }) : ''}</div>` : st === 'locked' ? `<div class="muted">${t('needparent')}</div>` : `<button class="btn primary big" id="ncBuy" ${miss.length ? 'disabled' : ''}>${t('buy')}${n.inf === true || multi ? '  ·  ' + t('lvl', { n: lv + 1 }) : ''}</button>`;
-    const gateHtml = gate ? `<div class="gate">${gate.lvl ? `<i class="gic">${HX.EFFI[gate.p.eff[0][0]] || I().lab}</i>` : Art().towerImg(gate.k, 1, null, 34)}<span><b>${gate.lvl ? t('gate.lvl', { n: gate.need, p: U.nodeName('lab', gate.p) }) : t(gate.k === 'stasis' ? 'gate.slow' : 'gate.kill', { n: HX.fmt(gate.need), k: t('t.' + gate.k) })}</b><span class="xpb"><i style="width:${Math.min(100, gate.have / gate.need * 100)}%"></i></span></span><em>${HX.fmt(gate.have)} / ${HX.fmt(gate.need)}</em></div>` : '';
+    const gateHtml = gate ? `<div class="gate">${gate.lvl ? `<i class="gic">${HX.EFFI[gate.p.eff[0][0]] || I().lab}</i>` : gate.goal ? `<i class="gic">${gate.goal === 's6' ? I().star : I().trophy}</i>` : Art().towerImg(gate.k, 1, null, 34)}<span><b>${gate.lvl ? t('gate.lvl', { n: gate.need, p: U.nodeName('lab', gate.p) }) : gate.goal ? t('gate.' + gate.goal, { n: gate.need }) : t(gate.k === 'stasis' ? 'gate.slow' : 'gate.kill', { n: HX.fmt(gate.need), k: t('t.' + gate.k) })}</b><span class="xpb"><i style="width:${Math.min(100, gate.have / gate.need * 100)}%"></i></span></span><em>${HX.fmt(gate.have)} / ${HX.fmt(gate.need)}</em></div>` : '';
     const lvlHtml = multi ? `<div class="lvlrow">${Array.from({ length: cap }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}<small>${t('lvlof', { a: lv, b: cap })}</small></div>` : '';
     const effNow = multi && lv ? `<br><small>${t('lvl', { n: lv })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv)])).join(', ')}</small>` : '';
     const effNext = multi && lv && !maxed ? `<br><small>${t('lvl', { n: lv + 1 })}: ${n.eff.map(e => U.effText([e[0], e[1], e[2] * M().effMul(n, lv + 1)])).join(', ')}</small>` : '';
@@ -490,7 +490,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if ($('rList')) { el.querySelector('.nc-body').insertAdjacentHTML('beforeend', `<button class="btn ghost sm intree" id="ncTree">${I().lab} ${t('rl.intree')}</button>`); $('ncTree').onclick = () => { HX.Sound.play('ui'); U.rmode = 'tree'; U.research($('screen')); requestAnimationFrame(() => { U.nodeCard(n); U.treeFocus(n.id); }); }; }
     el.classList.remove('hidden');
     $('ncClose').onclick = () => { el.classList.add('hidden'); document.querySelectorAll('.node.sel').forEach(o => o.classList.remove('sel')); };
-    if ($('ncBuy')) $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('buy', { tree, id: n.id }); if (r.error) { U.flash(t('rk.fail')); $('ncBuy').disabled = false; return; } HX.Sound.play('upgrade'); U.wallet(); const v = Object.assign({}, U.view), sy = $('rList') ? $('rList').scrollTop : 0; U.research($('screen')); Object.assign(U.view, v); if ($('rList')) $('rList').scrollTop = sy; U.nodeCard(n); document.querySelector(`.node[data-id="${n.id}"]`)?.classList.add('sel'); };
+    if ($('ncBuy')) $('ncBuy').onclick = async () => { $('ncBuy').disabled = true; const r = await HX.Online.call('buy', { tree, id: n.id }); if (r.error) { U.fail(); $('ncBuy').disabled = false; return; } HX.Sound.play('buy'); U.wallet(); const v = Object.assign({}, U.view), sy = $('rList') ? $('rList').scrollTop : 0; U.research($('screen')); Object.assign(U.view, v); if ($('rList')) $('rList').scrollTop = sy; U.nodeCard(n); document.querySelector(`.node[data-id="${n.id}"]`)?.classList.add('sel'); };
   };
 
   U.inventory = function (sc) {
@@ -621,7 +621,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     });
     $('kbReset').onclick = () => { delete o.keys; M().save(s); HX.Sound.play('ui'); re(); };
     sc.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const k = b.dataset.o, raw = b.dataset.v; o[k] = isNaN(+raw) ? raw : +raw; M().save(s); HX.Sound.play('ui'); re(); });
-    if ($('stDel')) $('stDel').onclick = () => U.confirm(t('delaccq'), () => U.confirm(t('delaccq2'), async () => { const r = await HX.Online.call('deleteMe', { confirm: 'DELETE' }); if (r.error || !r.deleted) { U.flash(t('rk.fail')); return; } try { for (const k of Object.keys(localStorage)) if (k.startsWith('hexline')) localStorage.removeItem(k); } catch (e) { } try { await HX.Online.signOut(); } catch (e) { } location.reload(); }));
+    if ($('stDel')) $('stDel').onclick = () => U.confirm(t('delaccq'), () => U.confirm(t('delaccq2'), async () => { const r = await HX.Online.call('deleteMe', { confirm: 'DELETE' }); if (r.error || !r.deleted) { U.fail(); return; } try { for (const k of Object.keys(localStorage)) if (k.startsWith('hexline')) localStorage.removeItem(k); } catch (e) { } try { await HX.Online.signOut(); } catch (e) { } location.reload(); }));
     if (window.hxDesktop) {
       const D = window.hxDesktop, fsIn = sc.querySelector('[data-dk="fs"] input'), stIn = sc.querySelector('[data-dk="fsStart"] input');
       D.prefs().then(p => {
@@ -647,7 +647,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     d.innerHTML = `<div class="wrap"><div class="rays"></div><div class="ic">${I().gift}</div><h2>${t('dg.title')}</h2><p>${t('dg.sub')}</p><div class="row">${items.join('')}</div><small class="tap">${t('dg.tap')}</small></div>`;
     d.onclick = () => { if (d.classList.contains('out')) return; d.classList.add('out'); HX.Sound.play('ui'); setTimeout(() => d.remove(), 300); };
     document.body.appendChild(d);
-    HX.Sound.play('relic');
+    HX.Sound.play('reward');
     U.wallet();
   };
   U.quitAsk = function () {
@@ -688,9 +688,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     d.innerHTML = `<div class="card"><p></p><div class="row2"><button class="btn ghost" data-a="0">${t('no')}</button><button class="btn primary" data-a="1">${t('yes')}</button></div></div>`;
     d.querySelector('p').textContent = msg;
     document.body.appendChild(d);
-    d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); if (b.dataset.a === '1') yes(); else if (no) no(); });
+    HX.Sound.play('open', .15);
+    d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); HX.Sound.play(b.dataset.a === '1' ? 'ui' : 'close'); if (b.dataset.a === '1') yes(); else if (no) no(); });
   };
   U.busy = function (on) { let b = $('busy'); if (!b) { b = document.createElement('div'); b.id = 'busy'; b.className = 'busy hidden'; b.innerHTML = '<div class="spin"></div>'; document.body.appendChild(b); } b.classList.toggle('hidden', !on); };
+  U.fail = () => { HX.Sound.play('deny'); U.flash(t('rk.fail')); };
   U.flash = function (msg) {
     const d = document.createElement('div');
     d.className = 'toast';
@@ -731,9 +733,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <h4>${t('sellt')} <small>${I().credit} ${HX.fmt(price)} ${t('each')}</small></h4>
         ${U.qtyHtml('slQ', have)}<button class="btn ghost big qgo" id="slGo" ${have >= 1 ? '' : 'disabled'}>${t('sell')}</button>`;
       $('shClose').onclick = U.closeSheet;
-      const after = msg => { HX.Sound.play('upgrade'); U.wallet(); if (U.tab === 'mats') U.inventory($('screen')); if (msg) U.flash(msg); draw(); };
+      const after = msg => { HX.Sound.play('buy'); U.wallet(); if (U.tab === 'mats') U.inventory($('screen')); if (msg) U.flash(msg); draw(); };
       $('sheet').querySelectorAll('[data-to]').forEach(b => b.onclick = () => { from = +b.dataset.to; HX.Sound.play('ui'); draw(); });
-      const go = async (action, body, msg) => { const r = await HX.Online.call(action, Object.assign({ type, key, tier }, body)); if (r.error) { U.flash(t('rk.fail')); return; } s = S(); after(msg(r)); };
+      const go = async (action, body, msg) => { const r = await HX.Online.call(action, Object.assign({ type, key, tier }, body)); if (r.error) { U.fail(); return; } s = S(); after(msg(r)); };
       const cq = U.qtyBind('crQ', cmax, n => { if ($('crGo')) $('crGo').textContent = `${t('craft')} ${n}  ·  ${t('uses', { q: HX.fmt(n * c.q), c: HX.fmt(n * c.cr) })}`; });
       const sq = U.qtyBind('slQ', have, n => { $('slGo').textContent = `${t('sell')} ${HX.fmt(n)}  ·  +${HX.fmt(n * price)} ${t('credits').toLowerCase()}`; });
       if ($('crGo')) $('crGo').onclick = () => go('craft', { tier: from, times: cq(), target: type === 'mineral' ? tier : undefined }, r => '+' + r.n + ' ' + matName(...next));
@@ -754,19 +756,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
 </div>`;
     U.wheelBind(sc);
     sc.querySelectorAll('[data-open]').forEach(b => b.onclick = () => U.openChest(+b.dataset.open));
-    sc.querySelectorAll('[data-buyk]').forEach(b => b.onclick = () => { const r = +b.dataset.buyk; U.confirm(t('buykeyq', { k: t('key.' + r), c: HX.fmt(HX.KEY_PRICE[r]) }), async () => { const x = await HX.Online.call('buykey', { rar: r }); if (x.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('relic'); U.wallet(); U.chests(sc); }); });
+    sc.querySelectorAll('[data-buyk]').forEach(b => b.onclick = () => { const r = +b.dataset.buyk; U.confirm(t('buykeyq', { k: t('key.' + r), c: HX.fmt(HX.KEY_PRICE[r]) }), async () => { const x = await HX.Online.call('buykey', { rar: r }); if (x.error) { U.fail(); return; } HX.Sound.play('reward'); U.wallet(); U.chests(sc); }); });
     sc.querySelectorAll('[data-all]').forEach(b => b.onclick = () => U.openChest(+b.dataset.all, true));
     sc.querySelectorAll('[data-odds]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.oddsSheet(+b.dataset.odds); });
   };
   U.openChest = async function (r, all) {
     const x = await HX.Online.call('chest', all ? { rar: r, all: true } : { rar: r }), s = S(), res = x.items;
-    if (!res) { U.flash(t('rk.fail')); return; }
-    HX.Sound.play('relic');
+    if (!res) { U.fail(); return; }
+    HX.Sound.play('chest');
     const d = document.createElement('div');
     d.className = 'confirm reveal';
     d.innerHTML = `<div class="card"><div class="cimg shake">${Art().chestImg(r, 140)}</div><h3>${t('chest.' + r)}${x.n > 1 ? '  x' + x.n : ''}</h3><div class="loot rwd hidden">${res.map(x => `<div class="lt ${x.type === 'gem' ? 'g' : ''}" title="${matName(x.type, x.key, x.tier)}">${matImg(x.type, x.key, x.tier, 40)}<b>${x.type === 'credits' ? '+' + HX.fmt(x.q) : 'x' + x.q}</b></div>`).join('')}</div><div class="row2"><button class="btn ghost" data-a="0">${t('close')}</button><button class="btn primary" data-a="1" ${s.keys[r] ? '' : 'disabled'}>${all && s.keys[r] > 1 ? t('openall', { n: Math.min(HX.OPEN_ALL, s.keys[r]) }) : t('openagain')}</button></div></div>`;
     document.body.appendChild(d);
-    setTimeout(() => { const im = d.querySelector('.cimg'); im.classList.remove('shake'); im.innerHTML = Art().chestImg(r, 140, 1); d.querySelector('.rwd').classList.remove('hidden'); HX.Sound.play('upgrade'); }, 650);
+    setTimeout(() => { const im = d.querySelector('.cimg'); im.classList.remove('shake'); im.innerHTML = Art().chestImg(r, 140, 1); d.querySelector('.rwd').classList.remove('hidden'); HX.Sound.play('reveal'); }, 650);
     d.querySelector('[data-a="0"]').onclick = () => { d.remove(); U.wallet(); if (U.tab === 'chests') U.chests($('screen')); };
     d.querySelector('[data-a="1"]').onclick = () => { d.remove(); U.wallet(); if (U.tab === 'chests') U.chests($('screen')); U.openChest(r, all); };
   };
@@ -795,8 +797,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     sc.querySelectorAll('[data-gb]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.globalSheet(b.dataset.gb); });
     const tick = () => { const el = $('qLeft'); if (!el) { clearInterval(U.qTimer); return; } const ms = Q.ends - Date.now(); if (ms <= 0) { clearInterval(U.qTimer); HX.Online.call('daily').then(() => { if (U.tab === 'events') U.events(sc); }); return; } el.textContent = t('qleft', { m: Math.floor(ms / 60000), s: String(Math.floor(ms / 1000) % 60).padStart(2, '0') }); };
     clearInterval(U.qTimer); U.qTimer = setInterval(tick, 1000); tick();
-    sc.querySelectorAll('[data-qclaim]').forEach(b => b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('qclaim', { i: +b.dataset.qclaim }), r = x.reward; if (r) { HX.Sound.play('relic'); U.flash(r.type === 'credits' ? '+' + HX.fmt(r.q) + ' ' + t('credits') : r.type === 'key' ? t('key.0') + ' +1' : HX.dustName(r.k, 0) + ' +' + r.q); U.wallet(); U.events(sc); } else b.disabled = false; });
-    sc.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('claim', { i: +b.dataset.claim }), r = x.reward; if (r) { HX.Sound.play('relic'); U.flash((r.key >= 0 ? t('key.' + r.key) + '  ' : '') + '+' + HX.fmt(r.credits) + (r.bonus >= 0 ? '  ' + t('dl.bonusgot', { k: t('key.' + r.bonus) }) : '')); U.wallet(); U.events(sc); } });
+    sc.querySelectorAll('[data-qclaim]').forEach(b => b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('qclaim', { i: +b.dataset.qclaim }), r = x.reward; if (r) { HX.Sound.play('reward'); U.flash(r.type === 'credits' ? '+' + HX.fmt(r.q) + ' ' + t('credits') : r.type === 'key' ? t('key.0') + ' +1' : HX.dustName(r.k, 0) + ' +' + r.q); U.wallet(); U.events(sc); } else b.disabled = false; });
+    sc.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('claim', { i: +b.dataset.claim }), r = x.reward; if (r) { HX.Sound.play('reward'); U.flash((r.key >= 0 ? t('key.' + r.key) + '  ' : '') + '+' + HX.fmt(r.credits) + (r.bonus >= 0 ? '  ' + t('dl.bonusgot', { k: t('key.' + r.bonus) }) : '')); U.wallet(); U.events(sc); } });
     for (const [m, b] of [['f', 'g:all'], ['h', 'g:hell']]) {
       O.top(b, 5).then(rows => {
         const el = $('gTop' + m);
@@ -852,8 +854,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <h4>${t('sell')} <small>${I().credit} ${HX.fmt(rr.sell)} ${t('each')}</small></h4>${U.qtyHtml('tsQ', n)}<button class="btn ghost big qgo" id="tSellGo">${t('sell')}</button>`;
       $('shClose').onclick = U.closeSheet;
       const done = () => { U.wallet(); if (U.tab === 'mats') U.inventory($('screen')); draw(); };
-      if ($('tMerge')) $('tMerge').onclick = async () => { const x = await HX.Online.call('tilemerge', { k, r }); if (x.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('upgrade'); U.flash(t('merged', { k: t('tile.' + k), r: t('rar.' + (r + 1)) })); done(); };
-      const sell = q => U.confirm(t('sellq', { n: q, c: HX.fmt(rr.sell * q) }), async () => { const x = await HX.Online.call('tilesell', { k, r, n: q }); if (x.error) { U.flash(t('rk.fail')); return; } HX.Sound.play('ui'); done(); });
+      if ($('tMerge')) $('tMerge').onclick = async () => { const x = await HX.Online.call('tilemerge', { k, r }); if (x.error) { U.fail(); return; } HX.Sound.play('buy'); U.flash(t('merged', { k: t('tile.' + k), r: t('rar.' + (r + 1)) })); done(); };
+      const sell = q => U.confirm(t('sellq', { n: q, c: HX.fmt(rr.sell * q) }), async () => { const x = await HX.Online.call('tilesell', { k, r, n: q }); if (x.error) { U.fail(); return; } HX.Sound.play('ui'); done(); });
       const tq = U.qtyBind('tsQ', n, q => { $('tSellGo').textContent = `${t('sell')} ${q}  ·  +${HX.fmt(q * rr.sell)} ${t('credits').toLowerCase()}`; });
       $('tSellGo').onclick = () => sell(tq());
     };
@@ -951,9 +953,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
         const info = `${HX.Play.G ? 'level ' + HX.Play.G.def.id + ' wave ' + HX.Play.G.w + ' · ' : ''}${innerWidth}x${innerHeight} · ${navigator.userAgent}`;
         const r = await HX.Online.call('report', { kind, text, info });
         if (r.error === 'cooldown') { localStorage.setItem('hexline.rp', Date.now() - 300000 + (r.wait || 300) * 1000); draw(); return; }
-        if (r.error) { U.flash(t('rk.fail')); $('rpSend').disabled = false; return; }
+        if (r.error) { U.fail(); $('rpSend').disabled = false; return; }
         localStorage.setItem('hexline.rp', Date.now()); U.rpDraft = '';
-        HX.Sound.play(r.reward ? 'relic' : 'upgrade'); U.flash(r.reward ? t('rv.got', { c: HX.fmt(r.reward.credits) }) : t('rp.thanks')); U.closeSheet(); U.wallet();
+        HX.Sound.play(r.reward ? 'reward' : 'buy'); U.flash(r.reward ? t('rv.got', { c: HX.fmt(r.reward.credits) }) : t('rp.thanks')); U.closeSheet(); U.wallet();
       };
     };
     draw();
@@ -975,7 +977,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('admGiveAll').onclick = () => U.adminSheet({ id: 'all', name: t('adm.everyone'), n: list.length });
     $('admStGo').onclick = () => U.adminStats();
     $('admQ').oninput = () => { const q = $('admQ').value.toLowerCase(); box.querySelectorAll('.admp').forEach(b => b.classList.toggle('hidden', !list[+b.dataset.p].name.toLowerCase().includes(q))); };
-    $('admAllGo').onclick = () => { const text = $('admAll').value.trim(); if (text.length < 2) return; U.confirm(t('adm.sendallq', { n: list.length }), async () => { const x = await HX.Online.call('admin', { op: 'msg', target: 'all', text }); if (x.error) { U.flash(t('rk.fail')); return; } $('admAll').value = ''; U.flash(t('adm.sent', { n: x.n })); }); };
+    $('admAllGo').onclick = () => { const text = $('admAll').value.trim(); if (text.length < 2) return; U.confirm(t('adm.sendallq', { n: list.length }), async () => { const x = await HX.Online.call('admin', { op: 'msg', target: 'all', text }); if (x.error) { U.fail(); return; } $('admAll').value = ''; U.flash(t('adm.sent', { n: x.n })); }); };
   };
   U.adminStats = async function () {
     const el = $('admStats');
@@ -1035,7 +1037,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (U.spinning) return;
       U.spinning = true; b.disabled = true;
       const r = await HX.Online.call('spin');
-      if (r.error || !r.spin) { U.spinning = false; U.flash(t('rk.fail')); b.disabled = !(S().tickets > 0); return; }
+      if (r.error || !r.spin) { U.spinning = false; U.fail(); b.disabled = !(S().tickets > 0); return; }
       const n = HX.WHEEL.length, seg = 360 / n, from = U.wheelRot || 0, jit = (Math.random() - .5) * seg * .6;
       const to = from + 360 * 6 + ((-r.spin.i * seg - from) % 360 + 360) % 360 + jit, dur = 5200, t0 = performance.now();
       const rot = $('wRot'), pin = $('nwPin'), wrap = $('nwWrap'), pz = $('nwPrize');
@@ -1058,7 +1060,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         wrap.classList.remove('spinning');
         const w = HX.WHEEL[r.spin.i], c = segCol(w, r.spin.i);
         const sp = wrap.querySelector(`.wseg[data-i="${r.spin.i}"]`); if (sp) sp.classList.add('win');
-        HX.Sound.play(w.jackpot ? 'win' : 'relic');
+        HX.Sound.play(w.jackpot ? 'win' : 'reward');
         if (pz) { pz.style.setProperty('--c', c); pz.innerHTML = `<b>${U.spinText(r.spin)}</b>`; pz.classList.remove('hidden'); }
         U.wallet();
         b.disabled = !(S().tickets > 0);
@@ -1090,13 +1092,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       b.disabled = true;
       const x = await HX.Online.call('admin', { op: 'role', target: p.id, role: r, on });
       b.disabled = false;
-      if (x.error) { U.flash(t('rk.fail')); return; }
+      if (x.error) { U.fail(); return; }
       p.grants = (x.grants || []).filter(g => g === 'exp' || g === 'mod');
       b.classList.toggle('on', on); b.querySelector('b').textContent = t(on ? 'adm.on' : 'adm.off');
       HX.Sound.play('ui'); U.flash(t(on ? 'adm.r.' + r + '.on' : 'adm.r.' + r + '.off', { n: p.name }));
       if (p.id === 'mock' || (HX.Online.auth() && HX.Online.auth().user && HX.Online.auth().user.id === p.id)) { await HX.Online.call('load'); U.wallet(); }
     });
-    if ($('gDel')) $('gDel').onclick = () => U.confirm(t('adm.delq', { n: p.name }), async () => { const x = await HX.Online.call('admin', { op: 'delete', target: p.id }); if (x.error) { U.flash(t('rk.fail')); return; } U.flash(t('adm.deleted', { n: p.name })); U.closeSheet(); if (U.sub === 'admin') U.adminPanel(); });
+    if ($('gDel')) $('gDel').onclick = () => U.confirm(t('adm.delq', { n: p.name }), async () => { const x = await HX.Online.call('admin', { op: 'delete', target: p.id }); if (x.error) { U.fail(); return; } U.flash(t('adm.deleted', { n: p.name })); U.closeSheet(); if (U.sub === 'admin') U.adminPanel(); });
     $('shClose').onclick = U.closeSheet;
     $('gGo').onclick = async () => {
       const v = id => Math.max(0, Math.floor(+$(id).value || 0));
@@ -1105,8 +1107,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (p.id === 'all' && !(await new Promise(res => U.confirm(t('adm.giveallq', { n: p.n }), () => res(true), () => res(false))))) return;
       $('gGo').disabled = true;
       const x = await HX.Online.call('admin', body);
-      if (x.error) { U.flash(t('rk.fail')); $('gGo').disabled = false; return; }
-      HX.Sound.play('relic'); U.flash(p.id === 'all' ? t('adm.sent', { n: x.n }) : t('adm.done', { n: p.name })); U.closeSheet(); await HX.Online.call('load'); U.wallet(); if (U.sub === 'admin') U.adminPanel();
+      if (x.error) { U.fail(); $('gGo').disabled = false; return; }
+      HX.Sound.play('reward'); U.flash(p.id === 'all' ? t('adm.sent', { n: x.n }) : t('adm.done', { n: p.name })); U.closeSheet(); await HX.Online.call('load'); U.wallet(); if (U.sub === 'admin') U.adminPanel();
     };
     U.openSheet();
   };
@@ -1136,7 +1138,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const f = [[Art().towerImg('vault', 3, null, 46), 'bn.vault'], [Art().towerImg('extractor', 3, null, 46), 'bn.ex'], [Art().towerImg('pulse', 3, null, 46), 'bn.tiers'], [Art().keyImg(3, 40), 'bn.ev'], [`<i class="bni">${I().trophy}</i>`, 'bn.global'], [`<i class="bni">${I().lab}</i>`, 'bn.list']];
     d.innerHTML = `<div class="card"><div class="bnh"><small>${t('version', { v: HX.VERSION })}</small><h2>${t('bn.title')}</h2><p>${t('bn.sub')}</p></div><div class="bng">${f.map(([ic, k]) => `<div class="bnf"><span class="bnic">${ic}</span><span><b>${t(k)}</b><small>${t(k + 'd', { n: HX.VAULT_MAX })}</small></span></div>`).join('')}</div><div class="row2"><button class="btn ghost" data-a="1">${t('openguide')}</button><button class="btn primary" data-a="0">${t('bn.go')}</button></div></div>`;
     document.body.appendChild(d);
-    HX.Sound.play('relic');
+    HX.Sound.play('notify');
     d.querySelectorAll('button').forEach(b => b.onclick = () => { d.remove(); HX.Sound.play('ui'); if (b.dataset.a === '1') U.openGuide('eco'); });
   };
   U.intro = function (tab) {

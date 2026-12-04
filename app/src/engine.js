@@ -100,7 +100,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.count = (G, kind) => { let n = 0; for (const k in G.towers) if (G.towers[k].kind === kind) n++; return n; };
   const infl = G => G.mods.inflation ? 1.5 : 1;
   E.towerCost = (G, kind) => { const n = E.count(G, kind); return Math.round(T()[kind].cost * G.B.cost[kind] * Math.pow(T()[kind].growth || HX.COST_GROWTH, n) * Math.pow(HX.COST_STEEP.f, Math.max(0, n - HX.COST_STEEP.from)) * infl(G)); };
-  E.upgradeCost = (G, t, br) => Math.round((br ? T()[t.kind].br[br].cost : t.tier < 3 ? T()[t.kind].up[t.tier - 1] : T()[t.kind].up[1] * Math.pow(HX.TIER_COST, t.tier - 2)) * G.B.cost[t.kind] * G.B.upgCost * infl(G));
+  E.upgradeCost = (G, t, br) => {
+    const D = T()[t.kind], disc = G.B.cost[t.kind] * G.B.upgCost;
+    if (br || t.tier < 3) return Math.round((br ? D.br[br].cost : D.up[t.tier - 1]) * disc * infl(G));
+    const E8 = HX.TIER_END, top = t.tier >= E8.at ? E8.mul[t.tier - E8.at] || 1 : 1;
+    return Math.round(D.up[1] * Math.pow(D.eco ? HX.TIER_COST_ECO : HX.TIER_COST, t.tier - 2) * top * Math.max(HX.TIER_DISC, disc) * infl(G));
+  };
   E.atLimit = G => !!G.mods.limit && Object.keys(G.towers).length >= HX.LIMIT_TOWERS;
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
   E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < E.cols(G.def) && r < E.rows(G.def) && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
@@ -130,7 +135,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     t.inv += cost;
     if (br) t.br = br; else t.tier++;
     if (t.kind === 'needle' && t.br === 'hunter') t.target = 'strong';
-    G.ev.push({ type: 'upgrade', x: t.x, y: t.y });
+    G.ev.push({ type: 'upgrade', x: t.x, y: t.y, tier: t.tier, br: br || null });
     return true;
   };
   E.sellValue = (t, G) => G && !G.running && G.w === 0 ? t.inv : Math.round(t.inv * Math.min(.95, .7 + (G ? G.B.sellBack : 0)));
@@ -349,10 +354,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     t.fireT = .12;
     if (t.kind === 'pulse') {
       G.proj.push({ kind: 'bolt', x: t.x, y: t.y, tgt: e, tx: e.x, ty: e.y, spd: 14, dmg: s.dmg, chain: s.chain || 0, hit: [e.id], t, color: T().pulse.color });
+      G.ev.push({ type: 'shot', kind: 'pulse' });
     } else if (t.kind === 'burst') {
       const lead = Math.min(.9, Math.hypot(e.x - t.x, e.y - t.y) / 7 * e.spd * (e.slowT > 0 ? 1 - e.slow : 1));
       const p = E.at(G, e.d + lead, e.p);
       G.proj.push({ kind: 'shell', x: t.x, y: t.y, tx: p[0], ty: p[1], spd: 7, dmg: s.dmg, splash: s.splash, bomblets: s.bomblets || 0, t });
+      G.ev.push({ type: 'shot', kind: 'burst' });
     } else if (t.kind === 'needle') {
       const crit = G.rnd() < s.crit;
       const dmg = s.dmg * (crit ? 2 * B.critDmg : 1);
@@ -369,7 +376,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         damage(G, e, dmg, t);
         G.fx.push({ type: 'beam', x: t.x, y: t.y, x2: e.x, y2: e.y, t: 0, life: .22, color: T().needle.color, crit });
       }
-      G.ev.push({ type: 'shot', kind: 'needle' });
+      G.ev.push({ type: 'shot', kind: 'needle', crit });
     }
   }
 
@@ -513,14 +520,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
           gainXp(G, t, .02 * e.xpv);
         }
         t.active = any;
-        if (any && t.cd <= 0) { t.cd = 1 / s.rate; G.fx.push({ type: 'ring', x: t.x, y: t.y, r: s.range, t: 0, life: .6, color: T().stasis.color }); }
+        if (any && t.cd <= 0) { t.cd = 1 / s.rate; G.fx.push({ type: 'ring', x: t.x, y: t.y, r: s.range, t: 0, life: .6, color: T().stasis.color }); G.ev.push({ type: 'shot', kind: 'stasis' }); }
         continue;
       }
       if (s.nova) {
         if (t.cd <= 0) {
           let any = false;
           for (const e of G.enemies) if (!e.dead && !e.fly && e.phaseT <= 0 && inRange(t, e, s.range)) { any = true; damage(G, e, s.dmg, t); }
-          if (any) { t.cd = 1 / s.rate; t.fireT = .2; G.fx.push({ type: 'ring', x: t.x, y: t.y, r: s.range, t: 0, life: .4, color: T().burst.color, thick: true }); G.ev.push({ type: 'boom' }); }
+          if (any) { t.cd = 1 / s.rate; t.fireT = .2; G.fx.push({ type: 'ring', x: t.x, y: t.y, r: s.range, t: 0, life: .4, color: T().burst.color, thick: true }); G.ev.push({ type: 'boom', nova: true }); }
         }
         continue;
       }
@@ -531,6 +538,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
     }
 
+    if (G.running) {
+      G.pxT = (G.pxT || 0) + dt;
+      if (G.pxT >= 1) { G.pxT -= 1; for (const k in G.towers) { const t = G.towers[k]; gainXp(G, t, E.need(t.lvl) * HX.XP.passive, true); } }
+    }
     for (let i = G.proj.length - 1; i >= 0; i--) {
       const p = G.proj[i];
       if (p.kind === 'bolt') {

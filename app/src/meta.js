@@ -125,7 +125,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
   M.lvl = (s, n) => n.root ? 1 : (s.lab[n.id] === true ? 1 : (s.lab[n.id] || 0));
   M.labCap = n => typeof n.inf === 'number' ? n.inf : n.inf ? Infinity : (n.max || 1);
   M.effMul = (n, l) => !l ? 0 : n.inf || n.lin ? l : 1 + HX.LVL_STEP * (l - 1);
-  M.gate = (s, n) => { if (n.needLvl) { const p = HX.LAB_TREE.find(o => o.id === n.parent), have = M.lvl(s, p); return have >= n.needLvl ? null : { lvl: true, p, need: n.needLvl, have }; } if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
+  M.s6Best = s => HX.LEVELS.filter(L => L.sector === 6).reduce((m, L) => { const r = M.rec(s, L.id); return Math.max(m, r.best || 0, r.endless || 0); }, 0);
+  M.endGate = (s, n) => {
+    const p = HX.LAB_TREE.find(o => o.id === n.parent), pl = M.lvl(s, p);
+    if (pl < M.labCap(p)) return { lvl: true, p, need: M.labCap(p), have: pl };
+    if (M.lvl(s, n) === 0) { const six = HX.LEVELS.filter(L => L.sector === 6), have = six.filter(L => M.rec(s, L.id).stars === 3).length; return have >= six.length ? null : { goal: 's6', need: six.length, have }; }
+    const have = M.s6Best(s), need = HX.TIER_END.s6Waves;
+    return have >= need ? null : { goal: 'w6', need, have };
+  };
+  M.gate = (s, n) => { if (n.end) return M.endGate(s, n); if (n.needLvl) { const p = HX.LAB_TREE.find(o => o.id === n.parent), have = M.lvl(s, p); return have >= n.needLvl ? null : { lvl: true, p, need: n.needLvl, have }; } if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
 
   M.buffs = function (s) {
     const B = HX.Engine.defaultBuffs();

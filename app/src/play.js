@@ -192,18 +192,20 @@ var HX = globalThis.HX || (globalThis.HX = {});
         else if (r === 2 && ev.rar !== undefined) P.toast(HX.dustName(ev.k, 2) + '!');
         else if (r === 2 && ev.ingot !== undefined) P.toast(t('ing.' + HX.INGOT_KEYS[2]) + '!');
       }
-      else if (ev.type === 'vault' || ev.type === 'credit') V().addPop({ x: ev.x, y: ev.y, txt: '+' + ev.n, col: '#5ef0c8' });
-      else if (ev.type === 'milestone') { P.banner(t('milestone', { w: ev.w }), t('milestoned')); HX.Sound.play('relic'); }
-      else if (ev.type === 'core') { P.toast(t('coregot', { k: t('t.' + ev.k) })); HX.Sound.play('drop2'); }
-      else if (ev.type === 'energy') HX.Sound.play('relic', .08);
-      else if (ev.type === 'lvl') { V().addPop({ x: ev.x, y: ev.y, txt: 'LV ' + ev.n, col: '#ffd23f' }); HX.Sound.play('upgrade', .3); }
+      else if (ev.type === 'vault' || ev.type === 'credit') { V().addPop({ x: ev.x, y: ev.y, txt: '+' + ev.n, col: '#5ef0c8' }); if (ev.type === 'vault') HX.Sound.play('coin', .08); }
+      else if (ev.type === 'milestone') { P.banner(t('milestone', { w: ev.w }), t('milestoned')); HX.Sound.play('milestone'); }
+      else if (ev.type === 'core') { P.toast(t('coregot', { k: t('t.' + ev.k) })); HX.Sound.play('core'); }
+      else if (ev.type === 'energy') HX.Sound.play('energy', .3);
+      else if (ev.type === 'lvl') { V().addPop({ x: ev.x, y: ev.y, txt: 'LV ' + ev.n, col: '#ffd23f' }); HX.Sound.play('lvl', .25); }
       else if (ev.type === 'boss') { P.banner(t('b.' + ev.k), t('bd.' + ev.k)); HX.Sound.play('boss'); HX.Sound.mood('boss'); }
       else if (ev.type === 'leak') { HX.Sound.play('leak', .15); const c = $('hLives'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
       else if (ev.type === 'wave') { HX.Sound.play('wave'); if (ev.w % 10 !== 0) HX.Sound.mood('game'); P.checkTips(ev.w); }
-      else if (ev.type === 'boom') HX.Sound.play('boom', .09);
-      else if (ev.type === 'shot') HX.Sound.play('needle', .07);
-      else if (ev.type === 'build' || ev.type === 'upgrade' || ev.type === 'sell') HX.Sound.play(ev.type);
-      else if (ev.type === 'cast') HX.Sound.play('cast');
+      else if (ev.type === 'boom') HX.Sound.play(ev.nova ? 'nova' : 'boom', ev.nova ? .15 : .09);
+      else if (ev.type === 'shot') { HX.Sound.play('shot_' + ev.kind, { pulse: .07, burst: .1, needle: .08, stasis: .35 }[ev.kind] || .1); if (ev.crit) HX.Sound.play('crit', .12); }
+      else if (ev.type === 'kill') HX.Sound.play(ev.boss ? 'bosskill' : 'kill', ev.boss ? .3 : .05);
+      else if (ev.type === 'upgrade') HX.Sound.play(ev.br ? 'branch' : ev.tier > HX.TIER_END.at ? 'tiertop' : ev.tier > 3 ? 'tierup' : 'upgrade');
+      else if (ev.type === 'build' || ev.type === 'sell') HX.Sound.play(ev.type);
+      else if (ev.type === 'cast') HX.Sound.play('cast_' + ev.k, .2);
     }
     G.ev.length = 0;
   };
@@ -305,7 +307,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (P.tileSel) {
       const id = P.tileSel, tl = G.tileInv.find(x => x.id === id);
       P.tileSel = null; $('hint').classList.add('hidden');
-      if (tl && P.act('T', id, Math.floor(x), Math.floor(y))) { const n = HX.TILE_RAR[tl.r].runs; HX.Sound.play('build'); P.toast(t(n === 1 ? 'tileset1' : 'tileset', { n })); }
+      if (tl && P.act('T', id, Math.floor(x), Math.floor(y))) { const n = HX.TILE_RAR[tl.r].runs; HX.Sound.play('tile'); P.toast(t(n === 1 ? 'tileset1' : 'tileset', { n })); }
       else P.toast(t('tilebad'));
       P.refresh(true); return;
     }
@@ -350,9 +352,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
       b.onpointerdown = e => { b.dataset.pt = e.pointerType; };
       b.onclick = () => {
         if (P.popKind !== k && b.dataset.pt && b.dataset.pt !== 'mouse') { P.previewKind(k); return; }
-        if (k === 'vault' && E().vaultFull(G)) { P.toast(t('vaultmax', { n: E().vaultMax(G) })); return; }
+        if (k === 'vault' && E().vaultFull(G)) { HX.Sound.play('deny'); P.toast(t('vaultmax', { n: E().vaultMax(G) })); return; }
         const tw = P.act('b', k, c, r);
-        if (!tw) { P.toast(t('notenough')); return; }
+        if (!tw) { HX.Sound.play('deny'); P.toast(t('notenough')); return; }
         P.closeAll();
         HX.Onboard.on('build');
       };
@@ -405,21 +407,21 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (s.slow) statRow.push([t('st.slow'), Math.round(s.slow * 100) + '%']);
     if (s.crit) statRow.push([t('st.crit'), Math.round(s.crit * 100) + '%']);
     const tlh = E().tileAt(G, tw.key);
-    if (tlh) statRow.push([t('tile.' + tlh.k), '+' + Math.round(E().tileVal(tlh) * 100) + '%  ·  ' + (tlh.fixed && tlh.ch === undefined ? t('tileen') : (n => t(n === 1 ? 'tileruns1' : 'tileruns', { n }))(tlh.fixed ? tlh.ch : HX.TILE_RAR[tlh.r].runs))]);
+    const tileH = tlh ? `<div class="tp-tile" style="--rc:${HX.TILE_RAR[tlh.r].color || '#5ef0c8'}">${HX.tileIcon(tlh.k, tlh.r, 34)}<span><b>${t('tile.' + tlh.k)}</b><small>${tlh.fixed && tlh.ch === undefined ? t('tileen') : (n => t(n === 1 ? 'tileruns1' : 'tileruns', { n }))(tlh.fixed ? tlh.ch : HX.TILE_RAR[tlh.r].runs)}</small></span><em>+${Math.round(E().tileVal(tlh) * 100)}%</em></div>` : '';
     const name = tw.br ? t('br.' + tw.br) : t('t.' + tw.kind);
     const showTarget = !T.eco && !s.nova && tw.kind !== 'stasis';
     const maxL = E().maxLvl(G, tw);
     el.innerHTML = `
       <div class="tp-lvl"><b>${t('lvlS', { n: tw.lvl })}</b><small>/ ${maxL}</small><span class="xpb"><i style="width:${xpPct(tw)}%"></i></span></div>
-      <div class="tp-head"><span class="tp-ic" style="--tc:${T.color}">${Art().towerImg(tw.kind, Math.min(3, tw.tier), tw.br, 52)}<em class="tierb ${tw.tier > 3 ? 'hi' : ''}" title="${t('tierN', { n: tw.tier })}">${t('tierS', { n: tw.tier })}</em></span><div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) : t('td.' + tw.kind)}</small><small class="kills">${tw.kind === 'miner' ? t('mined', { n: tw.earned }) : T.eco ? t(tw.kind === 'vault' ? 'earnedc' : 'earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
+      <div class="tp-head"><span class="tp-ic" style="--tc:${T.color}">${Art().towerImg(tw.kind, Math.min(3, tw.tier), tw.br, 52)}<em class="tierb ${tw.tier > HX.TIER_END.at ? 'top' : tw.tier > 3 ? 'hi' : ''}" title="${t('tierN', { n: tw.tier })}">${t('tierS', { n: tw.tier })}</em></span><div><b style="color:${T.color}">${esc(name)}</b><small>${tw.br ? t('brd.' + tw.br) : t('td.' + tw.kind)}</small><small class="kills">${tw.kind === 'miner' ? t('mined', { n: tw.earned }) : T.eco ? t(tw.kind === 'vault' ? 'earnedc' : 'earned', { n: HX.fmt(tw.earned) }) : `${tw.kills} ${t('kills')}`}</small></div><button class="x" id="tpClose">${I().close}</button></div>
       <div class="tp-stats">${statRow.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
       ${s.nova && !T.eco ? `<div class="tp-note">${t('tg.nova')}</div>` : ''}${showTarget ? `<div class="tp-target">${['first', 'last', 'strong', 'weak', 'close'].map(m => `<button data-t="${m}" class="${tw.target === m ? 'on' : ''}">${t('tg.' + m)}</button>`).join('')}</div>` : ''}
       <div class="tp-up">${ups.length === 0 ? `<div class="maxed">${t('maxed')}</div>` : ups.map(([b, cost]) => `<button class="up ${G.coins < cost ? 'poor' : ''}" data-b="${b || ''}">${b ? Art().towerImg(tw.kind, 3, b, 38) : ''}<span><b>${b ? t('br.' + b) : t('upgrade')}</b><small>${b ? t('brd.' + b) : t('tierN', { n: tw.tier + 1 })}</small></span><em>${I().coin}${HX.fmt(cost)}</em></button>`).join('')}</div>
-      <button class="sell" id="tpSell">${t('sell')} <em>${I().coin}${HX.fmt(E().sellValue(tw, G))}</em></button>`;
+      <div class="tp-foot">${tileH}<button class="sell" id="tpSell">${t('sell')} <em>${I().coin}${HX.fmt(E().sellValue(tw, G))}</em></button></div>`;
     el.classList.remove('hidden');
     $('tpClose').onclick = () => P.closeAll();
     el.querySelectorAll('.tp-target button').forEach(b => b.onclick = () => { P.act('t', tw.key, b.dataset.t); P.panel(true); HX.Sound.play('ui'); });
-    el.querySelectorAll('.up').forEach(b => b.onclick = () => { if (!P.act('u', tw.key, b.dataset.b || null)) { P.toast(t('notenough')); return; } P.panel(true); HX.Onboard.on('upgrade'); });
+    el.querySelectorAll('.up').forEach(b => b.onclick = () => { if (!P.act('u', tw.key, b.dataset.b || null)) { HX.Sound.play('deny'); P.toast(t('notenough')); return; } P.panel(true); HX.Onboard.on('upgrade'); });
     $('tpSell').onclick = () => { P.act('s', tw.key); P.closeAll(); };
   };
 

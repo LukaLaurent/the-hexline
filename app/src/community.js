@@ -206,7 +206,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       $('dGo').disabled = false;
       if (r.error) { $('dErr').textContent = t({ target: 'du.notarget', many: 'du.many', name: 'cm.noname', locked: 'du.nolevel' }[r.error] || 'rk.fail'); return; }
       U().closeSheet();
-      HX.Sound.play('relic');
+      HX.Sound.play('reward');
       U().flash(t('du.created'));
       C.duels = null;
       C.sub = st.to === 'chat' ? 'chat' : 'duels';
@@ -222,7 +222,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     U().openSheet();
     const r = await O().call('player', { id });
     if (!$('shClose')) return;
-    if (r.error || !r.player) { U().closeSheet(); U().flash(t('rk.fail')); return; }
+    if (r.error || !r.player) { U().closeSheet(); U().fail(); return; }
     const p = r.player, self = id === meId() || (O().mock && id === 'mock');
     const stat = (ic, label, v) => `<div class="pst">${ic}<span><small>${label}</small><b>${v}</b></span></div>`;
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${t('pl.profile')}</small><h2>${esc(p.name)}</h2></div><button class="x" id="shClose">${I().close}</button></div>
@@ -233,7 +233,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('shClose').onclick = U().closeSheet;
     $('sheet').querySelectorAll('[data-mu]').forEach(b => b.onclick = async () => {
       const x = await O().call('admin', { op: 'mute', target: id, minutes: +b.dataset.mu });
-      if (x.error) { U().flash(t('rk.fail')); return; }
+      if (x.error) { U().fail(); return; }
       if ($('muSt')) $('muSt').textContent = x.until ? t('mu.until', { t: new Date(x.until).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) }) : t('mu.none');
       U().flash(t(x.until ? 'mu.done' : 'mu.lifted'));
     });
