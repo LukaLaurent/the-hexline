@@ -103,8 +103,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.upgradeCost = (G, t, br) => {
     const D = T()[t.kind], disc = G.B.cost[t.kind] * G.B.upgCost;
     if (br || t.tier < 3) return Math.round((br ? D.br[br].cost : D.up[t.tier - 1]) * disc * infl(G));
-    const E8 = HX.TIER_END, top = t.tier >= E8.at ? E8.mul[t.tier - E8.at] || 1 : 1;
-    return Math.round(D.up[1] * Math.pow(D.eco ? HX.TIER_COST_ECO : HX.TIER_COST, t.tier - 2) * top * Math.max(HX.TIER_DISC, disc) * infl(G));
+    const st = HX.TIER_STEPS[D.eco ? 'eco' : 'atk'];
+    return Math.round(D.up[1] * st[Math.min(st.length - 1, t.tier - 3)] * Math.max(HX.TIER_DISC, disc) * infl(G));
   };
   E.atLimit = G => !!G.mods.limit && Object.keys(G.towers).length >= HX.LIMIT_TOWERS;
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);

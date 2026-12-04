@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123k';
+HX.VERSION = '1.26123l';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -55,11 +55,10 @@ HX.TOWERS = {
 HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault', 'miner', 'extractor'];
 HX.EXTRACT = [1, 1.25, 1.3, 1.5, 1.75, 2, 2.3];
 HX.TIER_MAX = 10;
-HX.TIER_END = { at: 8, s6Waves: 80, mul: [1.5, 2.2] };
+HX.TIER_END = { at: 8, s6Waves: 80 };
 HX.TIER_GAIN = 1.3;
 HX.TIER_GAIN_ECO = 1.15;
-HX.TIER_COST = 2;
-HX.TIER_COST_ECO = 1.7;
+HX.TIER_STEPS = { atk: [2, 4, 8, 13.2, 22.2, 48.6, 94.4], eco: [1.7, 2.89, 4.91, 8.35, 14.2, 22, 38] };
 HX.TIER_DISC = .6;
 HX.ATTACK_KINDS = ['pulse', 'burst', 'stasis', 'needle'];
 
@@ -324,6 +323,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123l', items: ['news.126123la'] },
   { v: '1.26123k', items: ['news.126123v', 'news.126123w', 'news.126123x', 'news.126123y', 'news.126123z'] },
   { v: '1.26123j', items: ['news.126123t', 'news.126123u'] },
   { v: '1.26123i', items: ['news.126123r', 'news.126123s'] },
