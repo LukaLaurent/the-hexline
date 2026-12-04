@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26123l';
+HX.VERSION = '1.26123m';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -323,6 +323,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26123m', items: ['news.126123ma', 'news.126123mb'] },
   { v: '1.26123l', items: ['news.126123la'] },
   { v: '1.26123k', items: ['news.126123v', 'news.126123w', 'news.126123x', 'news.126123y', 'news.126123z'] },
   { v: '1.26123j', items: ['news.126123t', 'news.126123u'] },
@@ -389,7 +390,7 @@ HX.DUEL = { min: 25, max: 100, hours: 48, chatCd: 3, chatLen: 200, online: 10, m
 HX.threatHp = t => 1 + .06 * Math.pow(t, 1.1);
 HX.threatCredits = t => 1 + .1 * Math.pow(t, .9);
 HX.threatDrop = t => 1 + .05 * Math.pow(t, .8);
-HX.XP = { passive: .0025, base: 30, growth: 1.6, dmg: .1, rate: .03, range: .01, yield: .08, mine: .06, start: 5, cap: 25 };
+HX.XP = { passive: .0025, w0: 40, wp: .6, base: 30, growth: 1.6, dmg: .1, rate: .03, range: .01, yield: .08, mine: .06, start: 5, cap: 25 };
 HX.BOOST = { credits: 1.5, loot: 1.5, maxCredits: 3, maxLoot: 2, hours: 4, dust: 2, mineral: 2, maxDrop: 3, kinds: ['credits', 'dust', 'mineral'] };
 HX.LOOT = { relic: .15, bossRolls: 4, killCredits: .1 };
 

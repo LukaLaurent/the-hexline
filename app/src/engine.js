@@ -173,6 +173,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return s;
   };
 
+  E.xpWave = w => w <= HX.XP.w0 ? 1 : Math.pow(E.hpMul(w) / E.hpMul(HX.XP.w0), HX.XP.wp);
   E.need = l => HX.XP.base * Math.pow(HX.XP.growth, l - 1);
   E.maxLvl = (G, t) => Math.min(HX.XP.cap, Math.round(G.B.lvlMax[t.kind]));
   function gainXp(G, t, x, shared) {
@@ -247,7 +248,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const hp = hpOverride || base.hp * (boss ? Math.pow(E.hpMul(w), .85) : E.hpMul(w)) * E.diff(G, w) * HX.threatHp(G.threat);
     const e = {
       id: ++G.uid, k, boss, child, hp, max: hp, spd: base.spd * (G.mods.overdrive ? 1.25 : 1), armor: (base.armor || 0) * (1 + w * .02) * Math.sqrt(G.mul), d, w,
-      xpv: (base.coin || 4) * (child ? .3 : 1), slow: 0, slowT: 0, haltT: 0, vuln: 0, vulnT: 0, mark: 0, markT: 0, fly: !!base.fly, shield: 0, shieldMax: 0, shieldT: 0, abT: 0, phaseT: 0, x: 0, y: 0, ang: 0, hitT: 0
+      xpv: (base.coin || 4) * (child ? .3 : 1) * E.xpWave(w), slow: 0, slowT: 0, haltT: 0, vuln: 0, vulnT: 0, mark: 0, markT: 0, fly: !!base.fly, shield: 0, shieldMax: 0, shieldT: 0, abT: 0, phaseT: 0, x: 0, y: 0, ang: 0, hitT: 0
     };
     if (path) e.p = path;
     if (base.shield) { e.shieldMax = hp * base.shield; e.shield = e.shieldMax; }

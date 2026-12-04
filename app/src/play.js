@@ -63,7 +63,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.pumping = true;
     while (G.q.length) {
       const it = G.q[0], r = await HX.Online.call('step', it.payload);
-      if (r && !r.error) { G.q.shift(); it.res(r); continue; }
+      if (r && !r.error) { if (!r.done && r.step < it.payload.upTo) { it.payload.log = it.payload.log.filter(a => a[0] >= r.step); continue; } G.q.shift(); it.res(r); continue; }
       if (r && ['chunk', 'log', 'run', 'version', 'auth'].includes(r.error)) { G.q.shift(); it.res(r); continue; }
       await new Promise(z => setTimeout(z, 3000));
     }
@@ -506,12 +506,20 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ov.innerHTML = `<div class="spinwrap"><div class="spin"></div></div>`;
     ov.classList.remove('hidden');
     P.sync();
-    const res = await Promise.race([P.sendChunk(G, G.step, !!G.quit), new Promise(z => setTimeout(() => z({ error: 'timeout' }), 30000))]);
-    if (P.G !== G) return;
-    if (!res || res.error || !res.done) {
-      ov.innerHTML = `<div class="card result lose"><h2>${t('err.title')}</h2><p class="muted">${t('err.back')}</p><div class="row2"><span></span><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`;
-      $('rCont').onclick = () => { P.exit(); HX.UI.show('sectors'); };
-      return;
+    const fin = P.sendChunk(G, G.step, !!G.quit);
+    let res;
+    for (;;) {
+      res = await Promise.race([fin, new Promise(z => setTimeout(() => z({ error: 'timeout' }), 30000))]);
+      if (P.G !== G) return;
+      if (res && !res.error && res.done) break;
+      const slow = !res || res.error === 'timeout';
+      ov.innerHTML = `<div class="card result lose"><h2>${t(slow ? 'err.slowT' : 'err.title')}</h2><p class="muted">${t(slow ? 'err.slow' : 'err.back')}</p><div class="row2">${slow ? `<button class="btn ghost" id="rLeave">${t('err.leave')}</button><button class="btn primary" id="rRetry">${t('err.retry')}</button>` : `<span></span><button class="btn primary" id="rCont">${t('continue')}</button>`}</div></div>`;
+      HX.Sound.play('deny');
+      if (!slow) { $('rCont').onclick = () => { P.exit(); HX.UI.show('sectors'); }; return; }
+      const go = await new Promise(z => { $('rRetry').onclick = () => z(true); $('rLeave').onclick = () => z(false); });
+      if (P.G !== G) return;
+      if (!go) { fin.then(r => { if (r && !r.error && r.done) { HX.Sound.play('reward'); HX.UI.flash(t('err.late')); } }); P.exit(); HX.UI.show('sectors'); return; }
+      ov.innerHTML = `<div class="spinwrap"><div class="spin"></div></div>`;
     }
     const rk = G.ranked && !P.opt.duel ? G.ranked : null, r = res.result;
     HX.Sound.play(r.win ? 'win' : 'lose');

@@ -147,6 +147,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (rar >= 1) { circle(c, -3, -9, 2); fs(c, '#fff'); circle(c, 10, -10, 1.5); fs(c, '#fff'); }
     if (rar === 2) { c.save(); c.translate(9, -9); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 2.5 : 8; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(r, 0); } c.closePath(); fs(c, '#fff6c0'); c.restore(); }
   };
+  A.tile = function (c, k, rar) {
+    const col = HX.TILES[k] ? HX.TILES[k].color : '#5ef0c8', rc = (HX.TILE_RAR[rar] || HX.TILE_RAR[0]).color;
+    A.glow(c, 0, 0, 30, rc, rar >= 2 ? .55 : .35);
+    rr(c, -20, -20, 40, 40, 10); fs(c, DARK, rc, rar ? 2.5 : 1.8);
+    poly(c, 6, 12, Math.PI / 6); fs(c, col + '44', col, 2.5);
+    poly(c, 6, 5, Math.PI / 6); fs(c, col);
+  };
   A.relic = function (c, k) {
     A.glow(c, 0, 0, 30, '#b46bff', .4);
     rr(c, -20, -20, 40, 40, 10); fs(c, DARK, '#b46bff', 2.5);

@@ -170,7 +170,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ctx.restore();
   };
 
-  V.addPop = function (ev) { if (HX.save && !HX.save.opt.pops && ev.key === undefined) return; if (V.pops.length > 40) V.pops.shift(); V.pops.push({ x: ev.x, y: ev.y, t: 0, k: ev.k, rar: ev.rar, relic: ev.relic, ingot: ev.ingot, mineral: ev.mineral, void: ev.void, key: ev.key, txt: ev.txt, col: ev.col }); };
+  V.addPop = function (ev) { if (HX.save && !HX.save.opt.pops && ev.key === undefined && ev.tile === undefined) return; if (V.pops.length > 40) V.pops.shift(); V.pops.push({ x: ev.x, y: ev.y, t: 0, k: ev.k, rar: ev.rar, relic: ev.relic, ingot: ev.ingot, mineral: ev.mineral, void: ev.void, key: ev.key, tile: ev.tile, tr: ev.tr, txt: ev.txt, col: ev.col }); };
 
   const sprites = new Map();
   function sprite(key, ext, ppu, draw) {
@@ -280,7 +280,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const [x, y] = V.toScreen(p.x, p.y), sz = Math.max(18, Math.min(34, V.cam.s * .45));
       ctx.globalAlpha = Math.min(1, (1.1 - p.t) * 3);
       if (p.txt) { ctx.font = '800 16px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = p.col || '#fff'; ctx.fillText(p.txt, x, y - 14 - p.t * 30); ctx.globalAlpha = 1; continue; }
-      const img = p.key !== undefined ? imgOf('k-' + p.key, () => HX.Art.url('k-' + p.key, 64, cc => HX.Art.key(cc, p.key), 2)) : p.void ? imgOf('v', () => HX.Art.url('v', 64, cc => HX.Art.voidShard(cc), 2)) : p.mineral !== undefined ? imgOf('m-' + p.mineral, () => HX.Art.url('m-' + p.mineral, 64, cc => HX.Art.mineral(cc, p.mineral), 2)) : p.ingot !== undefined ? imgOf('i-' + p.ingot, () => HX.Art.url('i-' + p.ingot, 64, cc => HX.Art.ingot(cc, p.ingot), 2)) : p.relic ? imgOf('r-' + p.relic, () => HX.Art.url('r-' + p.relic, 64, cc => HX.Art.relic(cc, p.relic), 2)) : imgOf(`d-${p.k}-${p.rar}`, () => HX.Art.url(`d-${p.k}-${p.rar}`, 64, cc => HX.Art.dust(cc, p.k, p.rar), 2));
+      const img = p.tile !== undefined ? imgOf(`t-${p.tile}-${p.tr}`, () => HX.Art.url(`t-${p.tile}-${p.tr}`, 64, cc => HX.Art.tile(cc, p.tile, p.tr), 2)) : p.key !== undefined ? imgOf('k-' + p.key, () => HX.Art.url('k-' + p.key, 64, cc => HX.Art.key(cc, p.key), 2)) : p.void ? imgOf('v', () => HX.Art.url('v', 64, cc => HX.Art.voidShard(cc), 2)) : p.mineral !== undefined ? imgOf('m-' + p.mineral, () => HX.Art.url('m-' + p.mineral, 64, cc => HX.Art.mineral(cc, p.mineral), 2)) : p.ingot !== undefined ? imgOf('i-' + p.ingot, () => HX.Art.url('i-' + p.ingot, 64, cc => HX.Art.ingot(cc, p.ingot), 2)) : p.relic ? imgOf('r-' + p.relic, () => HX.Art.url('r-' + p.relic, 64, cc => HX.Art.relic(cc, p.relic), 2)) : imgOf(`d-${p.k}-${p.rar}`, () => HX.Art.url(`d-${p.k}-${p.rar}`, 64, cc => HX.Art.dust(cc, p.k, p.rar), 2));
       ctx.globalAlpha = Math.min(1, (1.1 - p.t) * 3);
       if (img.complete) ctx.drawImage(img, x - sz / 2, y - sz / 2 - p.t * 30, sz, sz);
       ctx.globalAlpha = 1;

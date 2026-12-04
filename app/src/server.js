@@ -4,6 +4,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const S = {}, M = () => HX.Meta, E = () => HX.Engine, R = () => HX.Ranked, P = () => HX.Player;
   S.CHUNK = 900;
   S.CHUNK_MAX = 3600;
+  S.BUDGET = 900;
   S.chunkFor = G => { const load = G.enemies.length + Object.keys(G.towers).length; return load < 30 ? 3600 : load < 80 ? 1800 : 900; };
   const fail = (error, status = 400) => ({ error, status });
   const strip = s => { const o = JSON.parse(JSON.stringify(s)); for (const k of M().PREFS) delete o[k]; return o; };
@@ -153,12 +154,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const log = Array.isArray(body.log) ? body.log : [];
     if (log.length > 5000) return fail('log');
     const upTo = Math.floor(+body.upTo || 0);
-    if (upTo < G.step || upTo > G.step + S.CHUNK_MAX) return fail('chunk');
+    if (upTo < G.step) return { done: false, step: G.step };
+    if (upTo > G.step + S.CHUNK_MAX) return fail('chunk');
     let prev = G.step;
     for (const a of log) { if (!Array.isArray(a) || typeof a[0] !== 'number' || a[0] < prev || a[0] >= upTo + (body.quit ? 1 : 0)) return fail('log'); prev = a[0]; }
     let i = 0;
-    while (!G.over && G.step < upTo) { while (i < log.length && log[i][0] === G.step) E().apply(G, log[i++]); E().update(G, 1 / 60); G.ev.length = 0; }
-    if (body.quit && !G.over) { G.over = 'lose'; G.quit = true; }
+    const t0 = Date.now();
+    while (!G.over && G.step < upTo) { while (i < log.length && log[i][0] === G.step) E().apply(G, log[i++]); E().update(G, 1 / 60); G.ev.length = 0; if (!(G.step & 31) && Date.now() - t0 > S.BUDGET) break; }
+    if (body.quit && !G.over && G.step >= upTo) { G.over = 'lose'; G.quit = true; }
     run.state = E().snapshot(G);
     run.step = G.step;
     if (!G.over) return { done: false, step: G.step };
