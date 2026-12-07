@@ -89,20 +89,19 @@ ipcMain.on('pref', (e, k, v) => {
   savePrefs();
 });
 
-ipcMain.on('signin', (e, base) => {
-  if (typeof base !== 'string' || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(base)) return;
+ipcMain.on('signin', (e, client) => {
+  if (typeof client !== 'string' || !/^[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(client)) return;
   stopServer();
-  const state = crypto.randomBytes(12).toString('hex');
+  const state = crypto.randomBytes(12).toString('hex'), nonce = crypto.randomBytes(16).toString('hex');
   const s = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://127.0.0.1');
     if (u.pathname !== '/cb' || u.searchParams.get('state') !== state) { res.writeHead(404); res.end(); return; }
-    const tk = u.searchParams.get('access_token');
+    const tk = u.searchParams.get('id_token');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(page(!!tk));
     setTimeout(stopServer, 1000);
     if (tk && win) {
-      const h = new URLSearchParams();
-      for (const k of ['access_token', 'refresh_token', 'expires_in', 'token_type']) if (u.searchParams.get(k)) h.set(k, u.searchParams.get(k));
+      const h = new URLSearchParams({ id_token: tk, nonce });
       win.loadURL(START + '&s=' + Date.now() + '#' + h.toString());
       if (win.isMinimized()) win.restore();
       win.focus();
@@ -110,8 +109,7 @@ ipcMain.on('signin', (e, base) => {
   });
   srv = s;
   s.listen(0, '127.0.0.1', () => {
-    const back = SITE + '?desk=' + s.address().port + '.' + state;
-    shell.openExternal(base + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(back));
+    shell.openExternal('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: client, redirect_uri: SITE, response_type: 'id_token', scope: 'openid profile', prompt: 'select_account', nonce, state: 'desk.' + s.address().port + '.' + state }));
   });
   setTimeout(() => { if (srv === s) stopServer(); }, 10 * 60000);
 });

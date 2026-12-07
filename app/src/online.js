@@ -9,38 +9,24 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const put = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   O.mock = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]mock\b/.test(location.search);
-  O.ready = () => O.mock || !!(cfg().url && cfg().key);
+  O.ready = () => O.mock || !!cfg().google;
   O.auth = () => O.mock ? { user: { id: 'mock' } } : get(AK);
   O.signedIn = () => !!(O.auth() && O.auth().user);
 
+  const rand = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
   O.signIn = function () {
-    if (window.hxDesktop && !O.mock) { window.hxDesktop.signIn(cfg().url); if (HX.UI && HX.UI.flash) HX.UI.flash(t('on.desk')); return; }
-    const back = location.href.split('#')[0];
-    location.href = `${cfg().url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(back)}`;
+    if (window.hxDesktop && !O.mock) { window.hxDesktop.signIn(cfg().google); if (HX.UI && HX.UI.flash) HX.UI.flash(t('on.desk')); return; }
+    const w = { nonce: rand(), state: rand() };
+    put('hexline.login', w);
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: cfg().google, redirect_uri: location.origin + '/', response_type: 'id_token', scope: 'openid profile', prompt: 'select_account', nonce: w.nonce, state: w.state });
   };
+  const api = (path, body) => fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const list = async (path, body) => { const r = await api(path, body); return r.ok ? r.json() : []; };
   O.signOut = async function () {
-    const a = O.auth();
     put(AK, null); O.profile = null;
-    if (a && !O.mock) try { await fetch(`${cfg().url}/auth/v1/logout`, { method: 'POST', headers: { apikey: cfg().key, Authorization: 'Bearer ' + a.access_token } }); } catch (e) { }
+    if (!O.mock) try { await api('logout'); } catch (e) { }
     location.reload();
   };
-  async function token() {
-    const a = O.auth();
-    if (!a) return null;
-    if (O.mock) return 'mock';
-    if (Date.now() < a.expires_at - 60000) return a.access_token;
-    try {
-      const r = await fetch(`${cfg().url}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: cfg().key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: a.refresh_token }) });
-      if (!r.ok) { put(AK, null); return null; }
-      const j = await r.json();
-      put(AK, { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + j.expires_in * 1000, user: { id: j.user.id } });
-      return j.access_token;
-    } catch (e) { return a.access_token; }
-  }
-  async function rest(path, opt = {}) {
-    const tk = (await token()) || cfg().key;
-    return fetch(`${cfg().url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({ apikey: cfg().key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, opt.headers || {}) }));
-  }
 
   let mockIO = null;
   function mockDb() {
@@ -56,10 +42,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (O.mock) { const io = mockDb(); const out = await HX.Server.route('mock', action, JSON.parse(JSON.stringify(payload)), io); put('hexline.mockdb', io.db); return JSON.parse(JSON.stringify(out)); }
     for (let tries = 0; tries < 4; tries++) {
       try {
-        const tk = await token();
-        if (!tk) return { error: 'auth' };
-        const r = await fetch(`${cfg().url}/functions/v1/game`, { method: 'POST', headers: { apikey: cfg().key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!O.signedIn()) return { error: 'auth' };
+        const r = await api('game', payload);
         const j = await r.json().catch(() => ({ error: 'server' }));
+        if (r.status === 401) return { error: 'auth' };
+        if (r.status === 429) { await new Promise(res => setTimeout(res, 3000)); continue; }
         if (r.status === 409 && j.error === 'busy') { await new Promise(res => setTimeout(res, 300 * (tries + 1))); continue; }
         if (r.status >= 500 || r.status === 503) { await new Promise(res => setTimeout(res, 800 * (tries + 1))); continue; }
         return j;
@@ -98,26 +85,17 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   O.live = function () {
     if (O.mock || O.ws || !O.signedIn()) return;
-    let ref = 0, beat = null, tries = 0;
-    const topic = 'realtime:hx-inbox';
-    const open = async () => {
-      const tk = await token();
-      if (!tk) return;
-      const ws = new WebSocket(`${cfg().url.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${cfg().key}&vsn=1.0.0`);
+    let tries = 0;
+    const open = () => {
+      if (O.ws || !O.signedIn()) return;
+      const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/ws');
       O.ws = ws;
-      const send = (event, payload, tp = topic) => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: tp, event, payload, ref: String(++ref), join_ref: '1' })); };
-      ws.onopen = () => {
-        tries = 0;
-        send('phx_join', { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: 'INSERT', schema: 'public', table: 'messages', filter: 'user_id=eq.' + O.auth().user.id }, { event: 'INSERT', schema: 'public', table: 'chat' }, { event: 'DELETE', schema: 'public', table: 'chat' }] }, access_token: tk });
-        clearInterval(beat);
-        beat = setInterval(async () => { send('heartbeat', {}, 'phoenix'); const t2 = await token(); if (t2 && t2 !== O.wsToken) { O.wsToken = t2; send('access_token', { access_token: t2 }); } }, 25000);
-        O.wsToken = tk;
-      };
+      ws.onopen = () => { tries = 0; };
       ws.onmessage = e => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
-        if (m.event !== 'postgres_changes' || !m.payload || !m.payload.data) return;
-        const dt = m.payload.data, rec = dt.record;
-        if (dt.table === 'chat') { if (dt.type === 'DELETE') { if (dt.old_record) HX.Community.removed(dt.old_record.id); } else HX.Community.incoming(rec); return; }
+        if (m.t === 'del') { HX.Community.removed(m.id); return; }
+        if (m.t === 'chat') { HX.Community.incoming(m.rec); return; }
+        const rec = m.t === 'msg' && m.rec;
         if (!rec || O.inbox.some(x => x.id === rec.id)) return;
         O.inbox.unshift(rec);
         HX.Community.onMessage(rec);
@@ -125,7 +103,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (HX.Play.G && HX.Play.toast) HX.Play.toast(t('msg.new')); else HX.UI.flash(t('msg.new'));
         HX.UI.wallet();
       };
-      ws.onclose = () => { clearInterval(beat); O.ws = null; setTimeout(() => { if (!O.ws) open(); }, Math.min(60000, 2000 * Math.pow(2, tries++))); };
+      ws.onclose = () => { O.ws = null; setTimeout(open, Math.min(60000, 2000 * Math.pow(2, tries++))); };
       ws.onerror = () => { try { ws.close(); } catch (x) { } };
     };
     open();
@@ -143,8 +121,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   O.latestReport = async function () {
     if (O.mock) { const r = mockDb().db.reports[0]; return r ? r.id : 0; }
-    const r = await rest('reports?select=id&order=id.desc&limit=1');
-    const rows = r.ok ? await r.json() : [];
+    const rows = await list('reports');
     return rows[0] ? rows[0].id : 0;
   };
   O.checkReports = async function () {
@@ -217,13 +194,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const go = async () => {
       if (!O.ready()) { draw('error'); return; }
       const h = new URLSearchParams(location.hash.slice(1));
-      if (h.get('access_token')) {
-        const tk = h.get('access_token');
+      if (h.get('id_token') || h.get('error')) {
+        const w = get('hexline.login') || {}, desk = !!window.hxDesktop;
+        put('hexline.login', null);
         history.replaceState(null, '', location.href.split('#')[0]);
-        try {
-          const u = await (await fetch(`${cfg().url}/auth/v1/user`, { headers: { apikey: cfg().key, Authorization: 'Bearer ' + tk } })).json();
-          put(AK, { access_token: tk, refresh_token: h.get('refresh_token'), expires_at: Date.now() + (+h.get('expires_in') || 3600) * 1000, user: { id: u.id } });
-        } catch (e) { }
+        const nonce = desk ? h.get('nonce') : w.nonce;
+        if (h.get('id_token') && nonce && (desk || h.get('state') === w.state)) {
+          draw('loading');
+          try {
+            const r = await api('login', { credential: h.get('id_token'), nonce }), j = await r.json();
+            if (r.ok) put(AK, { user: { id: j.id } });
+          } catch (e) { }
+          if (!O.signedIn()) { draw('error'); return; }
+        }
       }
       if (!O.signedIn()) { draw('in'); return; }
       draw('loading');
@@ -241,31 +224,20 @@ var HX = globalThis.HX || (globalThis.HX = {});
   O.isAdmin = () => O.mock || !!(O.auth() && O.auth().user && O.auth().user.id === cfg().admin);
   O.reports = async function () {
     if (O.mock) return mockDb().db.reports.map(r => Object.assign({ name: 'mock' }, r));
-    const r = await rest('reports?select=id,user_id,kind,text,version,info,created_at&order=created_at.desc&limit=200');
-    const rows = r.ok ? await r.json() : [];
-    const ids = [...new Set(rows.map(x => x.user_id))];
-    if (ids.length) { const p = await rest(`profiles?id=in.(${ids.join(',')})&select=id,name`); const names = p.ok ? await p.json() : []; for (const x of rows) x.name = (names.find(n => n.id === x.user_id) || {}).name || '?'; }
-    return rows;
+    return list('reports');
   };
   O.delReport = async function (id) {
     if (O.mock) { const db = mockDb().db; db.reports = db.reports.filter(x => x.id !== id); put('hexline.mockdb', db); return true; }
-    const r = await rest(`reports?id=eq.${id}`, { method: 'DELETE' });
-    return r.ok;
+    return (await api('delreport', { id })).ok;
   };
   O.top = async function (board, n = 50) {
     if (O.mock) return (await mockDb().top(board, n));
-    const r = await rest(`leaderboard?board=eq.${encodeURIComponent(board)}&select=user_id,name,title,frame,score,wave,lives&order=score.desc,created_at.asc&limit=${n}`);
-    return r.ok ? r.json() : [];
+    return list('top', { board, n });
   };
   O.mine = async function (board) {
     if (O.mock) { const io = mockDb(), me = io.db.scores['mock|' + board]; return me ? Object.assign({ rank: await io.rank(board, me.score) }, me) : null; }
-    const r = await rest(`scores?board=eq.${encodeURIComponent(board)}&user_id=eq.${O.auth().user.id}&select=score,wave,lives`);
-    const rows = r.ok ? await r.json() : [];
-    if (!rows.length) return null;
-    const me = rows[0];
-    const c = await rest(`scores?board=eq.${encodeURIComponent(board)}&score=gt.${me.score}&select=user_id`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
-    me.rank = (+(c.headers.get('content-range') || '*/0').split('/')[1] || 0) + 1;
-    return me;
+    const r = await api('mine', { board });
+    return r.ok ? (await r.json()).me : null;
   };
 
   HX.Online = O;
