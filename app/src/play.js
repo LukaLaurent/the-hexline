@@ -38,6 +38,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const live = () => P.G && !P.G.over && document.body.classList.contains('ingame');
     window.addEventListener('popstate', () => {
       if (P.skipPop) { P.skipPop = false; return; }
+      if ($('rGuide')) { history.pushState({ hxRun: 1 }, ''); P.guideClose(); return; }
       if (!live()) return;
       history.pushState({ hxRun: 1 }, '');
       if (!P.paused) P.pause();
@@ -78,16 +79,25 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const left = G.tileCap - Object.keys(G.tiles).length, groups = {};
     for (const x of G.tileInv) { const q = x.k + '|' + x.r; (groups[q] = groups[q] || []).push(x); }
     const list = Object.values(groups).sort((a, b) => b[0].r - a[0].r);
-    el.innerHTML = `<div class="tb-h"><b>${t('tiles')}</b><small>${t('tileleft', { n: left })}</small><button class="x" id="tbX">${I().close}</button></div><div class="tb-l">${list.map(g => `<button data-tile="${g[0].id}" ${left > 0 ? '' : 'disabled'}>${HX.tileIcon(g[0].k, g[0].r, 40)}<small>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</small><em>x${g.length}</em></button>`).join('') || `<p class="muted">${t('notiles')}</p>`}</div>`;
+    el.innerHTML = `<div class="tb-h"><b>${t('tiles')}</b><small>${t('tileleft', { n: left })}</small><button class="x" id="tbX">${I().close}</button></div><div class="tb-l">${list.map(g => `<button data-tile="${g[0].id}" title="${t('tile.' + g[0].k)}">${HX.tileIcon(g[0].k, g[0].r, 40)}<small>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</small><em>x${g.length}</em></button>`).join('') || `<p class="muted">${t('notiles')}</p>`}</div><div class="tb-d hidden" id="tbD"></div>`;
     el.classList.remove('hidden');
     $('tbX').onclick = () => P.tileTray(false);
-    el.querySelectorAll('[data-tile]').forEach(b => b.onclick = () => {
-      const tl = G.tileInv.find(x => x.id === +b.dataset.tile), n = HX.TILE_RAR[tl.r].runs;
-      P.tileSel = tl.id;
-      $('hint').textContent = t(n === 1 ? 'tilehint1' : 'tilehint', { k: t('tile.' + tl.k), n }) + '  ·  ' + t('tileplace');
-      $('hint').classList.remove('hidden');
-      el.classList.add('hidden');
-    });
+    const btns = el.querySelectorAll('[data-tile]');
+    const pick = b => {
+      const tl = G.tileInv.find(x => x.id === +b.dataset.tile), n = HX.TILE_RAR[tl.r].runs, d = $('tbD');
+      btns.forEach(x => x.classList.toggle('on', x === b));
+      d.style.setProperty('--rc', HX.TILE_RAR[tl.r].color);
+      d.innerHTML = `${HX.tileIcon(tl.k, tl.r, 44)}<div><b>${t('tile.' + tl.k)} <em>+${Math.round(HX.TILES[tl.k].val[tl.r] * 100)}%</em></b><span>${t('tiled.' + tl.k)}</span><small><i>${t('rar.' + tl.r)}</i>  ·  ${t(n === 1 ? 'tilelast1' : 'tilelast', { n })}</small></div><button class="btn primary" id="tbPut" ${left > 0 ? '' : 'disabled'}>${t('tileput')}</button>`;
+      d.classList.remove('hidden');
+      $('tbPut').onclick = () => {
+        P.tileSel = tl.id;
+        $('hint').textContent = t(n === 1 ? 'tilehint1' : 'tilehint', { k: t('tile.' + tl.k), n }) + '  ·  ' + t('tileplace');
+        $('hint').classList.remove('hidden');
+        el.classList.add('hidden');
+      };
+    };
+    btns.forEach(b => b.onclick = () => { HX.Sound.play('ui'); pick(b); });
+    if (btns.length) pick(btns[0]);
   };
   P.cancelPick = function () {
     if (P.tileSel) { P.tileSel = null; $('hint').classList.add('hidden'); return true; }
@@ -535,12 +545,31 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.evx ? `<small class="ns">${t('ev.firstx', { n: r.evx })}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs" data-n="${Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))}">${Art().towerImg('extractor', 1, null, 22)}<span>${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</span></small>` : ''}</div></div>
       <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgBtn(G)}
       ${G.def.tutorial || P.opt.duel || (!r.credits && lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
+      ${!r.win && !G.quit && !P.opt.duel ? `<button class="rguide" id="rGuideBtn"><i>${I().help}</i><span><b>${t('rg.title')}</b><small>${t('rg.sub')}</small></span><i class="go">${I().back}</i></button>` : ''}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
+    if ($('rGuideBtn')) $('rGuideBtn').onclick = P.guideOpen;
     if (P.opt.sandbox) $('rReplay').textContent = t('sb.again');
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
     ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') { ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); const ex = ov.querySelector('.exs'); if (ex && ex.dataset.n) ex.lastChild.textContent = t('exearned', { n: HX.fmt(+ex.dataset.n * 2) }); } else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
     $('rCont').onclick = () => { P.exit(); if (rk) HX.UI.show('events'); };
+  };
+  P.guideOpen = function () {
+    if ($('rGuide')) return;
+    HX.Sound.play('open');
+    const d = document.createElement('div');
+    d.id = 'rGuide';
+    d.innerHTML = `<div class="rg-h"><button class="btn ghost" id="rgBack">${I().back} ${t('rg.back')}</button><h2>${t('guide')}</h2></div><div class="rg-b" tabindex="0">${HX.UI.guideHtml()}</div>`;
+    document.body.appendChild(d);
+    $('rgBack').onclick = P.guideClose;
+    d.querySelector('.rg-b').focus();
+  };
+  P.guideClose = function () {
+    const d = $('rGuide');
+    if (!d) return;
+    d.remove();
+    HX.Sound.play('close');
+    if ($('rGuideBtn')) $('rGuideBtn').focus();
   };
   P.dmgBtn = function (G) {
     const h = P.dmgHtml(G);
@@ -555,6 +584,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return `<div class="dmg"><h4>${t('dmg.title')}</h4>${all}${boss ? `<h4 class="dmh">${t('dmg.boss')}</h4>${boss}` : ''}</div>`;
   };
   P.exit = function () {
+    if ($('rGuide')) $('rGuide').remove();
     P.G = null;
     if (HX.Online.update) { HX.Online.applyUpdate(); return; }
     if (HX.Online.reloadAfter) { location.reload(); return; }
@@ -567,6 +597,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   P.key = function (e) {
     if (!P.G || !document.body.classList.contains('ingame')) return;
+    if ($('rGuide')) { if (e.key === 'Escape') P.guideClose(); return; }
     if (e.repeat) return;
     const tg = e.target && e.target.tagName;
     if (tg === 'INPUT' || tg === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;

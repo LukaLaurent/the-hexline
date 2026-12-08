@@ -1188,7 +1188,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .evl > div:not(.evrw) { min-width: 0; flex: 1 1 140px; }
 .evmode { flex-wrap: wrap; row-gap: 6px; }
 .evmode small { min-width: 120px; }
-.tilebar:not(.hidden) { display: flex; flex-direction: column; max-height: calc(100% - 110px - var(--sab) - var(--sat)); }
+.tilebar:not(.hidden) { display: flex; flex-direction: column; max-height: calc(100% - 162px - var(--sab) - var(--sat)); }
 .tilebar .tb-l { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 @media (orientation: landscape) and (max-height: 560px) { .tilebar:not(.hidden) { bottom: calc(12px + var(--sab)); max-height: calc(100% - 24px - var(--sab) - var(--sat)); width: min(460px, calc(100% - 300px)); } }
 
@@ -1695,3 +1695,33 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .tierb { position: absolute; right: -6px; bottom: -4px; min-width: 22px; padding: 1px 5px; border-radius: 7px; font-style: normal; font-size: 11px; font-weight: 900; line-height: 15px; text-align: center; color: #0b1020; background: var(--tc, #35e0ff); box-shadow: 0 0 0 2px #0e1630, 0 0 10px color-mix(in srgb, var(--tc, #35e0ff) 60%, transparent); }
 .tierb.hi { background: linear-gradient(135deg, #ffd23f, var(--tc, #35e0ff)); }
 .tierb.top { background: linear-gradient(135deg, #fff3b0, #ffd23f 45%, #ff9a3c); box-shadow: 0 0 0 2px #0e1630, 0 0 14px #ffd23f; }
+.tb-l button.on { border-color: var(--cyan); background: #12304a; }
+.tb-d:not(.hidden) { flex: none; display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #0b1226; border: 1px solid var(--line); border-left: 3px solid var(--rc); }
+.tb-d > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
+.tb-d em { font-style: normal; color: var(--green); white-space: nowrap; margin-left: 4px; }
+.tb-d span { font-size: 14px; }
+.tb-d small { color: var(--mute); font-size: 12px; }
+.tb-d small i { font-style: normal; font-weight: 700; color: var(--rc); }
+.tb-d .tile-ic { font-size: inherit; }
+.tb-d .btn { flex: none; }
+.rguide { width: 100%; display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border-radius: 12px; text-align: left; color: var(--ink); background: linear-gradient(100deg, #35e0ff24, #b46bff1c); border: 1px solid #35e0ff77; box-shadow: inset 0 0 18px #35e0ff14; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.rguide:hover, .rguide:focus-visible { border-color: var(--cyan); background-color: #35e0ff1a; }
+.rguide > i { flex: none; display: grid; place-items: center; color: var(--cyan); font-style: normal; }
+.rguide > i .si { width: 28px; height: 28px; }
+.rguide > i.go .si { width: 18px; height: 18px; transform: scaleX(-1); }
+.rguide span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rguide b { font-size: 16px; }
+.rguide small { color: var(--mute); font-size: 13px; line-height: 1.35; }
+#rGuide { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 0, #121d3d, #070b16 70%); animation: xin .25s ease-out both; }
+.rg-h { flex: none; display: flex; align-items: center; gap: 16px; padding: calc(12px + var(--sat)) calc(16px + var(--sar)) 12px calc(16px + var(--sal)); border-bottom: 1px solid var(--line); background: rgba(12,19,40,.9); }
+.rg-h h2 { margin: 0; font-size: 22px; }
+.rg-h .btn { display: inline-flex; align-items: center; gap: 8px; }
+.rg-h .btn .si { width: 18px; height: 18px; }
+.rg-b { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; padding: 16px calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal)); }
+@media (max-height: 560px) {
+  .tb-d:not(.hidden) { margin-top: 8px; padding: 7px 10px; gap: 10px; }
+  .rguide { margin: 8px 0; padding: 7px 10px; gap: 10px; }
+  .rguide b { font-size: 14px; }
+  .rguide small { font-size: 12px; }
+  .rg-h { padding-top: calc(6px + var(--sat)); padding-bottom: 6px; }
+}

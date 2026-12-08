@@ -276,3 +276,5 @@ Object.assign(HX.L.fr, {
 });
 Object.assign(HX.L.en, { 'intro.mats3': 'Tiles boost the tower placed on them. Tap one to enchant it on a level for good.' });
 Object.assign(HX.L.fr, { 'intro.mats3': 'Les tuiles renforcent la tour posée dessus. Touchez-en une pour l\u2019enchanter pour toujours sur un niveau.' });
+Object.assign(HX.L.en, { 'tileput': 'Place', 'rg.title': 'Need a hand?', 'rg.sub': 'The Guide shows which tower beats which enemy.', 'rg.back': 'Back to results', 'news.126128a': 'In a level, tap a tile in the tile list to see what it does before placing it.' });
+Object.assign(HX.L.fr, { 'tileput': 'Poser', 'rg.title': 'Besoin d’un coup de main ?', 'rg.sub': 'Le Guide montre quelle tour bat quel ennemi.', 'rg.back': 'Retour aux résultats', 'news.126128a': 'En partie, touchez une tuile dans la liste pour voir son effet avant de la poser.' });
