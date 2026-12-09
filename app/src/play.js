@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="hud tl"><div class="chips"><div class="chip" id="hLives">${I().core}<b></b></div><div class="chip" id="hCoins">${I().coin}<b></b></div><div class="chip" id="hWave">${I().wave}<b></b></div><div class="chip gold hidden" id="hHarvest">${I().harvest}<b></b></div><div class="chip cr hidden" id="hVault">${I().credit}<b></b></div></div><div class="objs hidden" id="hObj"></div></div>
       <div class="hud tr"><button class="rb fsbtn hidden" id="bFs">${I().fit}</button><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
       <div class="hud bl">${ABS.map(k => `<button class="ab ${k}" data-ab="${k}">${I()[k]}<i></i><span></span></button>`).join('')}<div class="abhint hidden" id="abHint"></div></div>
-      <div class="hud br"><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button><div class="brrow"><button class="rb foesbtn" id="bFoes" title="${t('foes')}"></button><button class="next" id="bNext"><b></b><small></small></button></div></div>
+      <div class="hud br"><div class="brrow corow" id="fxRow"><button class="rb fxbtn" id="bFx"></button><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button></div><div class="brrow"><button class="rb foesbtn" id="bFoes" title="${t('foes')}"></button><button class="next" id="bNext"><b></b><small></small></button></div></div>
       <div class="foes hidden" id="foes"></div>
       <div class="pop hidden" id="pop"></div>
       <div class="tpanel hidden" id="tpanel"></div>
@@ -28,6 +28,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('bSpeed').onclick = () => P.cycleSpeed();
     $('bPause').onclick = () => P.pause();
     $('bTiles').onclick = () => P.tileTray();
+    $('bFx').onclick = () => P.cycleFx();
     $('bFoes').onclick = () => { HX.Sound.play('ui'); const f = $('foes'); if (!f.classList.contains('hidden')) { f.classList.add('hidden'); return; } P.foes(); };
     $('bNext').onclick = () => { if (!P.G || P.tipOpen) return; P.act('n'); HX.Sound.play('wave'); P.refresh(true); HX.Onboard.on('wave'); };
     document.querySelectorAll('.ab').forEach(b => {
@@ -108,12 +109,29 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return false;
   };
   P.maxSpeed = () => P.G ? Math.max(3, Math.round(P.G.B.speedMax)) : 3;
+  P.fxMode = () => { const e = HX.save ? HX.save.opt.effects : 'full'; return P.G && P.G.coop && e === 'full' ? 'light' : e; };
+  P.fxBtn = function () {
+    const b = $('bFx'), m = P.fxMode();
+    if (!b) return;
+    const l = t('o.effects') + ': ' + t(m === 'min' ? 'fxmin' : m);
+    b.innerHTML = I()[m === 'min' ? 'fxmin' : m === 'light' ? 'fxlight' : 'flame'];
+    b.title = l; b.setAttribute('aria-label', l);
+  };
+  P.cycleFx = function () {
+    const o = HX.save.opt, co = P.G && P.G.coop, m = P.fxMode();
+    o.effects = m === 'full' ? 'light' : m === 'light' ? 'min' : co ? 'light' : 'full';
+    HX.Meta.save(HX.save);
+    HX.Sound.play('ui');
+    P.fxBtn();
+    P.toast(t('o.effects') + ': ' + t(o.effects === 'min' ? 'fxmin' : o.effects));
+  };
   P.cycleSpeed = function () { if (P.G && P.G.coop) { HX.Coop.speed(); return; } if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
 
   P.start = async function (idx, opt = {}) {
     if (P.starting) return;
     P.starting = true;
     if (HX.Fs) HX.Fs.sync();
+    P.fxBtn();
     const S = HX.save, L = HX.LEVELS[idx];
     let res;
     {

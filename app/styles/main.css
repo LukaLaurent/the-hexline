@@ -1771,3 +1771,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .stip > i.go .si { width: 16px; height: 16px; transform: scaleX(-1); }
 .stip span { flex: 1; min-width: 0; }
 @media (max-width: 860px) { header.top .fsbtn { display: none; } }
+.fsback { position: fixed; z-index: 1050; left: 50%; bottom: calc(10px + var(--sab)); transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; color: #0a0f1d; background: var(--cyan); border: 0; box-shadow: 0 0 16px #35e0ff66; cursor: pointer; white-space: nowrap; }
+.fsback .si { width: 16px; height: 16px; }
+#getapp .ga-more { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#getapp button.ga-web { background: none; border: 0; font: inherit; cursor: pointer; }
+body.ingame .fsback { bottom: auto; top: calc(8px + var(--sat)); }

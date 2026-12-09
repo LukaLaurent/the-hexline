@@ -40,6 +40,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     download: s(`<path d="M0 -9 V5"/><path d="M-5 0 L0 5 L5 0"/><path d="M-8 10 H8"/>`),
     people: s(`<circle cx="-4" cy="-4" r="4.5"/><path d="M-12 10 C-12 3 -8 1 -4 1 C0 1 4 3 4 10"/><circle cx="7" cy="-5" r="3.5"/><path d="M6.5 1 C10 1 12 3 12 8"/>`),
     user: s(`<circle cy="-4" r="5"/><path d="M-10 11 C-10 4 -5 1 0 1 C5 1 10 4 10 11"/>`),
+    fxlight: s(`<path d="M0 -12 C3 -6 9 -3 9 4 C9 9 5 12 0 12 C-5 12 -9 9 -9 4 C-9 -1 -5 -3 -4 -7 C-2 -4 -1 -2 0 -1 C1 -4 1 -8 0 -12Z"/>`),
+    fxmin: s(`<path d="M0 -12 C3 -6 9 -3 9 4 C9 9 5 12 0 12 C-5 12 -9 9 -9 4 C-9 -1 -5 -3 -4 -7 C-2 -4 -1 -2 0 -1 C1 -4 1 -8 0 -12Z" opacity=".45"/><path d="M-11 11 L11 -11"/>`),
     flame: s(`<path d="M0 -12 C3 -6 9 -3 9 4 C9 9 5 12 0 12 C-5 12 -9 9 -9 4 C-9 -1 -5 -3 -4 -7 C-2 -4 -1 -2 0 -1 C1 -4 1 -8 0 -12Z" fill="currentColor" stroke="none"/>`),
     tiles: s(`<rect x="-11" y="-11" width="9" height="9" rx="2"/><rect x="2" y="-11" width="9" height="9" rx="2" fill="currentColor"/><rect x="-11" y="2" width="9" height="9" rx="2" fill="currentColor"/><rect x="2" y="2" width="9" height="9" rx="2"/>`),
     flask: s(`<path d="M-4 -11 H4 M-3 -11 V-3 L-10 9 Q-11 11 -8 11 H8 Q11 11 10 9 L3 -3 V-11"/><path d="M-6.5 3 H6.5"/>`),
