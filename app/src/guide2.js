@@ -15,7 +15,8 @@ Object.assign(HX.L.en, {
   'gd.relic': 'Relic', 'gd.where': 'Main enemy of', 'gd.abil': 'Abilities', 'gd.cd': 'Cooldown', 'gd.radius': 'Radius', 'gd.dur': 'Duration', 'gd.first': 'Ready after',
   'gd.bdmg': 'Damage grows with the wave, like enemy health.', 'gd.drop': 'Drop chances', 'gd.dropd': 'Base chances per kill. Loot bonuses, boosts and modifiers raise them.',
   'gd.perkill': 'per kill', 'gd.perboss': 'per boss', 'gd.bossx': 'Bosses roll {n} times', 'gd.voidd': 'Only when Void is open', 'gd.bosses': 'Bosses', 'gd.counter': 'Best towers', 'gd.avoid': 'Weak towers',
-  'gd.back': 'Back', 'gd.s': '{n} s', 'gd.min': 'Minerals', 'gd.ingots': 'Ingots', 'gd.dust': 'Dust', 'gd.d0': 'Common dust', 'gd.d1': 'Glowing dust', 'gd.d2': 'Radiant dust',
+  'gd.back': 'Back', 'gd.s': '{n} s', 'gd.min': 'Minerals', 'gd.ingots': 'Ingots', 'gd.dust': 'Dust', 'gd.d0': 'Common dust', 'gd.d1': 'Glowing dust', 'gd.d2': 'Radiant dust', 'gd.chests': 'Rewards',
+  'news.126129o': 'The new interactive guide is now on for everyone. Open Player, then Guide, and tap a tower, an enemy or a boss to see all its stats, its best counters and its drops.',
   'news.126129n': 'Experimental mode: the guide is now interactive. Tap a tower, an enemy or a boss to see all its stats, its best counters and its drops.'
 });
 Object.assign(HX.L.fr, {
@@ -33,7 +34,8 @@ Object.assign(HX.L.fr, {
   'gd.relic': 'Relique', 'gd.where': 'Ennemi principal de', 'gd.abil': 'Pouvoirs', 'gd.cd': 'Recharge', 'gd.radius': 'Rayon', 'gd.dur': 'Durée', 'gd.first': 'Prêt après',
   'gd.bdmg': 'Les dégâts grandissent avec la vague, comme la vie des ennemis.', 'gd.drop': 'Chances de butin', 'gd.dropd': 'Chances de base par ennemi. Les bonus de butin, boosts et modificateurs les augmentent.',
   'gd.perkill': 'par ennemi', 'gd.perboss': 'par boss', 'gd.bossx': 'Les boss tirent {n} fois', 'gd.voidd': 'Seulement quand le Vide est ouvert', 'gd.bosses': 'Boss', 'gd.counter': 'Meilleures tours', 'gd.avoid': 'Tours faibles',
-  'gd.back': 'Retour', 'gd.s': '{n} s', 'gd.min': 'Minéraux', 'gd.ingots': 'Lingots', 'gd.dust': 'Poussière', 'gd.d0': 'Poussière commune', 'gd.d1': 'Poussière luisante', 'gd.d2': 'Poussière radieuse',
+  'gd.back': 'Retour', 'gd.s': '{n} s', 'gd.min': 'Minéraux', 'gd.ingots': 'Lingots', 'gd.dust': 'Poussière', 'gd.d0': 'Poussière commune', 'gd.d1': 'Poussière luisante', 'gd.d2': 'Poussière radieuse', 'gd.chests': 'Récompenses',
+  'news.126129o': 'Le nouveau guide interactif est maintenant pour tout le monde. Ouvrez Joueur, puis Guide, et touchez une tour, un ennemi ou un boss pour voir toutes ses stats, ses meilleures parades et son butin.',
   'news.126129n': 'Mode expérimental : le guide est maintenant interactif. Touchez une tour, un ennemi ou un boss pour voir toutes ses stats, ses meilleures parades et son butin.'
 });
 
@@ -215,6 +217,8 @@ Object.assign(HX.L.fr, {
     const named = { [t('g.loot')]: 'g-loot', [t('g.map')]: 'g-map', [t('tiles')]: 'g-tiles', [t('g.mods')]: 'g-mods', [t('g.prog')]: 'g-prog' };
     secs.forEach(s => { if (!s.id && named[byTitle(s)]) s.id = named[byTitle(s)]; });
     secs.forEach(s => { if (s.id === 'g-towers' || s.id === 'g-eco' || s.querySelector('.gens')) s.remove(); });
+    const ch = root.querySelector('#g-chests h3');
+    if (ch && ch.firstChild && ch.firstChild.nodeType === 3) ch.firstChild.textContent = t('gd.chests');
     const loot = root.querySelector('#g-loot');
     if (loot) loot.insertAdjacentHTML('beforeend', drops());
     const G0 = game(false);

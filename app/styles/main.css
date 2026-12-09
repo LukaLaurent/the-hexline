@@ -1776,11 +1776,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #getapp .ga-more { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 #getapp button.ga-web { background: none; border: 0; font: inherit; cursor: pointer; }
 body.ingame .fsback { bottom: auto; top: calc(8px + var(--sat)); }
-.gd-nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 2px; margin: -8px 0 -6px; background: linear-gradient(#070b16 75%, #070b1600); }
-.gd-nav::-webkit-scrollbar { display: none; }
+.gd-nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .gd-nav button { flex: none; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line2); cursor: pointer; white-space: nowrap; }
 .gd-nav button:hover, .gd-nav button:focus-visible { border-color: var(--cyan); color: var(--cyan); }
-.guide.gd section { scroll-margin-top: 52px; }
+.guide.gd section { scroll-margin-top: 8px; }
 .gd-note { margin: 0; color: var(--mute); font-size: 13px; line-height: 1.45; }
 .gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 8px; }
 .gd-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 12px; text-align: left; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); cursor: pointer; transition: border-color .15s, transform .15s; }
@@ -1851,8 +1850,6 @@ body.ingame .fsback { bottom: auto; top: calc(8px + var(--sat)); }
 .gd-lvs { display: flex; flex-wrap: wrap; gap: 6px; }
 .gd-lv { padding: 3px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 700; background: #0b1226; border: 1px solid var(--line2); }
 @media (max-height: 480px) { .gd-ic { width: 56px; height: 56px; } .gd-head h2 { font-size: 19px; } .gd-b { padding: 2px 14px 14px; } }
-.gd-nav { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); padding-right: 30px; }
 .gd-b > * { flex-shrink: 0; }
 .gd-t td.hi { color: var(--cyan); font-weight: 800; }
 button.gd-lv { font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; } button.gd-lv:hover { border-color: var(--cyan); color: var(--cyan); }
-.gd-nav { top: -8px; } .rg-b .gd-nav { top: -16px; }
