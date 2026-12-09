@@ -77,10 +77,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const G = P.G, open = show === undefined ? el.classList.contains('hidden') : show;
     if (!open || !G) { el.classList.add('hidden'); if (P.tileSel) { P.tileSel = null; $('hint').classList.add('hidden'); } return; }
     P.closeAll();
-    const left = G.tileCap - Object.keys(G.tiles).length, groups = {};
+    const left = HX.Engine.tilesLeft(G), groups = {};
     for (const x of G.tileInv) { const q = x.k + '|' + x.r; (groups[q] = groups[q] || []).push(x); }
     const list = Object.values(groups).sort((a, b) => b[0].r - a[0].r);
-    el.innerHTML = `<div class="tb-h"><b>${t('tiles')}</b><small>${t('tileleft', { n: left })}</small><button class="x" id="tbX">${I().close}</button></div><div class="tb-l">${list.map(g => `<button data-tile="${g[0].id}" title="${t('tile.' + g[0].k)}">${HX.tileIcon(g[0].k, g[0].r, 40)}<small>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</small><em>x${g.length}</em></button>`).join('') || `<p class="muted">${t('notiles')}</p>`}</div><div class="tb-d hidden" id="tbD"></div>`;
+    el.innerHTML = `<div class="tb-h"><b>${t('tiles')}</b><small>${t('tileleft', { n: left })}</small><button class="x" id="tbX">${I().close}</button></div>${G.coop ? `<p class="cotile">${t('co.tiles')}</p>` : ''}<div class="tb-l">${list.map(g => `<button data-tile="${g[0].id}" title="${t('tile.' + g[0].k)}">${HX.tileIcon(g[0].k, g[0].r, 40)}<small>+${Math.round(HX.TILES[g[0].k].val[g[0].r] * 100)}%</small><em>x${g.length}</em></button>`).join('') || `<p class="muted">${t('notiles')}</p>`}</div><div class="tb-d hidden" id="tbD"></div>`;
     el.classList.remove('hidden');
     $('tbX').onclick = () => P.tileTray(false);
     const btns = el.querySelectorAll('[data-tile]');
@@ -88,11 +88,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const tl = G.tileInv.find(x => x.id === +b.dataset.tile), n = HX.TILE_RAR[tl.r].runs, d = $('tbD');
       btns.forEach(x => x.classList.toggle('on', x === b));
       d.style.setProperty('--rc', HX.TILE_RAR[tl.r].color);
-      d.innerHTML = `${HX.tileIcon(tl.k, tl.r, 44)}<div><b>${t('tile.' + tl.k)} <em>+${Math.round(HX.TILES[tl.k].val[tl.r] * 100)}%</em></b><span>${t('tiled.' + tl.k)}</span><small><i>${t('rar.' + tl.r)}</i>  ·  ${t(n === 1 ? 'tilelast1' : 'tilelast', { n })}</small></div><button class="btn primary" id="tbPut" ${left > 0 ? '' : 'disabled'}>${t('tileput')}</button>`;
+      d.innerHTML = `${HX.tileIcon(tl.k, tl.r, 44)}<div><b>${t('tile.' + tl.k)} <em>+${Math.round(HX.TILES[tl.k].val[tl.r] * 100)}%</em></b><span>${t('tiled.' + tl.k)}</span><small><i>${t('rar.' + tl.r)}</i>  ·  ${G.coop ? t('co.tile1') : t(n === 1 ? 'tilelast1' : 'tilelast', { n })}</small></div><button class="btn primary" id="tbPut" ${left > 0 ? '' : 'disabled'}>${t('tileput')}</button>`;
       d.classList.remove('hidden');
       $('tbPut').onclick = () => {
         P.tileSel = tl.id;
-        $('hint').textContent = t(n === 1 ? 'tilehint1' : 'tilehint', { k: t('tile.' + tl.k), n }) + '  ·  ' + t('tileplace');
+        $('hint').textContent = (G.coop ? t('tile.' + tl.k) + '  ·  ' + t('co.tile1') : t(n === 1 ? 'tilehint1' : 'tilehint', { k: t('tile.' + tl.k), n })) + '  ·  ' + t('tileplace');
         $('hint').classList.remove('hidden');
         el.classList.add('hidden');
       };
@@ -267,7 +267,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('hVault').classList.toggle('hidden', rc < 1);
     if (rc >= 1) $('hVault').querySelector('b').textContent = '+' + HX.fmt(rc);
     $('bSpeed').querySelector('b').textContent = 'x' + P.speed;
-    const tleft = G.tileInv.length ? G.tileCap - Object.keys(G.tiles).length : 0;
+    const tleft = G.tileInv.length ? HX.Engine.tilesLeft(G) : 0;
     $('bTiles').classList.toggle('hidden', tleft <= 0);
     if (tleft > 0) $('bTiles').querySelector('i').textContent = tleft;
     $('bSpeed').classList.toggle('on', P.speed > 1);
@@ -320,7 +320,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (P.tileSel) {
       const id = P.tileSel, tl = G.tileInv.find(x => x.id === id);
       P.tileSel = null; $('hint').classList.add('hidden');
-      if (tl && P.act('T', id, Math.floor(x), Math.floor(y))) { const n = HX.TILE_RAR[tl.r].runs; HX.Sound.play('tile'); P.toast(t(n === 1 ? 'tileset1' : 'tileset', { n })); }
+      if (tl && P.act('T', id, Math.floor(x), Math.floor(y))) { const n = HX.TILE_RAR[tl.r].runs; HX.Sound.play('tile'); P.toast(G.coop ? t('co.tile1') : t(n === 1 ? 'tileset1' : 'tileset', { n })); }
       else P.toast(t('tilebad'));
       P.refresh(true); return;
     }

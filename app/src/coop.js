@@ -1,7 +1,7 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
 Object.assign(HX.L.en, {
-  'news.126129a': 'Experimental mode: play a level with a friend. Each of you has your own coins, you build on the same map, and the rewards are split by progress.', 'co.btn': 'Play with someone', 'co.tag': 'Experimental mode: co-op may still change.', 'co.title': 'Play together', 'co.what': 'Invite a friend to this level. You share one map, each with your own coins, and build wherever you like. You can only upgrade or sell your own towers. Waves, lives and abilities are shared.',
+  'news.126129a': 'Experimental mode: play a level with a friend. Each of you has your own coins, you build on the same map, and the rewards are split by progress.', 'news.126129b': 'Co-op is now endless. Search players by name when inviting, place your tiles for the run, turn on auto waves, send emotes, and leave at any time with the power button.', 'co.tiles': 'In co-op, tiles only work for this run. They stay in your inventory.', 'co.tile1': 'Only for this run', 'co.quit': 'Leave the co-op game', 'co.auto': 'Auto waves', 'co.autoon': 'Auto waves on', 'co.autooff': 'Auto waves off', 'co.pwait': 'You can pause again in {s} s', 'co.emo': 'Emotes', 'co.pick': 'Type to search. Only players with experimental mode show up.', 'co.none': 'No player found', 'co.search': 'Search a player', 'co.online': 'Online', 'emo.hi': 'Hi!', 'emo.nice': 'Nice!', 'emo.help': 'Help!', 'emo.wait': 'Wait', 'emo.go': 'Go!', 'emo.thanks': 'Thanks!', 'emo.oops': 'Oops', 'emo.gg': 'GG', 'co.btn': 'Play with someone', 'co.tag': 'Experimental mode: co-op may still change.', 'co.title': 'Play together', 'co.what': 'Invite a friend to this level. You share one map, each with your own coins, and build wherever you like. You can only upgrade or sell your own towers. Waves, lives and abilities are shared. The run is endless: it lasts until the core falls or one of you leaves. Your tiles work here too, only for this run.',
   'co.rule': 'Each player gets {s}% of the credits and drops of the run. If your partner has more stars than you, your share shrinks with the gap, down to {m}%. Co-op runs give no stars and no level records.',
   'co.mine': 'Your share with a partner who has as many stars as you: {s}%', 'co.to': 'Your friend\'s player name', 'co.send': 'Send invite', 'co.wait': 'Waiting for {n}', 'co.left': '{s} s left',
   'co.inv': '{n} invites you to play {l} together', 'co.join': 'Join', 'co.decline': 'Decline', 'co.conn': 'Not connected to the game server. Try again in a moment.',
@@ -10,11 +10,11 @@ Object.assign(HX.L.en, {
   'co.no.decline': 'Your friend declined', 'co.no.cancel': 'The invite was cancelled', 'co.no.time': 'No answer, the invite ran out', 'co.no.error': 'The invite was closed',
   'co.paused': 'Paused by {n}', 'co.gone': '{n} lost connection. The game waits for them.', 'co.back': '{n} is back', 'co.lost': 'No news from the game server', 'co.leave': 'Leave', 'co.leaveq': 'Leave this co-op game? It ends for both players. Your share of the drops so far is kept.',
   'co.owner': 'Built by {n}', 'co.notmine': 'Only {n} can change this tower', 'co.share': 'Your share: {s}%', 'co.with': 'With {n}', 'co.ended': 'Co-op game over', 'co.wait2': 'Checking the game',
-  'co.g1': 'From a level sheet, tap Play with someone and type a friend\'s name. They must be online with experimental mode on.', 'co.g2': 'You share the map, waves, lives and abilities. Each player has their own coins and only upgrades or sells their own towers. Enemies are a bit tougher.',
+  'co.g1': 'From a level sheet, tap Play with someone and type a friend\'s name. They must be online with experimental mode on.', 'co.g2': 'You share the map, waves, lives and abilities. Each player has their own coins and only upgrades or sells their own towers. Enemies are a bit tougher. The run is endless, and anyone can leave at any time with the power button.',
   'co.g3': 'Each player gets {s}% of the run\'s credits and drops. A player with fewer stars than their partner gets less: share x (your stars + 3) / (their stars + 3), at least {m}%. So a top player cannot carry a new player.'
 });
 Object.assign(HX.L.fr, {
-  'news.126129a': 'Mode expérimental : jouez un niveau avec un ami. Chacun a ses propres pièces, vous construisez sur la même carte et les récompenses sont partagées selon la progression.', 'co.btn': 'Jouer avec quelqu\'un', 'co.tag': 'Mode expérimental : la coop peut encore changer.', 'co.title': 'Jouer ensemble', 'co.what': 'Invitez un ami sur ce niveau. Vous partagez la même carte, chacun avec ses propres pièces, et vous construisez où vous voulez. Vous ne pouvez améliorer ou vendre que vos propres tours. Les vagues, les vies et les pouvoirs sont partagés.',
+  'news.126129a': 'Mode expérimental : jouez un niveau avec un ami. Chacun a ses propres pièces, vous construisez sur la même carte et les récompenses sont partagées selon la progression.', 'news.126129b': 'La coop est maintenant infinie. Cherchez les joueurs par leur nom pour inviter, posez vos tuiles pour la partie, activez les vagues auto, envoyez des émotes et partez à tout moment avec le bouton marche.', 'co.tiles': 'En coop, les tuiles ne marchent que pour cette partie. Elles restent dans votre inventaire.', 'co.tile1': 'Seulement pour cette partie', 'co.quit': 'Quitter la partie en coop', 'co.auto': 'Vagues auto', 'co.autoon': 'Vagues auto activées', 'co.autooff': 'Vagues auto désactivées', 'co.pwait': 'Nouvelle pause possible dans {s} s', 'co.emo': 'Émotes', 'co.pick': 'Tapez pour chercher. Seuls les joueurs avec le mode expérimental apparaissent.', 'co.none': 'Aucun joueur trouvé', 'co.search': 'Chercher un joueur', 'co.online': 'En ligne', 'emo.hi': 'Salut !', 'emo.nice': 'Bien joué !', 'emo.help': 'À l\'aide !', 'emo.wait': 'Attends', 'emo.go': 'On y va !', 'emo.thanks': 'Merci !', 'emo.oops': 'Oups', 'emo.gg': 'GG', 'co.btn': 'Jouer avec quelqu\'un', 'co.tag': 'Mode expérimental : la coop peut encore changer.', 'co.title': 'Jouer ensemble', 'co.what': 'Invitez un ami sur ce niveau. Vous partagez la même carte, chacun avec ses propres pièces, et vous construisez où vous voulez. Vous ne pouvez améliorer ou vendre que vos propres tours. Les vagues, les vies et les pouvoirs sont partagés. La partie est infinie : elle dure jusqu’à la chute du noyau ou au départ de l’un de vous. Vos tuiles marchent aussi, seulement pour cette partie.',
   'co.rule': 'Chaque joueur reçoit {s} % des crédits et du butin de la partie. Si votre partenaire a plus d\'étoiles que vous, votre part baisse selon l\'écart, jusqu\'à {m} %. Les parties en coop ne donnent ni étoiles ni records.',
   'co.mine': 'Votre part avec un partenaire qui a autant d\'étoiles que vous : {s} %', 'co.to': 'Nom de joueur de votre ami', 'co.send': 'Envoyer l\'invitation', 'co.wait': 'En attente de {n}', 'co.left': 'Encore {s} s',
   'co.inv': '{n} vous invite à jouer {l} ensemble', 'co.join': 'Rejoindre', 'co.decline': 'Refuser', 'co.conn': 'Pas connecté au serveur du jeu. Réessayez dans un instant.',
@@ -23,7 +23,7 @@ Object.assign(HX.L.fr, {
   'co.no.decline': 'Votre ami a refusé', 'co.no.cancel': 'L\'invitation a été annulée', 'co.no.time': 'Pas de réponse, l\'invitation a expiré', 'co.no.error': 'L\'invitation a été fermée',
   'co.paused': 'Pause par {n}', 'co.gone': '{n} a perdu la connexion. La partie l\'attend.', 'co.back': '{n} est revenu', 'co.lost': 'Plus de nouvelles du serveur du jeu', 'co.leave': 'Quitter', 'co.leaveq': 'Quitter cette partie en coop ? Elle s\'arrête pour les deux joueurs. Votre part du butin déjà gagné est gardée.',
   'co.owner': 'Construite par {n}', 'co.notmine': 'Seul {n} peut modifier cette tour', 'co.share': 'Votre part : {s} %', 'co.with': 'Avec {n}', 'co.ended': 'Partie en coop terminée', 'co.wait2': 'Vérification de la partie',
-  'co.g1': 'Dans la fiche d\'un niveau, touchez Jouer avec quelqu\'un et tapez le nom d\'un ami. Il doit être en ligne avec le mode expérimental activé.', 'co.g2': 'Vous partagez la carte, les vagues, les vies et les pouvoirs. Chacun a ses propres pièces et n\'améliore ou ne vend que ses propres tours. Les ennemis sont un peu plus solides.',
+  'co.g1': 'Dans la fiche d\'un niveau, touchez Jouer avec quelqu\'un et tapez le nom d\'un ami. Il doit être en ligne avec le mode expérimental activé.', 'co.g2': 'Vous partagez la carte, les vagues, les vies et les pouvoirs. Chacun a ses propres pièces et n\'améliore ou ne vend que ses propres tours. Les ennemis sont un peu plus solides. La partie est infinie, et chacun peut partir à tout moment avec le bouton marche.',
   'co.g3': 'Chaque joueur reçoit {s} % des crédits et du butin. Un joueur qui a moins d\'étoiles que son partenaire reçoit moins : part x (vos étoiles + 3) / (ses étoiles + 3), au moins {m} %. Un joueur au sommet ne peut donc pas porter un débutant.'
 });
 
@@ -33,6 +33,7 @@ Object.assign(HX.L.fr, {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const pct = f => Math.round(f * 100);
+  const EMO = ['hi', 'nice', 'help', 'wait', 'go', 'thanks', 'oops', 'gg'];
 
   Co.send = function (m) {
     const ws = HX.Online.ws;
@@ -52,7 +53,9 @@ Object.assign(HX.L.fr, {
       <p class="muted cotxt">${t('co.what')}</p>
       <p class="muted cotxt">${t('co.rule', { s: pct(HX.COOP.share), m: pct(HX.COOP.share * HX.COOP.min) })}</p>
       <h4>${t('co.to')}</h4>
-      <input class="namein" id="coName" maxlength="16" autocomplete="off" spellcheck="false">
+      <small class="muted copick">${t('co.pick')}</small>
+      <input class="namein" id="coName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="${t('co.search')}">
+      <div class="colist" id="coList"></div>
       <small class="gerr" id="coErr"></small>
       <div class="sh-actions"><button class="btn primary big" id="coGo">${I().user} ${t('co.send')}</button></div>`;
     $('shClose').onclick = U().closeSheet;
@@ -65,8 +68,21 @@ Object.assign(HX.L.fr, {
     };
     $('coGo').onclick = go;
     $('coName').onkeydown = e => { if (e.key === 'Enter') go(); };
+    $('coName').oninput = () => Co.find();
+    Co.find();
     U().openSheet();
     setTimeout(() => { if ($('coName')) $('coName').focus(); }, 60);
+  };
+  Co.find = function () {
+    clearTimeout(Co.findT);
+    Co.findT = setTimeout(() => { const el = $('coName'); if (el) Co.send({ op: 'find', q: el.value.trim().slice(0, 16) }); }, 200);
+  };
+  Co.found = function (m) {
+    const el = $('coList'), inp = $('coName');
+    if (!el || !inp || m.q !== inp.value.trim().slice(0, 16)) return;
+    const list = m.list || [];
+    el.innerHTML = list.length ? list.map(p => `<button class="${p.on ? 'on' : ''}" data-n="${esc(p.n)}"><i></i><b>${esc(p.n)}</b>${p.on ? `<small>${t('co.online')}</small>` : ''}</button>`).join('') : `<small class="muted">${t('co.none')}</small>`;
+    el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); inp.value = b.dataset.n; el.querySelectorAll('[data-n]').forEach(x => x.classList.toggle('sel', x === b)); });
   };
   Co.waitSheet = function () {
     const w = Co.waiting;
@@ -117,12 +133,15 @@ Object.assign(HX.L.fr, {
       return;
     }
     if (op === 'start') { Co.begin(m); return; }
+    if (op === 'found') { Co.found(m); return; }
+    if (op === 'pwait') { P().toast(t('co.pwait', { s: m.s })); HX.Sound.play('deny'); return; }
     if (m.r && Co.room !== m.r) return;
     Co.last = Date.now();
     if (op === 'tick') { for (const a of m.a || []) Co.log.push(a); Co.allow = m.s; return; }
     if (op === 'speed') { P().speed = m.v; if (P().G === Co.G) P().refresh(true); return; }
     if (op === 'pause') { Co.paused = !!m.on; Co.by = m.by; Co.pauseView(); return; }
     if (op === 'gone') { Co.goneView(m); return; }
+    if (op === 'emo') { Co.bubble(m); return; }
     if (op === 'end') { Co.end(m); return; }
   };
 
@@ -160,6 +179,7 @@ Object.assign(HX.L.fr, {
     let chip = $('hMate');
     if (!chip) { chip = document.createElement('div'); chip.className = 'chip mate'; chip.id = 'hMate'; chip.innerHTML = `${I().user}<b></b>`; $('hCoins').after(chip); }
     chip.title = t('co.with', { n: Co.mate() });
+    Co.hud();
     HX.Sound.mood('game');
     Pl.refresh(true);
     Pl.last = performance.now();
@@ -168,6 +188,46 @@ Object.assign(HX.L.fr, {
     Co.pauseView();
   };
 
+  Co.hud = function () {
+    if (!$('bCoQuit')) { const q = document.createElement('button'); q.className = 'rb'; q.id = 'bCoQuit'; q.title = t('co.quit'); q.setAttribute('aria-label', t('co.quit')); q.innerHTML = I().power; $('bSpeed').before(q); q.onclick = () => { HX.Sound.play('ui'); U().confirm(t('co.leaveq'), () => Co.send({ op: 'leave' })); }; }
+    if (!$('coRow')) {
+      const r = document.createElement('div'); r.className = 'brrow corow'; r.id = 'coRow';
+      r.innerHTML = `<button class="rb" id="bEmo" title="${t('co.emo')}" aria-label="${t('co.emo')}">${I().chat}</button><button class="rb" id="bAuto" title="${t('co.auto')}" aria-label="${t('co.auto')}">${I().sync}</button>`;
+      $('bTiles').before(r); r.appendChild($('bTiles'));
+      $('bEmo').onclick = () => { HX.Sound.play('ui'); Co.emoMenu(); };
+      $('bAuto').onclick = () => { const G = P().G; if (!G || !G.coop) return; HX.Sound.play('ui'); P().act('a', !G.autoCall); };
+    }
+    Co.autoSeen = null;
+  };
+  Co.emoMenu = function (show) {
+    let el = $('coEmo');
+    if (el || show === false) { if (el) el.remove(); return; }
+    el = document.createElement('div'); el.className = 'coemo'; el.id = 'coEmo';
+    el.innerHTML = EMO.map(k => `<button data-k="${k}">${t('emo.' + k)}</button>`).join('');
+    $('game').appendChild(el);
+    const off = e => { if (!el.isConnected) { document.removeEventListener('pointerdown', off, true); return; } if (!el.contains(e.target) && !$('bEmo').contains(e.target)) { el.remove(); document.removeEventListener('pointerdown', off, true); } };
+    setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+    const b = $('bEmo').getBoundingClientRect(), g = $('game').getBoundingClientRect();
+    el.style.right = Math.max(8, g.right - b.right) + 'px';
+    el.style.bottom = (g.bottom - b.top + 8) + 'px';
+    el.querySelectorAll('[data-k]').forEach(x => x.onclick = () => {
+      if (Date.now() - (Co.emoAt || 0) < 1000) return;
+      Co.emoAt = Date.now();
+      Co.send({ op: 'emo', k: x.dataset.k });
+      el.remove();
+    });
+  };
+  Co.bubble = function (m) {
+    if (!Co.info || !EMO.includes(m.k)) return;
+    const mine = m.who === Co.me, id = 'coBub' + (mine ? 'M' : 'P');
+    let el = $(id);
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'cobub ' + (mine ? 'me' : 'mate'); $('game').appendChild(el); }
+    el.textContent = Co.info.names[m.who] + ': ' + t('emo.' + m.k);
+    el.classList.remove('out'); void el.offsetWidth; el.classList.add('in');
+    clearTimeout(el.hideT);
+    el.hideT = setTimeout(() => el.remove(), 2600);
+    if (!mine) HX.Sound.play('notify');
+  };
   Co.step = function (G, n, ff) {
     E().persp(G, 0);
     try {
@@ -192,6 +252,7 @@ Object.assign(HX.L.fr, {
     } else Co.acc = Math.min(Co.acc, 1);
     const b = $('hMate') && $('hMate').querySelector('b'), v = HX.fmt(G.coins2);
     if (b && b.textContent !== v) b.textContent = v;
+    if (Co.autoSeen !== G.autoCall) { if (Co.autoSeen !== null && Co.autoSeen !== undefined) P().toast(t(G.autoCall ? 'co.autoon' : 'co.autooff')); Co.autoSeen = G.autoCall; if ($('bAuto')) $('bAuto').classList.toggle('on', !!G.autoCall); }
     const quiet = !Co.paused && !G.over && Date.now() - Co.last > 15000 && !Co.goneOn;
     if (quiet !== !!Co.quiet) { Co.quiet = quiet; Co.hint(quiet ? t('co.lost') : null); if (quiet) HX.Online.live(); }
   };
@@ -222,7 +283,7 @@ Object.assign(HX.L.fr, {
     const G = P().G;
     if (!G || G !== Co.G || G.over) return false;
     const tw = typeof args[0] === 'string' ? G.towers[args[0]] : null;
-    if (type === 'T') return false;
+    if (type === 'T') { const tl = G.tileInv.find(x => x.id === args[0]), key = `${args[1]},${args[2]}`; if (!tl || E().tilesLeft(G) <= 0 || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false; }
     if (type === 'b') {
       const [k, c, r] = args;
       if (!E().canPlace(G, k, c, r) || G.coins < E().towerCost(G, k) || E().atLimit(G) || (k === 'vault' && E().vaultFull(G))) return null;
@@ -243,7 +304,6 @@ Object.assign(HX.L.fr, {
   };
   Co.pause = function (on) {
     if (!Co.send({ op: 'pause', on: !!on })) { P().toast(t('co.conn')); return; }
-    if (on) { Co.paused = true; Co.by = Co.info.names[Co.me]; Co.pauseView(); }
   };
   Co.pauseView = function () {
     const Pl = P(), G = Pl.G, ov = $('ov');
@@ -303,7 +363,7 @@ Object.assign(HX.L.fr, {
     if (!r) { ov.innerHTML = `<div class="card result lose"><h2>${t('err.title')}</h2><p class="muted">${t('err.back')}</p><div class="row2"><span></span><button class="btn primary" id="rCont">${t('continue')}</button></div></div>`; ov.classList.remove('hidden'); $('rCont').onclick = () => P().exit(); return; }
     HX.Sound.play(r.win ? 'win' : 'lose');
     (r.ach || []).forEach(id => { const a = HX.ACH.find(x => x.id === id) || {}; U().flash(t('ach.got', { t: a.title ? t('ttl.' + a.title) : t('ach.' + id) })); });
-    const title = G.quit ? t('co.ended') : r.win ? t('win') : t('lose');
+    const title = t('co.ended');
     ov.innerHTML = `<div class="card result split ${r.win ? 'win' : 'lose'}">
       <div class="cl-l"><small class="rlvl">${G.def.id}  ${t('lv.' + G.def.id)}  ·  ${esc(t('co.with', { n: Co.mate() }))}</small>
       <h2>${title}</h2>
@@ -316,6 +376,9 @@ Object.assign(HX.L.fr, {
   };
   Co.exit = function () {
     if ($('hMate')) $('hMate').remove();
+    const row = $('coRow');
+    if (row) { const br = row.parentNode; br.insertBefore($('bTiles'), row); row.remove(); }
+    ['bCoQuit', 'coEmo', 'coBubM', 'coBubP'].forEach(id => { if ($(id)) $(id).remove(); });
     Co.hint(null);
     const ov = $('ov');
     if (ov) delete ov.dataset.co;

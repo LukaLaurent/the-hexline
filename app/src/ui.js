@@ -231,7 +231,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
           ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
         </div>
-        <div class="sh-actions${U.expOn() && !L.exp ? ' two' : ''}">${U.expOn() && !L.exp ? `<button class="btn ghost big" id="shCoop">${I().user} ${t('co.btn')}</button>` : ''}${open ? `<button class="btn primary big" id="shEndless">${I().inf} ${t('endless')}</button>` : `<button class="btn primary big" id="shPlay">${I().play} ${t('play')}</button>`}</div>`;
+        <div class="sh-actions">${open ? `<button class="btn primary big" id="shEndless">${I().inf} ${t('endless')}</button>` : `<button class="btn primary big" id="shPlay">${I().play} ${t('play')}</button>`}${U.expOn() && !L.exp ? `<button class="btn ghost big cobtn" id="shCoop" title="${t('co.btn')}" aria-label="${t('co.btn')}">${I().people}</button>` : ''}</div>`;
       $('shClose').onclick = U.closeSheet;
       $('sheet').querySelectorAll('.mod').forEach(b => b.onclick = () => { mods[b.dataset.m] = !mods[b.dataset.m]; M().save(s); HX.Sound.play('ui'); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; });
       if ($('thr')) {

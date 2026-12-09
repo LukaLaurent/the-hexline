@@ -203,9 +203,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   S.coopRun = function (a, b, level, seed, names) {
     const idx = HX.LEVELS.findIndex(L => L.id === level), B = M().buffs(a), B2 = M().buffs(b);
-    return { ver: HX.VERSION, level, idx, seed, B, B2, names, share: S.coopShares(a, b), stars: [M().totalStars(a), M().totalStars(b)], maxSpeed: Math.min(Math.max(3, Math.round(B.speedMax)), Math.max(3, Math.round(B2.speedMax))) };
+    return { ver: HX.VERSION, level, idx, seed, B, B2, names, share: S.coopShares(a, b), stars: [M().totalStars(a), M().totalStars(b)], tiles: [a, b].map(x => ({ tileInv: S.tileInv(x), tileCap: M().tileCap(x, level) })), maxSpeed: Math.min(Math.max(3, Math.round(B.speedMax)), Math.max(3, Math.round(B2.speedMax))) };
   };
-  S.coopGame = run => E().create(run.idx, { buffs: run.B, seed: run.seed, endless: false, mods: {}, autoCall: false, coop: { B2: run.B2 } });
+  S.coopGame = run => { const T = run.tiles || [{}, {}]; return E().create(run.idx, { buffs: run.B, seed: run.seed, endless: true, mods: {}, autoCall: false, tileInv: T[0].tileInv || [], tileCap: T[0].tileCap || 0, fixed: [], coop: { B2: run.B2, tileInv: T[1].tileInv || [], tileCap: T[1].tileCap || 0 } }); };
   S.coopLoot = function (l, f, rnd) {
     const q = n => { const x = (n || 0) * f, w = Math.floor(x); return w + (rnd() < x - w ? 1 : 0); };
     const o = { dust: {}, relics: {}, ingot: (l.ingot || []).map(q), mineral: (l.mineral || []).map(q), void: q(l.void), keys: (l.keys || []).map(q), cores: {}, tiles: (l.tiles || []).filter(() => rnd() < f).map(x => Object.assign({}, x)) };

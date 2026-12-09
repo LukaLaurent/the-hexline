@@ -14,9 +14,12 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!G.coop || (G.pl | 0) === p) return;
     const c = G.coins; G.coins = G.coins2; G.coins2 = c;
     const b = G.B; G.B = G.B2; G.B2 = b;
+    const ti = G.tileInv; G.tileInv = G.tileInv2; G.tileInv2 = ti;
+    const tc = G.tileCap; G.tileCap = G.tileCap2; G.tileCap2 = tc;
     G.pl = p;
   };
   E.mine = (G, t) => !G.coop || (t.o | 0) === (G.pl | 0);
+  E.tilesLeft = G => G.tileCap - (G.coop ? Object.values(G.tiles).filter(x => (x.o | 0) === (G.pl | 0)).length : Object.keys(G.tiles).length);
   E.cols = def => def.cols || HX.COLS;
   E.rows = def => def.rows || HX.ROWS;
   E.layout = function (def) {
@@ -76,7 +79,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, cx2: !rk && !!opt.cx2, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
-    if (opt.coop) { G.coop = true; G.pl = 0; G.B2 = opt.coop.B2; G.coins2 = HX.START_COINS + G.B2.startCoins; G.mul *= HX.COOP.hp; }
+    if (opt.coop) { G.coop = true; G.pl = 0; G.B2 = opt.coop.B2; G.coins2 = HX.START_COINS + G.B2.startCoins; G.mul *= HX.COOP.hp; G.tileInv2 = (opt.coop.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })); G.tileCap2 = opt.coop.tileCap | 0; }
     G.depMin = {};
     if (def.depMin) (def.deposits || []).forEach(([c, r], i) => { G.depMin[`${c},${r}`] = def.depMin[i]; });
     for (const f of opt.fixed || []) if (HX.TILES[f.k]) { const key = `${f.c},${f.r}`; G.tiles[key] = { k: f.k, r: f.rar, fixed: true, ch: f.ch }; E.tileDeposit(G, key, f.k); }
@@ -404,7 +407,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.apply = function (G, a) {
     if (G.coop) {
       const who = a[6] === 1 ? 1 : 0, was = G.pl | 0, tw = typeof a[2] === 'string' && Object.prototype.hasOwnProperty.call(G.towers, a[2]) ? G.towers[a[2]] : null;
-      if (a[1] === 'T' || (tw && (tw.o | 0) !== who && ['u', 's', 't'].includes(a[1]))) return false;
+      if (tw && (tw.o | 0) !== who && ['u', 's', 't'].includes(a[1])) return false;
       E.persp(G, who);
       try { return E.applyOne(G, a); } finally { E.persp(G, was); }
     }
@@ -420,9 +423,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (type === 'n') { E.callNext(G); return true; }
     if (type === 'T') {
       const i = G.tileInv.findIndex(x => x.id === p1), c = p2 | 0, r = p3 | 0, key = `${c},${r}`;
-      if (i < 0 || Object.keys(G.tiles).length >= G.tileCap || c < 0 || r < 0 || c >= E.cols(G.def) || r >= E.rows(G.def) || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false;
+      if (i < 0 || E.tilesLeft(G) <= 0 || c < 0 || r < 0 || c >= E.cols(G.def) || r >= E.rows(G.def) || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false;
       const tl = G.tileInv.splice(i, 1)[0];
       G.tiles[key] = { k: tl.k, r: tl.r, id: tl.id };
+      if (G.coop) G.tiles[key].o = G.pl | 0;
       E.tileDeposit(G, key, tl.k);
       G.tileUsed.push(tl.id);
       return true;
