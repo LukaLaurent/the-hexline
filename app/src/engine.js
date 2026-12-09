@@ -119,7 +119,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const st = HX.TIER_STEPS[D.eco ? 'eco' : 'atk'];
     return Math.round(D.up[1] * st[Math.min(st.length - 1, t.tier - 3)] * Math.max(HX.TIER_DISC, disc) * infl(G));
   };
-  E.atLimit = G => !!G.mods.limit && Object.keys(G.towers).length >= HX.LIMIT_TOWERS;
+  E.atLimit = G => !!G.mods.limit && (G.coop ? Object.values(G.towers).filter(t => E.mine(G, t)).length : Object.keys(G.towers).length) >= HX.LIMIT_TOWERS;
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
   E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < E.cols(G.def) && r < E.rows(G.def) && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
 

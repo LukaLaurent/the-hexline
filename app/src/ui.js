@@ -231,7 +231,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
           ${HX.INGOTS.map((g, k) => `<div class="dt r${k}" title="${t('ing.' + g.key)}">${Art().ingotImg(k, 38)}<em>${pct(g.chance * drop)}</em></div>`).join('')}
           ${M().voidOpen(s) ? `<div class="dt v" title="${t('void')}">${Art().voidImg(38)}<em>${pct(HX.VOID.chance * drop)}</em></div>` : ''}
         </div>
-        <div class="sh-actions">${open ? `<button class="btn primary big" id="shEndless">${I().inf} ${t('endless')}</button>` : `<button class="btn primary big" id="shPlay">${I().play} ${t('play')}</button>`}${U.expOn() && !L.exp ? `<button class="btn ghost big cobtn" id="shCoop" title="${t('co.btn')}" aria-label="${t('co.btn')}">${I().people}</button>` : ''}</div>`;
+        <div class="sh-actions">${open ? `<button class="btn primary big" id="shEndless">${I().inf} ${t('endless')}</button>` : `<button class="btn primary big" id="shPlay">${I().play} ${t('play')}</button>`}${!L.exp && HX.Online.signedIn() ? `<button class="btn ghost big cobtn" id="shCoop" title="${t('co.btn')}" aria-label="${t('co.btn')}">${I().people}</button>` : ''}</div>`;
       $('shClose').onclick = U.closeSheet;
       $('sheet').querySelectorAll('.mod').forEach(b => b.onclick = () => { mods[b.dataset.m] = !mods[b.dataset.m]; M().save(s); HX.Sound.play('ui'); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; });
       if ($('thr')) {
@@ -243,7 +243,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         $('thMinus').onclick = () => step(-1); $('thPlus').onclick = () => step(1);
       }
       if ($('shPlay')) $('shPlay').onclick = () => { U.closeSheet(); HX.Play.start(i, {}); };
-      if ($('shCoop')) $('shCoop').onclick = () => { HX.Sound.play('ui'); HX.Coop.sheet(i); };
+      if ($('shCoop')) $('shCoop').onclick = () => { HX.Sound.play('ui'); HX.Coop.sheet(i, open ? { ...mods, threat: Math.min(capT, mods.threat || 0) } : {}); };
       $('sheet').querySelectorAll('[data-lb]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); U.boardSheet('l:' + L.id, b.dataset.lb); });
       $('sheet').querySelectorAll('[data-en]').forEach(b => b.onclick = () => { const [c, r] = b.dataset.en.split(',').map(Number), f = M().placed(S(), L.id).find(x => x.c === c && x.r === r), cost = HX.TILE_ENCHANT[f.rar]; U.confirm(t('enchantq', { cr: HX.fmt(cost.cr), v: cost.v }), async () => { const x = await HX.Online.call('enchant', { level: L.id, c, r }); if (x.error) { U.flash(t('notenoughm')); return; } HX.Sound.play('buy'); U.flash(t('enchanted', { l: L.id })); U.wallet(); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; }); });
       if ($('shSlot')) $('shSlot').onclick = () => { const sc2 = HX.TILE_SLOT((S().tileSlots || {})[L.id] || 0); U.confirm(t('tileslotq', { l: L.id, cr: HX.fmt(sc2.cr), v: sc2.v }), async () => { const x = await HX.Online.call('slot', { level: L.id }); if (x.error) { U.flash(t('notenoughm')); return; } HX.Sound.play('buy'); U.wallet(); const sh = $('sheet').scrollTop; draw(); $('sheet').scrollTop = sh; }); };
@@ -1216,7 +1216,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <section id="g-chests"><h3 class="ttl">${t('tab.chests')}</h3><div class="gflows">${[[Art().keyImg(0, 34), 'g.r1'], [Art().chestImg(2, 44), 'g.r2'], [Art().chestImg(3, 44), 'g.r5'], [Art().gemImg('credits', 34), 'g.r3'], [I().trophy, 'g.r4'], [U.ticket(46, false), 'g.r6'], [Art().keyImg(2, 34), 'g.r7']].map(([ic, k]) => `<div class="gflow">${ic}<small>${t(k)}</small></div>`).join('')}</div></section>
       <section id="g-events"><h3 class="ttl">${t('tab.events')}</h3><div class="gflows"><div class="gflow"><span class="mchip h">${I().flame} ${t('mode.h')}</span><small>${t('g.e1', { c: HX.RANKED.coins, w: HX.RANKED.maxW })}</small></div><div class="gflow"><span class="mchip f">${I().star} ${t('mode.f')}</span><small>${t('g.e2', { w: HX.RANKED.fullMaxW })}</small></div><div class="gflow">${I().check}<small>${t('g.e3')}</small></div><div class="gflow">${I().credit}${I().bag}<small>${t('g.e4', { n: HX.EV_FIRST })}</small></div><div class="gflow">${I().trophy}${Art().keyImg(3, 34)}<small>${t('g.e5')}</small></div></div></section>
       <section id="g-global"><h3 class="ttl">${t('ev.global')}</h3><div class="gflows"><div class="gflow"><b>#1</b>${chev}<b>100</b><small>${t('g.g1')}</small></div><div class="gflow">${I().trophy}<small>${t('g.g2')}</small></div><div class="gflow">${U.keysHtml(HX.EV_PRIZE.global[0], 30)}<small>${t('g.g3')}</small></div></div></section>
-      ${U.expOn() && HX.Coop ? HX.Coop.guideHtml() : ''}
+      ${HX.Coop ? HX.Coop.guideHtml() : ''}
       <section><h3 class="ttl">${t('g.mods')}</h3><p class="muted">${t('g.threat')}</p><div class="gmods">${mods}</div></section>
       <section><h3 class="ttl">${t('g.prog')}</h3><div class="gflows">
         <div class="gflow">${I().star}${chev}<b>${t('startree')}</b><small>${t('g.p1')}</small></div>

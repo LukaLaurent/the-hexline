@@ -201,11 +201,20 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const C = HX.COOP, p = [M().totalStars(a) + C.add, M().totalStars(b) + C.add];
     return p.map((x, i) => Math.round(C.share * Math.max(C.min, Math.min(1, x / p[1 - i])) * 100) / 100);
   };
-  S.coopRun = function (a, b, level, seed, names) {
-    const idx = HX.LEVELS.findIndex(L => L.id === level), B = M().buffs(a), B2 = M().buffs(b);
-    return { ver: HX.VERSION, level, idx, seed, B, B2, names, share: S.coopShares(a, b), stars: [M().totalStars(a), M().totalStars(b)], tiles: [a, b].map(x => ({ tileInv: S.tileInv(x), tileCap: M().tileCap(x, level) })), maxSpeed: Math.min(Math.max(3, Math.round(B.speedMax)), Math.max(3, Math.round(B2.speedMax))) };
+  S.coopMods = function (save, level, m) {
+    const mods = {};
+    if (!m || !M().modsOpen(save, level)) return mods;
+    for (const k of Object.keys(HX.MODS)) if (m[k]) mods[k] = true;
+    const cap = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(save).threatCap));
+    const th = Math.max(0, Math.min(cap, Math.floor(+m.threat || 0)));
+    if (th) mods.threat = th;
+    return mods;
   };
-  S.coopGame = run => { const T = run.tiles || [{}, {}]; return E().create(run.idx, { buffs: run.B, seed: run.seed, endless: true, mods: {}, autoCall: false, tileInv: T[0].tileInv || [], tileCap: T[0].tileCap || 0, fixed: [], coop: { B2: run.B2, tileInv: T[1].tileInv || [], tileCap: T[1].tileCap || 0 } }); };
+  S.coopRun = function (a, b, level, seed, names, mods) {
+    const idx = HX.LEVELS.findIndex(L => L.id === level), B = M().buffs(a), B2 = M().buffs(b);
+    return { ver: HX.VERSION, level, idx, seed, B, B2, names, mods: mods || {}, share: S.coopShares(a, b), stars: [M().totalStars(a), M().totalStars(b)], tiles: [a, b].map(x => ({ tileInv: S.tileInv(x), tileCap: M().tileCap(x, level) })), maxSpeed: Math.min(Math.max(3, Math.round(B.speedMax)), Math.max(3, Math.round(B2.speedMax))) };
+  };
+  S.coopGame = run => { const T = run.tiles || [{}, {}]; return E().create(run.idx, { buffs: run.B, seed: run.seed, endless: true, mods: run.mods || {}, autoCall: false, tileInv: T[0].tileInv || [], tileCap: T[0].tileCap || 0, fixed: [], coop: { B2: run.B2, tileInv: T[1].tileInv || [], tileCap: T[1].tileCap || 0 } }); };
   S.coopLoot = function (l, f, rnd) {
     const q = n => { const x = (n || 0) * f, w = Math.floor(x); return w + (rnd() < x - w ? 1 : 0); };
     const o = { dust: {}, relics: {}, ingot: (l.ingot || []).map(q), mineral: (l.mineral || []).map(q), void: q(l.void), keys: (l.keys || []).map(q), cores: {}, tiles: (l.tiles || []).filter(() => rnd() < f).map(x => Object.assign({}, x)) };
@@ -216,7 +225,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   S.coopFinish = function (save, G, f, rnd = Math.random) {
     const win = G.over === 'win', waves = Math.max(0, win ? G.w : G.w - 1), secF = HX.SECTORS[G.def.sector].reward;
-    const credits = Math.round(((waves * 6 + G.runCredits) * secF * M().creditMult(save, {}) + G.vaultCredits * M().buffs(save).credits + (G.enCredits || 0)) * f);
+    const credits = Math.round(((waves * 6 + G.runCredits) * secF * M().creditMult(save, G.mods) + G.vaultCredits * M().buffs(save).credits + (G.enCredits || 0)) * f);
     const loot = S.coopLoot(G.loot, f, rnd);
     save.credits += credits;
     save.stats.cr = (save.stats.cr || 0) + credits;
@@ -228,7 +237,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     save.stats.runs++;
     if (win) save.stats.wins++;
     save.stats.coop = (save.stats.coop || 0) + 1;
-    save.lastRun = null;
+    save.lastRun = { credits, loot, used: {} };
     const ach = P().check(save);
     return { win, obj: [false, false, false], stars: 0, newStars: 0, waves, credits, first: false, vault: Math.round(G.vaultCredits * f), loot, used: {}, badges: [], share: f, ach };
   };
