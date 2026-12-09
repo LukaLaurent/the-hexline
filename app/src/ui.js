@@ -1187,7 +1187,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   const MATCH = { pulse: [['drone', 'dart', 'glider'], ['bulwark', 'brute']], burst: [['splitter', 'drone', 'bulwark', 'mender'], ['glider', 'dart']], stasis: [['dart', 'brute', 'bulwark'], ['mender']], needle: [['brute', 'bulwark', 'mender'], ['dart', 'splitter']] };
-  U.guideHtml = function () {
+  U.MATCH = MATCH;
+  U.guideHtml = () => HX.Guide2 && U.expOn() ? HX.Guide2.html(U.guideBase()) : U.guideBase();
+  U.guideBase = function () {
     const ei = (k, sz = 34) => `<span class="gi" title="${HX.BOSSES[k] ? t('b.' + k) : t('e.' + k)}">${Art().enemyImg(k, sz)}</span>`;
     const tile = kind => {
       const col = HX.MINERALS[0].color;
