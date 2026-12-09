@@ -13,7 +13,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   U.mount = function () {
     $('app').innerHTML = `
       <nav id="nav"><div class="rail-brand">${HX.appIcon}</div>${TABS.map(([k, ic]) => `<button data-tab="${k}">${I()[ic]}<span data-t="tab.${k}"></span></button>`).join('')}${window.hxDesktop ? `<button id="navQuit" class="navquit">${I().power}<span data-t="dk.tab"></span></button>` : ''}</nav>
-      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="cxpill hidden" id="cxpill"></span><button class="spill" id="spill"></button><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="sbpill hidden" id="sbpill">${I().flask}<span></span></button><button class="bell exp" id="expT">${I().flask}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
+      <section class="page"><header class="top"><h1 id="pageTitle"></h1><div class="wallet"><span class="cxpill hidden" id="cxpill"></span><button class="spill" id="spill"></button><span class="apill hidden" id="apill"><button class="ao" id="apOpen"><i class="aph">${I().phone}</i><span></span><small></small></button><button class="ax" id="apX">${I().close}</button></span><button class="sbpill hidden" id="sbpill">${I().flask}<span></span></button><button class="bell exp" id="expT">${I().flask}</button><button class="bell fsbtn hidden" id="fsBtn">${I().fit}</button><button class="bell" id="report" title="">${I().chat}</button><button class="bell" id="bell">${I().bell}<i id="bellN" class="hidden"></i></button><span class="chip cr">${I().credit}<b id="wCredits"></b></span></div></header><main id="screen"></main></section>
       <div class="sheet-wrap hidden" id="sheetWrap"><div class="sheet" id="sheet"></div></div>`;
     const rot = document.createElement('div');
     rot.id = 'rotate';
@@ -24,6 +24,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('sheetWrap').onclick = e => { if (e.target.id === 'sheetWrap') U.closeSheet(); };
     $('bell').onclick = () => { HX.Sound.play('ui'); U.notesSheet(); };
     $('report').onclick = () => { HX.Sound.play('ui'); U.reportSheet(); };
+    if (HX.Fs) HX.Fs.bind($('fsBtn'));
     $('apOpen').onclick = () => { HX.Sound.play('ui'); U.appPromo(); };
     $('spill').onclick = () => { HX.Sound.play('ui'); U.surgeSheet(); };
     U.surgePill(); setInterval(U.surgePill, 30000);

@@ -1761,3 +1761,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .coicons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
 .coicons div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(15,23,48,.7); border: 1px solid var(--line2); font-size: 14px; font-weight: 600; line-height: 1.3; }
 .coicons .si { width: 24px; height: 24px; color: #ff6fd8; }
+.stk { display: flex; flex-direction: column; gap: 10px; max-width: 720px; width: 100%; margin: 0 auto; }
+.stip { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 12px; text-align: left; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.4; background: rgba(15,23,48,.85); border: 1px solid var(--line2); cursor: pointer; }
+.stip:hover, .stip:focus-visible { border-color: var(--cyan); }
+.stip.plain { cursor: default; }
+.stip.plain:hover { border-color: var(--line2); }
+.stip > i { flex: none; display: grid; place-items: center; color: var(--cyan); font-style: normal; }
+.stip > i .si { width: 26px; height: 26px; }
+.stip > i.go .si { width: 16px; height: 16px; transform: scaleX(-1); }
+.stip span { flex: 1; min-width: 0; }
+@media (max-width: 860px) { header.top .fsbtn { display: none; } }

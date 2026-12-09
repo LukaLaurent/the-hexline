@@ -11,7 +11,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('game').innerHTML = `
       <canvas id="cv"></canvas>
       <div class="hud tl"><div class="chips"><div class="chip" id="hLives">${I().core}<b></b></div><div class="chip" id="hCoins">${I().coin}<b></b></div><div class="chip" id="hWave">${I().wave}<b></b></div><div class="chip gold hidden" id="hHarvest">${I().harvest}<b></b></div><div class="chip cr hidden" id="hVault">${I().credit}<b></b></div></div><div class="objs hidden" id="hObj"></div></div>
-      <div class="hud tr"><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
+      <div class="hud tr"><button class="rb fsbtn hidden" id="bFs">${I().fit}</button><button class="rb wide" id="bSpeed">${I().speed}<b>x1</b></button><button class="rb" id="bPause">${I().pause}</button></div>
       <div class="hud bl">${ABS.map(k => `<button class="ab ${k}" data-ab="${k}">${I()[k]}<i></i><span></span></button>`).join('')}<div class="abhint hidden" id="abHint"></div></div>
       <div class="hud br"><button class="rb tilesbtn hidden" id="bTiles">${I().tiles}<i></i></button><div class="brrow"><button class="rb foesbtn" id="bFoes" title="${t('foes')}"></button><button class="next" id="bNext"><b></b><small></small></button></div></div>
       <div class="foes hidden" id="foes"></div>
@@ -24,6 +24,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     V().init($('cv'));
     V().onTap = P.tap;
     V().onDouble = () => P.closeAll();
+    if (HX.Fs) HX.Fs.bind($('bFs'));
     $('bSpeed').onclick = () => P.cycleSpeed();
     $('bPause').onclick = () => P.pause();
     $('bTiles').onclick = () => P.tileTray();
@@ -112,6 +113,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   P.start = async function (idx, opt = {}) {
     if (P.starting) return;
     P.starting = true;
+    if (HX.Fs) HX.Fs.sync();
     const S = HX.save, L = HX.LEVELS[idx];
     let res;
     {
@@ -539,6 +541,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     const rk = G.ranked && !P.opt.duel ? G.ranked : null, r = res.result;
     HX.Sound.play(r.win ? 'win' : 'lose');
+    if (!G.stuckSeen && !P.opt.duel && HX.Stuck) { G.stuckSeen = true; HX.Stuck.note(G, r.win); }
+    const stuck = !r.win && !G.quit && !P.opt.duel && HX.Stuck && HX.Stuck.counts(G) && HX.Stuck.streak(G) >= 2;
     const title = rk ? t('rk.over') : G.quit ? t('quitT') : G.def.tutorial ? (r.win ? t('tutdone') : t('lose')) : G.endless ? t('endlessover') : r.win ? t('win') : t('lose');
     const rec = HX.Meta.rec(HX.save, G.def.id);
     const objs = rk ? `<div class="rscore"><span><small>${t('rk.score')}</small><b>${HX.fmt(res.ranked.score)}</b></span><span><small>${t('rk.rank')}</small><b>#${res.rank}</b></span>${res.best === res.ranked.score && res.ranked.score > 0 ? `<em>${I().star} ${t('rk.best')}</em>` : ''}</div>` : G.def.tutorial || G.endless ? '' : `<div class="robj">${[t('obj.0', { n: G.maxW }), t('obj.1'), t('obj.2', { n: G.bossTotal })].map((x, i) => `<div class="${r.obj[i] ? 'ok' : rec.obj[i] ? 'had' : ''}"><i>${r.obj[i] || rec.obj[i] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`;
@@ -551,9 +555,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.evx ? `<small class="ns">${t('ev.firstx', { n: r.evx })}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs" data-n="${Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))}">${Art().towerImg('extractor', 1, null, 22)}<span>${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</span></small>` : ''}</div></div>
       <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgBtn(G)}
       ${G.def.tutorial || P.opt.duel || (!r.credits && lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
-      ${!r.win && !G.quit && !P.opt.duel ? `<button class="rguide" id="rGuideBtn"><i>${I().help}</i><span><b>${t('rg.title')}</b><small>${t('rg.sub')}</small></span><i class="go">${I().back}</i></button>` : ''}
+      ${stuck ? HX.Stuck.btn(G) : !r.win && !G.quit && !P.opt.duel ? `<button class="rguide" id="rGuideBtn"><i>${I().help}</i><span><b>${t('rg.title')}</b><small>${t('rg.sub')}</small></span><i class="go">${I().back}</i></button>` : ''}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     if ($('rGuideBtn')) $('rGuideBtn').onclick = P.guideOpen;
+    if ($('rStuckBtn')) $('rStuckBtn').onclick = () => HX.Stuck.open(G);
     if (P.opt.sandbox) $('rReplay').textContent = t('sb.again');
     $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
