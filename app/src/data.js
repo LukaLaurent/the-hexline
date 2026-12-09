@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26129e';
+HX.VERSION = '1.26129f';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -54,6 +54,8 @@ HX.TOWERS = {
 };
 HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault', 'miner', 'extractor'];
 HX.EXTRACT = [1, 1.25, 1.3, 1.5, 1.75, 2, 2.3];
+HX.MINE_SECTOR = [1, 1, 1.15, 1.3, 1.45, 1.6, 1.75];
+HX.MINE_RADIANT = { tier: 3, chance: .0015 };
 HX.TIER_MAX = 10;
 HX.TIER_END = { at: 8, s6Waves: 80 };
 HX.TIER_GAIN = 1.3;
@@ -95,11 +97,11 @@ HX.INGOTS = [
 ];
 HX.INGOT_KEYS = HX.INGOTS.map(i => i.key);
 HX.MINERALS = [
-  { key: 'quartz', color: '#e9e4ff', chance: .015 },
-  { key: 'ruby', color: '#ff3b5c', chance: .015 },
-  { key: 'sapphire', color: '#3b7bff', chance: .015 },
-  { key: 'emerald', color: '#2fe37a', chance: .015 },
-  { key: 'diamond', color: '#b8f6ff', chance: .015 }
+  { key: 'quartz', color: '#e9e4ff', chance: .012 },
+  { key: 'ruby', color: '#ff3b5c', chance: .012 },
+  { key: 'sapphire', color: '#3b7bff', chance: .012 },
+  { key: 'emerald', color: '#2fe37a', chance: .012 },
+  { key: 'diamond', color: '#b8f6ff', chance: .012 }
 ];
 HX.MINERAL_KEYS = HX.MINERALS.map(m => m.key);
 HX.VOID = { color: '#c44dff', chance: .004 };
@@ -323,6 +325,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26129f', items: ['news.126129l', 'news.126129m'] },
   { v: '1.26129e', items: ['news.126129j', 'news.126129k'] },
   { v: '1.26129d', items: ['news.126129g', 'news.126129h', 'news.126129i'] },
   { v: '1.26129c', items: ['news.126129e', 'news.126129f'] },

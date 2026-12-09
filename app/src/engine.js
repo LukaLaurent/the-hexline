@@ -520,10 +520,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (t.kind === 'miner') {
         if (!G.running) continue;
         const mi = G.depMin && G.depMin[t.key] !== undefined ? G.depMin[t.key] : Math.max(0, G.def.sector - 1);
-        t.mt += dt * s.mine * G.boost.loot * Math.max(G.boost.mineral || 1, G.surge && G.surge.min === mi ? G.surge.mm : 1);
+        t.mt += dt * s.mine * (HX.MINE_SECTOR[G.def.sector] || 1) * G.boost.loot * Math.max(G.boost.mineral || 1, G.surge && G.surge.min === mi ? G.surge.mm : 1);
         if (t.mt >= 1) {
           t.mt -= 1;
           G.loot.mineral[mi]++; t.earned++; G.mined++;
+          if (t.tier >= HX.MINE_RADIANT.tier && G.def.main && G.rnd() < HX.MINE_RADIANT.chance) { const bag = G.loot.dust[G.def.main] || (G.loot.dust[G.def.main] = [0, 0, 0]); bag[2]++; G.radMined = (G.radMined || 0) + 1; G.ev.push({ type: 'drop', k: G.def.main, rar: 2, x: t.x, y: t.y - .3 }); }
           gainXp(G, t, 8);
           G.ev.push({ type: 'drop', mineral: mi, x: t.x, y: t.y - .3 });
         }

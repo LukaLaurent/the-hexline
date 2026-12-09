@@ -89,7 +89,7 @@ Object.assign(HX.L.fr, {
   'threatmax': 'Max {n}'
 });
 Object.assign(HX.L.en, {
-  't.miner': 'Miner', 'td.miner': 'Digs the sector mineral', 'st.mine': 'Mineral', 'mined': '{n} mined',
+  't.miner': 'Miner', 'td.miner': 'Digs the sector mineral. At tier 3 it can find radiant dust.', 'st.mine': 'Mineral', 'mined': '{n} mined',
   'tip.mine': 'Glowing crystal tiles are deposits. Only a Miner can be built there, and it digs the sector mineral while waves run.',
   'boost': 'Sector boost', 'boostd': 'x{c} credits, x{l} loot, {h} h {m} min left', 'boostd2': 'x{c} credits and x{l} loot on this level',
   'eff.startLvl': '{k} start at +{v} level', 'eff.bossDmg': '+{v}% damage to bosses', 'eff.upgCost': '{v}% upgrade cost', 'eff.sellBack': '+{v}% sell refund',
@@ -100,7 +100,7 @@ Object.assign(HX.L.en, {
   'ob.halt': 'Halt freezes enemies in an area the same way. Harvest doubles coins for a while. Use them when a wave gets tough.'
 });
 Object.assign(HX.L.fr, {
-  't.miner': 'Foreuse', 'td.miner': 'Extrait le minéral', 'st.mine': 'Minéral', 'mined': '{n} extraits',
+  't.miner': 'Foreuse', 'td.miner': 'Extrait le minéral. Au niveau 3, peut trouver de la poussière radieuse.', 'st.mine': 'Minéral', 'mined': '{n} extraits',
   'tip.mine': 'Les cases de cristaux sont des gisements. Seule une Foreuse peut y être construite, elle extrait le minéral du secteur pendant les vagues.',
   'boost': 'Bonus de secteur', 'boostd': 'x{c} crédits, x{l} butin, encore {h} h {m} min', 'boostd2': 'x{c} crédits et x{l} butin sur ce niveau',
   'eff.startLvl': '{k} commencent avec +{v} niveau', 'eff.bossDmg': '+{v} % de dégâts aux boss', 'eff.upgCost': '{v} % de coût d\u2019amélioration', 'eff.sellBack': '+{v} % de remboursement à la vente',
