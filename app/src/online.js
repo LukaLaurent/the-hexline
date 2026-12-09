@@ -90,9 +90,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (O.ws || !O.signedIn()) return;
       const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/ws');
       O.ws = ws;
-      ws.onopen = () => { tries = 0; };
+      ws.onopen = () => { tries = 0; if (HX.Coop) HX.Coop.hello(); };
       ws.onmessage = e => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        if (m.t === 'co') { if (HX.Coop) HX.Coop.on(m); return; }
         if (m.t === 'del') { HX.Community.removed(m.id); return; }
         if (m.t === 'chat') { HX.Community.incoming(m.rec); return; }
         const rec = m.t === 'msg' && m.rec;

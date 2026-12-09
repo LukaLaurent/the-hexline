@@ -31,7 +31,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   Bot.step = function (G, opt = {}) {
     const st = G.bot || (G.bot = { n: 0, brPick: 0 }), MIX = opt.mix || BASE;
     if (!G.running) { E().callNext(G); return; }
-    const towers = Object.values(G.towers).filter(t => HX.ATTACK_KINDS.includes(t.kind));
+    const towers = Object.values(G.towers).filter(t => HX.ATTACK_KINDS.includes(t.kind) && E().mine(G, t));
     if (opt.vault && G.w >= 3 && E().count(G, 'vault') < 2 && G.coins > E().towerCost(G, 'vault') * 1.6) { const tile = bestTile(G, 'pulse', true); if (tile) E().build(G, 'vault', tile[0], tile[1]); }
     const want = towers.length < 3 + Math.floor(G.w / 2.5);
     if (want) {

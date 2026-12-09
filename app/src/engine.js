@@ -8,6 +8,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return () => { let seed = G.rs | 0; seed = seed + 0x6D2B79F5 | 0; G.rs = seed; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
 
+  const bOf = (G, t) => G.coop && t && (t.o | 0) !== (G.pl | 0) ? G.B2 : G.B;
+  E.bOf = bOf;
+  E.persp = function (G, p) {
+    if (!G.coop || (G.pl | 0) === p) return;
+    const c = G.coins; G.coins = G.coins2; G.coins2 = c;
+    const b = G.B; G.B = G.B2; G.B2 = b;
+    G.pl = p;
+  };
+  E.mine = (G, t) => !G.coop || (t.o | 0) === (G.pl | 0);
   E.cols = def => def.cols || HX.COLS;
   E.rows = def => def.rows || HX.ROWS;
   E.layout = function (def) {
@@ -67,6 +76,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, cx2: !rk && !!opt.cx2, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
+    if (opt.coop) { G.coop = true; G.pl = 0; G.B2 = opt.coop.B2; G.coins2 = HX.START_COINS + G.B2.startCoins; G.mul *= HX.COOP.hp; }
     G.depMin = {};
     if (def.depMin) (def.deposits || []).forEach(([c, r], i) => { G.depMin[`${c},${r}`] = def.depMin[i]; });
     for (const f of opt.fixed || []) if (HX.TILES[f.k]) { const key = `${f.c},${f.r}`; G.tiles[key] = { k: f.k, r: f.rar, fixed: true, ch: f.ch }; E.tileDeposit(G, key, f.k); }
@@ -97,7 +107,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   E.allowed = (G, kind) => !G.def.towers || G.def.towers.includes(kind);
-  E.count = (G, kind) => { let n = 0; for (const k in G.towers) if (G.towers[k].kind === kind) n++; return n; };
+  E.count = (G, kind) => { let n = 0; for (const k in G.towers) if (G.towers[k].kind === kind && E.mine(G, G.towers[k])) n++; return n; };
   const infl = G => G.mods.inflation ? 1.5 : 1;
   E.towerCost = (G, kind) => { const n = E.count(G, kind); return Math.round(T()[kind].cost * G.B.cost[kind] * Math.pow(T()[kind].growth || HX.COST_GROWTH, n) * Math.pow(HX.COST_STEEP.f, Math.max(0, n - HX.COST_STEEP.from)) * infl(G)); };
   E.upgradeCost = (G, t, br) => {
@@ -118,12 +128,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.over || !E.allowed(G, kind) || !E.canPlace(G, kind, c, r) || G.coins < cost || E.atLimit(G) || (kind === 'vault' && E.vaultFull(G))) return null;
     G.coins -= cost;
     const t = { key: `${c},${r}`, kind, tier: 1, lvl: Math.min(Math.min(HX.XP.cap, Math.round(G.B.lvlMax[kind])), 1 + Math.round(G.B.startLvl[kind] || 0)), xp: 0, mt: 0, br: null, c, r, x: c + .5, y: r + .5, cd: 0, tick: 0, ang: -Math.PI / 2, kills: 0, dmg: 0, inv: cost, target: kind === 'needle' ? 'strong' : 'first', fireT: 0, earned: 0 };
+    if (G.coop) t.o = G.pl | 0;
     G.towers[t.key] = t;
     G.ev.push({ type: 'build', x: t.x, y: t.y });
     return t;
   };
-  E.tierCap = (G, k) => Math.min(HX.TIER_MAX, 3 + Math.floor(G && G.B.tiers ? G.B.tiers[k] || 0 : 0));
-  E.canTier = (t, G) => t.tier < E.tierCap(G, t.kind);
+  E.tierCap = (G, k, t) => { const B = G && bOf(G, t); return Math.min(HX.TIER_MAX, 3 + Math.floor(B && B.tiers ? B.tiers[k] || 0 : 0)); };
+  E.canTier = (t, G) => t.tier < E.tierCap(G, t.kind, t);
   E.canBranch = (t, G) => !t.br && t.tier >= 3 && Object.keys(T()[t.kind].br).length > 0;
   E.canUpgrade = (t, G) => !(G && G.mods.lowtier && t.tier >= 2) && (E.canTier(t, G) || E.canBranch(t, G));
   E.upgrade = function (G, t, br) {
@@ -146,7 +157,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   E.stat = function (G, t) {
-    const base = t.br ? T()[t.kind].br[t.br] : T()[t.kind].tiers[Math.min(3, t.tier) - 1], B = G.B, k = t.kind;
+    const base = t.br ? T()[t.kind].br[t.br] : T()[t.kind].tiers[Math.min(3, t.tier) - 1], B = bOf(G, t), k = t.kind;
     const s = Object.assign({}, base);
     if (t.tier > 3) { const m = Math.pow(HX.TIER_GAIN, t.tier - 3), me = Math.pow(HX.TIER_GAIN_ECO, t.tier - 3); s.dmg *= m; if (s.yield) s.yield *= me; if (s.cps) s.cps *= me; if (s.mine) s.mine *= me; if (k === 'stasis') { const x = t.tier - 3, q = HX.STASIS_TIER; s.range *= 1 + q.range * x; s.slow += q.slow * x; if (s.stun) s.stun *= 1 + q.stun * x; if (s.vuln) s.vuln += q.vuln * x; s.poison = HX.POISON.max + q.poison * x; } }
     s.dmg *= B.dmg[k];
@@ -175,14 +186,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.xpWave = w => w <= HX.XP.w0 ? 1 : Math.pow(E.hpMul(w) / E.hpMul(HX.XP.w0), HX.XP.wp);
   E.need = l => HX.XP.base * Math.pow(HX.XP.growth, l - 1);
-  E.maxLvl = (G, t) => Math.min(HX.XP.cap, Math.round(G.B.lvlMax[t.kind]));
+  E.maxLvl = (G, t) => Math.min(HX.XP.cap, Math.round(bOf(G, t).lvlMax[t.kind]));
   function gainXp(G, t, x, shared) {
     if (!t) return;
-    if (!shared && G.B.xpShare > 0) for (const k in G.towers) { const o = G.towers[k]; if (o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= 6.25) gainXp(G, o, x * G.B.xpShare, true); }
+    const TB = bOf(G, t);
+    if (!shared && TB.xpShare > 0) for (const k in G.towers) { const o = G.towers[k]; if (o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= 6.25) gainXp(G, o, x * TB.xpShare, true); }
     const max = E.maxLvl(G, t);
     if (t.lvl >= max) return;
     const xt = G.tiles && G.tiles[t.key];
-    t.xp += x * G.B.xp * (xt && xt.k === 'xp' ? 1 + E.tileVal(xt) : 1);
+    t.xp += x * TB.xp * (xt && xt.k === 'xp' ? 1 + E.tileVal(xt) : 1);
     while (t.lvl < max && t.xp >= E.need(t.lvl)) { t.xp -= E.need(t.lvl); t.lvl++; G.ev.push({ type: 'lvl', x: t.x, y: t.y, n: t.lvl }); }
     if (t.lvl >= max) t.xp = 0;
   }
@@ -225,7 +237,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const tw = G.towers[key];
       if (tw.kind !== 'vault' || G.w === 1) continue;
       const y = Math.round(E.stat(G, tw).yield);
-      G.coins += y; tw.earned += y;
+      if (G.coop && (tw.o | 0) !== (G.pl | 0)) G.coins2 += y; else G.coins += y;
+      tw.earned += y;
       gainXp(G, tw, 12);
       G.ev.push({ type: 'vault', x: tw.x, y: tw.y, n: Math.round(y) });
     }
@@ -260,7 +273,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   function damage(G, e, amt, t, opt = {}) {
     if (e.dead || amt <= 0) return;
     amt *= 1 + (e.vulnT > 0 ? e.vuln : 0) + (e.markT > 0 ? e.mark : 0);
-    if (e.boss) amt *= G.B.bossDmg;
+    if (e.boss) amt *= bOf(G, t).bossDmg;
     if (!opt.trueDmg) amt = Math.max(amt * .2, amt - e.armor);
     if (e.shield > 0) { const ab = Math.min(e.shield, amt); e.shield -= ab; amt -= ab; e.shieldT = 0; }
     const real = Math.min(amt, Math.max(0, e.hp));
@@ -292,7 +305,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
     const coin = e.child ? Math.max(1, Math.round(base.coin * .3)) : base.coin;
     const gt = t && G.tiles && G.tiles[t.key];
-    G.coins += Math.round(coin * (1 + .02 * e.w) * G.B.killCoins * (G.harvestT > 0 ? 2 : 1) * (gt && gt.k === 'gold' ? 1 + E.tileVal(gt) : 1));
+    if (G.coop) { const kc = coin * (1 + .02 * e.w) * HX.COOP.coin * (G.harvestT > 0 ? 2 : 1); G.coins += Math.round(kc * G.B.killCoins); G.coins2 += Math.round(kc * G.B2.killCoins); }
+    else G.coins += Math.round(coin * (1 + .02 * e.w) * G.B.killCoins * (G.harvestT > 0 ? 2 : 1) * (gt && gt.k === 'gold' ? 1 + E.tileVal(gt) : 1));
     const cr = coin * HX.LOOT.killCredits * (1 + .015 * e.w);
     G.runCredits += cr;
     if (e.boss && !e.child) G.ev.push({ type: 'credit', x: e.x, y: e.y, n: Math.round(cr) });
@@ -351,7 +365,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   }
 
   function fire(G, t, s, e) {
-    const B = G.B;
+    const B = bOf(G, t);
     t.fireT = .12;
     if (t.kind === 'pulse') {
       G.proj.push({ kind: 'bolt', x: t.x, y: t.y, tgt: e, tx: e.x, ty: e.y, spd: 14, dmg: s.dmg, chain: s.chain || 0, hit: [e.id], t, color: T().pulse.color });
@@ -388,6 +402,15 @@ var HX = globalThis.HX || (globalThis.HX = {});
   }
 
   E.apply = function (G, a) {
+    if (G.coop) {
+      const who = a[6] === 1 ? 1 : 0, was = G.pl | 0, tw = typeof a[2] === 'string' && Object.prototype.hasOwnProperty.call(G.towers, a[2]) ? G.towers[a[2]] : null;
+      if (a[1] === 'T' || (tw && (tw.o | 0) !== who && ['u', 's', 't'].includes(a[1]))) return false;
+      E.persp(G, who);
+      try { return E.applyOne(G, a); } finally { E.persp(G, was); }
+    }
+    return E.applyOne(G, a);
+  };
+  E.applyOne = function (G, a) {
     const [, type, p1, p2, p3, p4] = a, t = typeof p1 === 'string' && Object.prototype.hasOwnProperty.call(G.towers, p1) ? G.towers[p1] : null;
     if (type === 'b') return E.build(G, p1, p2, p3);
     if (type === 'u') return t ? E.upgrade(G, t, p2 || null) : false;
@@ -514,8 +537,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
           any = true;
           if (!e.sl) { e.sl = 1; G.usage.stasis = (G.usage.stasis || 0) + 1; }
           e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.boss ? s.slow * .5 : s.slow);
-          e.slowT = .5 * G.B.slowDur;
-          if (s.stun && !(e.stunNext > G.time)) { e.stunNext = G.time + HX.STUN_CD; e.haltT = Math.max(e.haltT, s.stun * G.B.slowDur * (e.boss ? .3 : 1)); }
+          e.slowT = .5 * bOf(G, t).slowDur;
+          if (s.stun && !(e.stunNext > G.time)) { e.stunNext = G.time + HX.STUN_CD; e.haltT = Math.max(e.haltT, s.stun * bOf(G, t).slowDur * (e.boss ? .3 : 1)); }
           if (s.vuln) { e.vuln = s.vuln; e.vulnT = .6; }
           if (!e.psd) { e.psd = true; const f = Math.min(s.poison || HX.POISON.max, s.dmg / 100) * (e.boss ? HX.POISON.boss : 1); e.psT = HX.POISON.dur; e.psD = e.max * f / HX.POISON.dur; e.psBy = t.key; }
           gainXp(G, t, .02 * e.xpv);

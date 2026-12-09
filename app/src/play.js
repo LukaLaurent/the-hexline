@@ -48,6 +48,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   P.act = function (type, ...args) {
+    if (P.G && P.G.coop) return HX.Coop.act(type, args);
     const G = P.G, a = [G.step, type, ...args], r = E().apply(G, a);
     if (G.log && (r || type === 'n' || type === 'a')) G.log.push(a);
     return r;
@@ -106,7 +107,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return false;
   };
   P.maxSpeed = () => P.G ? Math.max(3, Math.round(P.G.B.speedMax)) : 3;
-  P.cycleSpeed = function () { if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
+  P.cycleSpeed = function () { if (P.G && P.G.coop) { HX.Coop.speed(); return; } if (HX.Onboard.active && HX.Onboard.step < 7) return; P.speed = P.speed % P.maxSpeed() + 1; HX.Onboard.on('speed'); if (HX.save.opt.keepSpeed) { HX.save.speed = P.speed; HX.Meta.save(HX.save); } P.refresh(true); HX.Sound.play('ui'); };
 
   P.start = async function (idx, opt = {}) {
     if (P.starting) return;
@@ -154,6 +155,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   P.bgStep = function () {
     const G = P.G;
+    if (G && G.coop && document.hidden) { if (!G.over) HX.Coop.bg(G); return; }
     if (!G || P.paused || G.over || !document.hidden) return;
     const now = performance.now(), dt = Math.min(30, (now - P.last) / 1000);
     P.last = now;
@@ -174,7 +176,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.last = now;
     const G = P.G;
     if (!G) return;
-    if (!P.paused && !G.over) {
+    if (G.coop) { if (!G.over) { HX.Coop.run(G, dt); P.events(); } }
+    else if (!P.paused && !G.over) {
       P.acc += dt * P.speed;
       let n = 0;
       while (P.acc >= 1 / 60 && n < 20) { E().update(G, 1 / 60); P.acc -= 1 / 60; n++; }
@@ -234,7 +237,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   P.objectives = function () {
     const G = P.G, el = $('hObj');
-    if (G.def.tutorial || G.endless) { el.classList.add('hidden'); return; }
+    if (G.def.tutorial || G.endless || G.coop) { el.classList.add('hidden'); return; }
     const rec = HX.Meta.rec(HX.save, G.def.id);
     const lost = G.maxLives - G.lives;
     const st = [
@@ -260,7 +263,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const hv = $('hHarvest');
     hv.classList.toggle('hidden', G.harvestT <= 0);
     if (G.harvestT > 0) hv.querySelector('b').textContent = `x2 ${Math.ceil(G.harvestT)}s`;
-    const rc = G.runCredits * HX.SECTORS[G.def.sector].reward + G.vaultCredits + (G.enCredits || 0);
+    const rc = (G.runCredits * HX.SECTORS[G.def.sector].reward + G.vaultCredits + (G.enCredits || 0)) * (G.coop ? HX.Coop.share() : 1);
     $('hVault').classList.toggle('hidden', rc < 1);
     if (rc >= 1) $('hVault').querySelector('b').textContent = '+' + HX.fmt(rc);
     $('bSpeed').querySelector('b').textContent = 'x' + P.speed;
@@ -433,6 +436,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     el.querySelectorAll('.tp-target button').forEach(b => b.onclick = () => { P.act('t', tw.key, b.dataset.t); P.panel(true); HX.Sound.play('ui'); });
     el.querySelectorAll('.up').forEach(b => b.onclick = () => { if (!P.act('u', tw.key, b.dataset.b || null)) { HX.Sound.play('deny'); P.toast(t('notenough')); return; } P.panel(true); HX.Onboard.on('upgrade'); });
     $('tpSell').onclick = () => { P.act('s', tw.key); P.closeAll(); };
+    if (G.coop) HX.Coop.panel(tw, el);
   };
 
   function xpPct(tw) { const G = P.G; return tw.lvl >= E().maxLvl(G, tw) ? 100 : Math.min(100, tw.xp / E().need(tw.lvl) * 100); }
@@ -486,6 +490,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const toggle = (id, label, on) => `<label class="tg srow" id="${id}"><span>${label}</span><input type="checkbox" ${on ? 'checked' : ''}><i></i></label>`;
 
   P.pause = function () {
+    if (P.G && P.G.coop) { if (!P.G.over && !P.paused) HX.Coop.pause(true); return; }
     if (!P.G || P.G.over || P.tipOpen) return;
     P.paused = true;
     P.closeAll();
@@ -504,12 +509,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     $('pSound').querySelector('input').onchange = e => { S.sound = e.target.checked; HX.Sound.on = S.sound; HX.Meta.save(S); };
     $('pAuto').querySelector('input').onchange = e => { S.opt.autoCall = e.target.checked; P.act('a', S.opt.autoCall); HX.Meta.save(S); };
   };
-  P.resume = function () { P.paused = false; $('ov').classList.add('hidden'); P.last = performance.now(); };
+  P.resume = function () { if (P.G && P.G.coop) { HX.Coop.pause(false); return; } P.paused = false; $('ov').classList.add('hidden'); P.last = performance.now(); };
 
   P.finish = async function () {
     const G = P.G;
     if (!G || P.finished === G) return;
     P.finished = G;
+    if (G.coop) return HX.Coop.finish(G);
     P.closeAll();
     $('tip').classList.add('hidden'); P.tipOpen = false;
     const ov = $('ov');
@@ -584,6 +590,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return `<div class="dmg"><h4>${t('dmg.title')}</h4>${all}${boss ? `<h4 class="dmh">${t('dmg.boss')}</h4>${boss}` : ''}</div>`;
   };
   P.exit = function () {
+    if (P.G && P.G.coop) HX.Coop.exit();
     if ($('rGuide')) $('rGuide').remove();
     P.G = null;
     if (HX.Online.update) { HX.Online.applyUpdate(); return; }

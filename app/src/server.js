@@ -197,6 +197,41 @@ var HX = globalThis.HX || (globalThis.HX = {});
     run.result = { result: r, ach: got, duelRes };
     return { done: true, result: r, ach: got, duelRes, score };
   };
+  S.coopShares = function (a, b) {
+    const C = HX.COOP, p = [M().totalStars(a) + C.add, M().totalStars(b) + C.add];
+    return p.map((x, i) => Math.round(C.share * Math.max(C.min, Math.min(1, x / p[1 - i])) * 100) / 100);
+  };
+  S.coopRun = function (a, b, level, seed, names) {
+    const idx = HX.LEVELS.findIndex(L => L.id === level), B = M().buffs(a), B2 = M().buffs(b);
+    return { ver: HX.VERSION, level, idx, seed, B, B2, names, share: S.coopShares(a, b), stars: [M().totalStars(a), M().totalStars(b)], maxSpeed: Math.min(Math.max(3, Math.round(B.speedMax)), Math.max(3, Math.round(B2.speedMax))) };
+  };
+  S.coopGame = run => E().create(run.idx, { buffs: run.B, seed: run.seed, endless: false, mods: {}, autoCall: false, coop: { B2: run.B2 } });
+  S.coopLoot = function (l, f, rnd) {
+    const q = n => { const x = (n || 0) * f, w = Math.floor(x); return w + (rnd() < x - w ? 1 : 0); };
+    const o = { dust: {}, relics: {}, ingot: (l.ingot || []).map(q), mineral: (l.mineral || []).map(q), void: q(l.void), keys: (l.keys || []).map(q), cores: {}, tiles: (l.tiles || []).filter(() => rnd() < f).map(x => Object.assign({}, x)) };
+    for (const k in l.dust) o.dust[k] = l.dust[k].map(q);
+    for (const b in l.relics) { const n = q(l.relics[b]); if (n) o.relics[b] = n; }
+    for (const k in l.cores) { const n = q(l.cores[k]); if (n) o.cores[k] = n; }
+    return o;
+  };
+  S.coopFinish = function (save, G, f, rnd = Math.random) {
+    const win = G.over === 'win', waves = Math.max(0, win ? G.w : G.w - 1), secF = HX.SECTORS[G.def.sector].reward;
+    const credits = Math.round(((waves * 6 + G.runCredits) * secF * M().creditMult(save, {}) + G.vaultCredits * M().buffs(save).credits + (G.enCredits || 0)) * f);
+    const loot = S.coopLoot(G.loot, f, rnd);
+    save.credits += credits;
+    save.stats.cr = (save.stats.cr || 0) + credits;
+    M().addLoot(save, loot);
+    loot.keys.forEach((n, i) => save.keys[i] = (save.keys[i] || 0) + n);
+    for (const k in loot.cores) save.cores[k] = (save.cores[k] || 0) + loot.cores[k];
+    save.stats.time = (save.stats.time || 0) + G.step / 60;
+    save.stats.kills += G.kills;
+    save.stats.runs++;
+    if (win) save.stats.wins++;
+    save.stats.coop = (save.stats.coop || 0) + 1;
+    save.lastRun = null;
+    const ach = P().check(save);
+    return { win, obj: [false, false, false], stars: 0, newStars: 0, waves, credits, first: false, vault: Math.round(G.vaultCredits * f), loot, used: {}, badges: [], share: f, ach };
+  };
   S.rankAch = function (save, ev, rank) {
     const got = [];
     if (ev.kind === 'daily' && rank <= 10 && !save.ach.top10) { save.ach.top10 = true; got.push('top10'); }

@@ -219,6 +219,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     for (const k in G.towers) {
       const t = G.towers[k];
+      if (G.coop && !HX.Engine.mine(G, t)) { ctx.save(); ctx.beginPath(); ctx.arc(t.x, t.y, .46, 0, Math.PI * 2); ctx.setLineDash([.09, .07]); ctx.lineWidth = .04; ctx.strokeStyle = '#ff6fd8'; ctx.stroke(); ctx.restore(); }
       ctx.save(); ctx.translate(t.x, t.y); ctx.scale(1 / PX, 1 / PX);
       const vt = Math.min(3, t.tier);
       const big = t.tier > 3;
