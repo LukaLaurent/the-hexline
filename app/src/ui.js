@@ -585,7 +585,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ${toggle('data-t="glow"', t('o.glow'), o.glow)}
       ${toggle('data-t="pops"', t('o.pops'), o.pops)}
       ${toggle('data-t="motion"', t('o.motion'), o.motion)}
-      ${row(t('o.effects'), seg('effects', [['full', t('full')], ['light', t('light')]]))}
+      ${row(t('o.effects'), seg('effects', [['full', t('full')], ['light', t('light')], ['min', t('fxmin')]]))}
       ${row(t('o.hp'), seg('hp', [['hurt', t('hurt')], ['always', t('allways')], ['never', t('never')]]))}
       ${window.hxDesktop ? `<h3 class="ttl">${t('dk.title')}</h3>
       ${toggle('data-dk="fs"', t('dk.fs'), false)}

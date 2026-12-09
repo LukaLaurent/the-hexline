@@ -201,6 +201,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const C = HX.COOP, p = [M().totalStars(a) + C.add, M().totalStars(b) + C.add];
     return p.map((x, i) => Math.round(C.share * Math.max(C.min, Math.min(1, x / p[1 - i])) * 100) / 100);
   };
+  S.coopShare = function (run, G, i) {
+    const C = HX.COOP, st = run.stars || [0, 0], sf = Math.max(C.min, Math.min(1, (st[i] + C.add) / (st[1 - i] + C.add)));
+    const d = G && G.dmgO ? G.dmgO : [0, 0], tot = d[0] + d[1], c = tot > 0 ? d[i] / tot : .5;
+    return Math.round(Math.min(1, Math.max(C.share * C.min, C.share * sf * (C.p0 + C.p1 * c))) * 100) / 100;
+  };
   S.coopMods = function (save, level, m) {
     const mods = {};
     if (!m || !M().modsOpen(save, level)) return mods;

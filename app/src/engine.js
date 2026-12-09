@@ -79,7 +79,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, cx2: !rk && !!opt.cx2, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
-    if (opt.coop) { G.coop = true; G.pl = 0; G.B2 = opt.coop.B2; G.coins2 = HX.START_COINS + G.B2.startCoins; G.mul *= HX.COOP.hp; G.tileInv2 = (opt.coop.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })); G.tileCap2 = opt.coop.tileCap | 0; }
+    if (opt.coop) { G.coop = true; G.pl = 0; G.B2 = opt.coop.B2; G.coins2 = HX.START_COINS + G.B2.startCoins; G.mul *= HX.COOP.hp; G.tileInv2 = (opt.coop.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })); G.tileCap2 = opt.coop.tileCap | 0; G.dmgO = [0, 0]; }
     G.depMin = {};
     if (def.depMin) (def.deposits || []).forEach(([c, r], i) => { G.depMin[`${c},${r}`] = def.depMin[i]; });
     for (const f of opt.fixed || []) if (HX.TILES[f.k]) { const key = `${f.c},${f.r}`; G.tiles[key] = { k: f.k, r: f.rar, fixed: true, ch: f.ch }; E.tileDeposit(G, key, f.k); }
@@ -284,6 +284,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!opt.quiet) e.hitT = .12;
     const dk = t ? t.kind : 'ability';
     G.dmgBy[dk] = (G.dmgBy[dk] || 0) + real;
+    if (G.coop && t) G.dmgO[t.o | 0] += real;
     if (e.boss) G.dmgBoss[dk] = (G.dmgBoss[dk] || 0) + real;
     if (t) { t.dmg += amt; gainXp(G, t, real / e.max * e.xpv); if (G.harvestReady) { G.harvestReady = false; G.harvestT = E.harvestDur(G); G.harvestNext = G.time + E.harvestT0(G); G.ev.push({ type: 'cast', k: 'harvest' }); } }
     if (e.hp <= 0) kill(G, e, t);

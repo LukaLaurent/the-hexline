@@ -1,8 +1,7 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
 Object.assign(HX.L.en, {
-  'news.126129a': 'Experimental mode: play a level with a friend. Each of you has your own coins, you build on the same map, and the rewards are split by progress.', 'news.126129b': 'Co-op is now endless. Search players by name when inviting, place your tiles for the run, turn on auto waves, send emotes, and leave at any time with the power button.', 'news.126129c': 'Co-op is open to everyone: open a level, tap the people icon next to Play and pick a friend who is online. The modifiers you picked on that level apply to the run.', 'news.126129d': 'Co-op rewards are higher (80% each for players with similar stars), gems work on co-op results, and combat effects stay light in co-op so it runs smoothly.', 'co.tiles': 'In co-op, tiles only work for this run. They stay in your inventory.', 'co.tile1': 'Only for this run', 'co.quit': 'Leave the co-op game', 'co.auto': 'Auto waves', 'co.autoon': 'Auto waves on', 'co.autooff': 'Auto waves off', 'co.pwait': 'You can pause again in {s} s', 'co.emo': 'Emotes', 'co.pick': 'Type the start of a name to search. Players online right now come first.', 'co.none': 'No player found', 'co.mods': 'Modifiers: {m}', 'co.nomods': 'No modifiers', 'co.why': '{n} has more stars than you ({a} against {b}), so your share is lower.', 'co.search': 'Search a player', 'co.online': 'Online', 'emo.hi': 'Hi!', 'emo.nice': 'Nice!', 'emo.help': 'Help!', 'emo.wait': 'Wait', 'emo.go': 'Go!', 'emo.thanks': 'Thanks!', 'emo.oops': 'Oops', 'emo.gg': 'GG', 'co.btn': 'Play with someone', 'co.tag': 'Experimental mode: co-op may still change.', 'co.title': 'Play together', 'co.what': 'Invite a friend to this level. You share one map, each with your own coins, and build wherever you like. You can only upgrade or sell your own towers. Waves, lives and abilities are shared. The run is endless: it lasts until the core falls or one of you leaves. Your tiles work here too, only for this run.',
-  'co.rule': 'Each player gets {s}% of the credits and drops of the run. If your partner has more stars than you, your share shrinks with the gap, down to {m}%. Co-op runs give no stars and no level records.',
+  'news.126129a': 'Experimental mode: play a level with a friend. Each of you has your own coins, you build on the same map, and the rewards are split by progress.', 'news.126129b': 'Co-op is now endless. Search players by name when inviting, place your tiles for the run, turn on auto waves, send emotes, and leave at any time with the power button.', 'news.126129c': 'Co-op is open to everyone: open a level, tap the people icon next to Play and pick a friend who is online. The modifiers you picked on that level apply to the run.', 'news.126129d': 'Co-op rewards are higher (80% each for players with similar stars), gems work on co-op results, and combat effects stay light in co-op so it runs smoothly.', 'news.126129e': 'New Minimal combat effects setting: hides projectiles and most particles for slower devices. In co-op, a flame button next to auto waves turns it on and off.', 'news.126129f': 'Co-op rewards now follow the damage each player deals, so the player who does more gets more. The invite list only shows online players who unlocked the level.', 'co.tiles': 'In co-op, tiles only work for this run. They stay in your inventory.', 'co.tile1': 'Only for this run', 'co.quit': 'Leave the co-op game', 'co.auto': 'Auto waves', 'co.autoon': 'Auto waves on', 'co.autooff': 'Auto waves off', 'co.pwait': 'You can pause again in {s} s', 'co.emo': 'Emotes', 'co.pick': 'Only online players who unlocked this level show up.', 'co.none': 'No online player found', 'co.i1': 'Your own coins, one shared map', 'co.i2': 'Endless, until the core falls', 'co.i3': 'Your tiles, for this run only', 'co.i4': 'Rewards split by damage dealt and stars', 'co.part': 'Your towers dealt {p}% of the damage', 'co.err.cool': 'Wait {s} s before inviting this player again', 'co.err.tlocked': 'This player has not unlocked this level', 'fxmin': 'Minimal', 'co.fx': 'Minimal effects', 'co.fxon': 'Minimal effects on', 'co.fxoff': 'Minimal effects off', 'co.mods': 'Modifiers: {m}', 'co.nomods': 'No modifiers', 'co.why': '{n} has more stars than you ({a} against {b}), so your share is lower.', 'co.search': 'Search a player', 'emo.hi': 'Hi!', 'emo.nice': 'Nice!', 'emo.help': 'Help!', 'emo.wait': 'Wait', 'emo.go': 'Go!', 'emo.thanks': 'Thanks!', 'emo.oops': 'Oops', 'emo.gg': 'GG', 'co.btn': 'Play with someone', 'co.tag': 'Experimental mode: co-op may still change.', 'co.title': 'Play together',
   'co.mine': 'Your share with a partner who has as many stars as you: {s}%', 'co.to': 'Your friend\'s player name', 'co.send': 'Send invite', 'co.wait': 'Waiting for {n}', 'co.left': '{s} s left',
   'co.inv': '{n} invites you to play {l} together', 'co.join': 'Join', 'co.decline': 'Decline', 'co.conn': 'Not connected to the game server. Try again in a moment.',
   'co.err.offline': 'This player is not online right now', 'co.err.target': 'No player with this name', 'co.err.texp': 'This player has not started the game yet', 'co.err.tbusy': 'This player is already in a co-op game',
@@ -11,11 +10,10 @@ Object.assign(HX.L.en, {
   'co.paused': 'Paused by {n}', 'co.gone': '{n} lost connection. The game waits for them.', 'co.back': '{n} is back', 'co.lost': 'No news from the game server', 'co.leave': 'Leave', 'co.leaveq': 'Leave this co-op game? It ends for both players. Your share of the drops so far is kept.',
   'co.owner': 'Built by {n}', 'co.notmine': 'Only {n} can change this tower', 'co.share': 'Your share: {s}%', 'co.with': 'With {n}', 'co.ended': 'Co-op game over', 'co.wait2': 'Checking the game',
   'co.g1': 'From a level sheet, tap Play with someone and pick a friend. They must be online. The modifiers you picked on that level are used for the co-op run.', 'co.g2': 'You share the map, waves, lives and abilities. Each player has their own coins and only upgrades or sells their own towers. Enemies are a bit tougher. The run is endless, and anyone can leave at any time with the power button.',
-  'co.g3': 'Each player gets {s}% of the run\'s credits and drops. A player with fewer stars than their partner gets less: share x (your stars + 3) / (their stars + 3), at least {m}%. So a top player cannot carry a new player.'
+  'co.g3': 'Each player gets up to {s}% of the run’s credits and drops. Your share grows with the damage your towers deal, and shrinks if your partner has many more stars than you, down to {m}%. So a top player cannot carry a new player.'
 });
 Object.assign(HX.L.fr, {
-  'news.126129a': 'Mode expérimental : jouez un niveau avec un ami. Chacun a ses propres pièces, vous construisez sur la même carte et les récompenses sont partagées selon la progression.', 'news.126129b': 'La coop est maintenant infinie. Cherchez les joueurs par leur nom pour inviter, posez vos tuiles pour la partie, activez les vagues auto, envoyez des émotes et partez à tout moment avec le bouton marche.', 'news.126129c': 'La coop est ouverte à tous : ouvrez un niveau, touchez l’icône des joueurs à côté de Jouer et choisissez un ami en ligne. Les modificateurs choisis sur ce niveau s’appliquent à la partie.', 'news.126129d': 'Les récompenses en coop sont plus hautes (80 % chacun pour des joueurs avec autant d’étoiles), les gemmes marchent sur les résultats en coop, et les effets de combat restent légers en coop pour que tout reste fluide.', 'co.tiles': 'En coop, les tuiles ne marchent que pour cette partie. Elles restent dans votre inventaire.', 'co.tile1': 'Seulement pour cette partie', 'co.quit': 'Quitter la partie en coop', 'co.auto': 'Vagues auto', 'co.autoon': 'Vagues auto activées', 'co.autooff': 'Vagues auto désactivées', 'co.pwait': 'Nouvelle pause possible dans {s} s', 'co.emo': 'Émotes', 'co.pick': 'Tapez le début d\'un nom pour chercher. Les joueurs en ligne apparaissent en premier.', 'co.none': 'Aucun joueur trouvé', 'co.mods': 'Modificateurs : {m}', 'co.nomods': 'Aucun modificateur', 'co.why': '{n} a plus d’étoiles que vous ({a} contre {b}), votre part est donc plus basse.', 'co.search': 'Chercher un joueur', 'co.online': 'En ligne', 'emo.hi': 'Salut !', 'emo.nice': 'Bien joué !', 'emo.help': 'À l\'aide !', 'emo.wait': 'Attends', 'emo.go': 'On y va !', 'emo.thanks': 'Merci !', 'emo.oops': 'Oups', 'emo.gg': 'GG', 'co.btn': 'Jouer avec quelqu\'un', 'co.tag': 'Mode expérimental : la coop peut encore changer.', 'co.title': 'Jouer ensemble', 'co.what': 'Invitez un ami sur ce niveau. Vous partagez la même carte, chacun avec ses propres pièces, et vous construisez où vous voulez. Vous ne pouvez améliorer ou vendre que vos propres tours. Les vagues, les vies et les pouvoirs sont partagés. La partie est infinie : elle dure jusqu’à la chute du noyau ou au départ de l’un de vous. Vos tuiles marchent aussi, seulement pour cette partie.',
-  'co.rule': 'Chaque joueur reçoit {s} % des crédits et du butin de la partie. Si votre partenaire a plus d\'étoiles que vous, votre part baisse selon l\'écart, jusqu\'à {m} %. Les parties en coop ne donnent ni étoiles ni records.',
+  'news.126129a': 'Mode expérimental : jouez un niveau avec un ami. Chacun a ses propres pièces, vous construisez sur la même carte et les récompenses sont partagées selon la progression.', 'news.126129b': 'La coop est maintenant infinie. Cherchez les joueurs par leur nom pour inviter, posez vos tuiles pour la partie, activez les vagues auto, envoyez des émotes et partez à tout moment avec le bouton marche.', 'news.126129c': 'La coop est ouverte à tous : ouvrez un niveau, touchez l’icône des joueurs à côté de Jouer et choisissez un ami en ligne. Les modificateurs choisis sur ce niveau s’appliquent à la partie.', 'news.126129d': 'Les récompenses en coop sont plus hautes (80 % chacun pour des joueurs avec autant d’étoiles), les gemmes marchent sur les résultats en coop, et les effets de combat restent légers en coop pour que tout reste fluide.', 'news.126129e': 'Nouveau réglage d’effets de combat Minimal : cache les projectiles et la plupart des particules pour les appareils plus lents. En coop, un bouton flamme à côté des vagues auto l’active et le coupe.', 'news.126129f': 'Les récompenses en coop suivent maintenant les dégâts de chaque joueur : celui qui en fait plus reçoit plus. La liste d’invitation ne montre que les joueurs en ligne qui ont débloqué le niveau.', 'co.tiles': 'En coop, les tuiles ne marchent que pour cette partie. Elles restent dans votre inventaire.', 'co.tile1': 'Seulement pour cette partie', 'co.quit': 'Quitter la partie en coop', 'co.auto': 'Vagues auto', 'co.autoon': 'Vagues auto activées', 'co.autooff': 'Vagues auto désactivées', 'co.pwait': 'Nouvelle pause possible dans {s} s', 'co.emo': 'Émotes', 'co.pick': 'Seuls les joueurs en ligne qui ont débloqué ce niveau apparaissent.', 'co.none': 'Aucun joueur en ligne trouvé', 'co.i1': 'Vos propres pièces, une seule carte', 'co.i2': 'Infini, jusqu’à la chute du noyau', 'co.i3': 'Vos tuiles, pour cette partie seulement', 'co.i4': 'Récompenses selon les dégâts et les étoiles', 'co.part': 'Vos tours ont fait {p} % des dégâts', 'co.err.cool': 'Attendez {s} s avant de réinviter ce joueur', 'co.err.tlocked': 'Ce joueur n’a pas débloqué ce niveau', 'fxmin': 'Minimal', 'co.fx': 'Effets minimaux', 'co.fxon': 'Effets minimaux activés', 'co.fxoff': 'Effets minimaux désactivés', 'co.mods': 'Modificateurs : {m}', 'co.nomods': 'Aucun modificateur', 'co.why': '{n} a plus d’étoiles que vous ({a} contre {b}), votre part est donc plus basse.', 'co.search': 'Chercher un joueur', 'emo.hi': 'Salut !', 'emo.nice': 'Bien joué !', 'emo.help': 'À l\'aide !', 'emo.wait': 'Attends', 'emo.go': 'On y va !', 'emo.thanks': 'Merci !', 'emo.oops': 'Oups', 'emo.gg': 'GG', 'co.btn': 'Jouer avec quelqu\'un', 'co.tag': 'Mode expérimental : la coop peut encore changer.', 'co.title': 'Jouer ensemble',
   'co.mine': 'Votre part avec un partenaire qui a autant d\'étoiles que vous : {s} %', 'co.to': 'Nom de joueur de votre ami', 'co.send': 'Envoyer l\'invitation', 'co.wait': 'En attente de {n}', 'co.left': 'Encore {s} s',
   'co.inv': '{n} vous invite à jouer {l} ensemble', 'co.join': 'Rejoindre', 'co.decline': 'Refuser', 'co.conn': 'Pas connecté au serveur du jeu. Réessayez dans un instant.',
   'co.err.offline': 'Ce joueur n\'est pas en ligne', 'co.err.target': 'Aucun joueur avec ce nom', 'co.err.texp': 'Ce joueur n\'a pas encore commencé le jeu', 'co.err.tbusy': 'Ce joueur est déjà dans une partie en coop',
@@ -24,7 +22,7 @@ Object.assign(HX.L.fr, {
   'co.paused': 'Pause par {n}', 'co.gone': '{n} a perdu la connexion. La partie l\'attend.', 'co.back': '{n} est revenu', 'co.lost': 'Plus de nouvelles du serveur du jeu', 'co.leave': 'Quitter', 'co.leaveq': 'Quitter cette partie en coop ? Elle s\'arrête pour les deux joueurs. Votre part du butin déjà gagné est gardée.',
   'co.owner': 'Construite par {n}', 'co.notmine': 'Seul {n} peut modifier cette tour', 'co.share': 'Votre part : {s} %', 'co.with': 'Avec {n}', 'co.ended': 'Partie en coop terminée', 'co.wait2': 'Vérification de la partie',
   'co.g1': 'Dans la fiche d\'un niveau, touchez Jouer avec quelqu\'un et choisissez un ami. Il doit être en ligne. Les modificateurs choisis sur ce niveau sont utilisés pour la partie en coop.', 'co.g2': 'Vous partagez la carte, les vagues, les vies et les pouvoirs. Chacun a ses propres pièces et n\'améliore ou ne vend que ses propres tours. Les ennemis sont un peu plus solides. La partie est infinie, et chacun peut partir à tout moment avec le bouton marche.',
-  'co.g3': 'Chaque joueur reçoit {s} % des crédits et du butin. Un joueur qui a moins d\'étoiles que son partenaire reçoit moins : part x (vos étoiles + 3) / (ses étoiles + 3), au moins {m} %. Un joueur au sommet ne peut donc pas porter un débutant.'
+  'co.g3': 'Chaque joueur reçoit jusqu’à {s} % des crédits et du butin. Votre part monte avec les dégâts de vos tours, et baisse si votre partenaire a beaucoup plus d’étoiles que vous, jusqu’à {m} %. Un joueur au sommet ne peut donc pas porter un débutant.'
 });
 
 (function () {
@@ -44,7 +42,8 @@ Object.assign(HX.L.fr, {
     return true;
   };
   Co.hello = () => Co.send({ op: 'hello' });
-  Co.share = () => Co.info ? Co.info.share[Co.me] : 1;
+  Co.share = () => !Co.info ? 1 : Co.G && HX.Server.coopShare ? HX.Server.coopShare(Co.info, Co.G, Co.me) : Co.info.share[Co.me];
+  Co.part = G => { const d = G && G.dmgO; if (!d || d[0] + d[1] <= 0) return null; return Math.round(d[Co.me] / (d[0] + d[1]) * 100); };
   Co.mate = () => Co.info ? Co.info.names[1 - Co.me] : '';
 
   Co.sheet = function (i, mods) {
@@ -52,8 +51,7 @@ Object.assign(HX.L.fr, {
     Co.sheetIdx = i;
     mods = mods || {};
     $('sheet').innerHTML = `<div class="sh-head"><div><small>${L.id}  ·  ${t('lv.' + L.id)}</small><h2>${t('co.title')}</h2></div><button class="x" id="shClose">${I().close}</button></div>
-      <p class="muted cotxt">${t('co.what')}</p>
-      <p class="muted cotxt">${t('co.rule', { s: pct(HX.COOP.share), m: pct(HX.COOP.share * HX.COOP.min) })}</p>
+      <div class="coicons">${[['coin', 'co.i1'], ['inf', 'co.i2'], ['tiles', 'co.i3'], ['star', 'co.i4']].map(([ic, k]) => `<div>${I()[ic]}<span>${t(k)}</span></div>`).join('')}</div>
       <p class="cotxt comods">${esc(modsTxt(mods))}</p>
       <h4>${t('co.to')}</h4>
       <small class="muted copick">${t('co.pick')}</small>
@@ -78,13 +76,13 @@ Object.assign(HX.L.fr, {
   };
   Co.find = function () {
     clearTimeout(Co.findT);
-    Co.findT = setTimeout(() => { const el = $('coName'); if (el) Co.send({ op: 'find', q: el.value.trim().slice(0, 16) }); }, 200);
+    Co.findT = setTimeout(() => { const el = $('coName'); if (el) Co.send({ op: 'find', q: el.value.trim().slice(0, 16), level: HX.LEVELS[Co.sheetIdx].id }); }, 200);
   };
   Co.found = function (m) {
     const el = $('coList'), inp = $('coName');
     if (!el || !inp || m.q !== inp.value.trim().slice(0, 16)) return;
     const list = m.list || [];
-    el.innerHTML = list.length ? list.map(p => `<button class="${p.on ? 'on' : ''}" data-n="${esc(p.n)}"><i></i><b>${esc(p.n)}</b>${p.on ? `<small>${t('co.online')}</small>` : ''}</button>`).join('') : `<small class="muted">${t('co.none')}</small>`;
+    el.innerHTML = list.length ? list.map(p => `<button class="${p.on ? 'on' : ''}" data-n="${esc(p.n)}"><i></i><b>${esc(p.n)}</b></button>`).join('') : `<small class="muted">${t('co.none')}</small>`;
     el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { HX.Sound.play('ui'); inp.value = b.dataset.n; el.querySelectorAll('[data-n]').forEach(x => x.classList.toggle('sel', x === b)); });
   };
   Co.waitSheet = function () {
@@ -130,9 +128,9 @@ Object.assign(HX.L.fr, {
     }
     if (op === 'err') {
       HX.Sound.play('deny');
-      if ($('coErr')) { $('coErr').textContent = t('co.err.' + m.e); if ($('coGo')) $('coGo').disabled = false; return; }
+      if ($('coErr')) { $('coErr').textContent = t('co.err.' + m.e, { s: m.s }); if ($('coGo')) $('coGo').disabled = false; return; }
       Co.closeInvite();
-      U().flash(t('co.err.' + m.e));
+      U().flash(t('co.err.' + m.e, { s: m.s }));
       return;
     }
     if (op === 'start') { Co.begin(m); return; }
@@ -195,9 +193,10 @@ Object.assign(HX.L.fr, {
     if (!$('bCoQuit')) { const q = document.createElement('button'); q.className = 'rb'; q.id = 'bCoQuit'; q.title = t('co.quit'); q.setAttribute('aria-label', t('co.quit')); q.innerHTML = I().power; $('bSpeed').before(q); q.onclick = () => { HX.Sound.play('ui'); U().confirm(t('co.leaveq'), () => Co.send({ op: 'leave' })); }; }
     if (!$('coRow')) {
       const r = document.createElement('div'); r.className = 'brrow corow'; r.id = 'coRow';
-      r.innerHTML = `<button class="rb" id="bEmo" title="${t('co.emo')}" aria-label="${t('co.emo')}">${I().chat}</button><button class="rb" id="bAuto" title="${t('co.auto')}" aria-label="${t('co.auto')}">${I().sync}</button>`;
+      r.innerHTML = `<button class="rb" id="bEmo" title="${t('co.emo')}" aria-label="${t('co.emo')}">${I().chat}</button><button class="rb" id="bAuto" title="${t('co.auto')}" aria-label="${t('co.auto')}">${I().sync}</button><button class="rb ${HX.save.opt.effects === 'min' ? 'on' : ''}" id="bFx" title="${t('co.fx')}" aria-label="${t('co.fx')}">${I().flame}</button>`;
       $('bTiles').before(r); r.appendChild($('bTiles'));
       $('bEmo').onclick = () => { HX.Sound.play('ui'); Co.emoMenu(); };
+      $('bFx').onclick = () => { const o = HX.save.opt, on = o.effects !== 'min'; if (on) Co.fxPrev = o.effects; o.effects = on ? 'min' : (Co.fxPrev && Co.fxPrev !== 'min' ? Co.fxPrev : 'light'); HX.Meta.save(HX.save); $('bFx').classList.toggle('on', on); HX.Sound.play('ui'); P().toast(t(on ? 'co.fxon' : 'co.fxoff')); };
       $('bAuto').onclick = () => { const G = P().G; if (!G || !G.coop) return; HX.Sound.play('ui'); P().act('a', !G.autoCall); };
     }
     Co.autoSeen = null;
@@ -322,7 +321,7 @@ Object.assign(HX.L.fr, {
       <div class="cl-l"><h2>${t('paused')}</h2><small class="muted copby">${esc(t('co.paused', { n: Co.by || '' }))}</small>
       <h4>${t('loot')}</h4>${HX.lootHtml(G.loot)}</div>
       <div class="cl-r"><label class="tg srow" id="pSound"><span>${t('sound')}</span><input type="checkbox" ${S.sound ? 'checked' : ''}><i></i></label>
-      <p class="muted cotxt">${t('co.share', { s: pct(Co.share()) })}  ·  ${esc(t('co.with', { n: Co.mate() }))}</p>${Co.why() ? `<small class="muted copby">${esc(Co.why())}</small>` : ''}
+      <p class="muted cotxt">${t('co.share', { s: pct(Co.share()) })}  ·  ${esc(t('co.with', { n: Co.mate() }))}</p>${Co.part(G) !== null ? `<small class="muted copby">${t('co.part', { p: Co.part(G) })}</small>` : ''}${Co.why() ? `<small class="muted copby">${esc(Co.why())}</small>` : ''}
       <div class="row2"><span></span><button class="btn ghost danger" id="pQuit">${t('co.leave')}</button></div>
       <button class="btn primary big" id="pResume">${I().play} ${t('resume')}</button></div></div>`;
     ov.classList.remove('hidden');
@@ -373,7 +372,7 @@ Object.assign(HX.L.fr, {
       <div class="cl-l"><small class="rlvl">${G.def.id}  ${t('lv.' + G.def.id)}  ·  ${esc(t('co.with', { n: Co.mate() }))}</small>
       <h2>${title}</h2>
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
-      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b><small class="ns">${t('co.share', { s: pct(r.share) })}</small></div>${Co.why() ? `<small class="muted cowhy">${esc(Co.why())}</small>` : ''}</div>
+      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b><small class="ns">${t('co.share', { s: pct(r.share) })}</small></div>${Co.part(G) !== null ? `<small class="muted cowhy">${t('co.part', { p: Co.part(G) })}</small>` : ''}${Co.why() ? `<small class="muted cowhy">${esc(Co.why())}</small>` : ''}</div>
       <div class="cl-r"><h4>${t('loot')}</h4>${HX.lootHtml(r.loot)}${P().dmgBtn(G)}
       ${(!r.credits && HX.lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${HX.Art.gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><span></span><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;

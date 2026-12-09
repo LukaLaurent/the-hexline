@@ -247,14 +247,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (e.markT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 10); A().fs(ctx, null, '#ff4fa3', 2); }
       ctx.restore();
     }
-    for (const p of G.proj) {
+    const ef = HX.save ? HX.save.opt.effects : 'full', minFx = ef === 'min';
+    if (!minFx) for (const p of G.proj) {
       if (p.kind === 'bolt') { ctx.save(); ctx.strokeStyle = p.color; ctx.lineWidth = .06; ctx.lineCap = 'round'; const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy) || 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - dx / d * .25, p.y - dy / d * .25); ctx.stroke(); ctx.restore(); }
       else { ctx.save(); A().circle(ctx, p.x, p.y, p.kind === 'shell' ? .09 : .06); A().fs(ctx, '#ff9a3c'); ctx.restore(); }
     }
-    const light = HX.save && (HX.save.opt.effects === 'light' || !!(HX.Play && HX.Play.G && HX.Play.G.coop));
+    const light = minFx || ef === 'light' || !!(HX.Play && HX.Play.G && HX.Play.G.coop);
     for (const f of G.fx) {
       const k = f.t / f.life;
       if (light && (f.type === 'ring' || f.type === 'phase')) continue;
+      if (minFx && f.type !== 'halt' && f.type !== 'target') continue;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - k);
       if (f.type === 'beam') { ctx.strokeStyle = f.crit ? '#fff' : f.color; ctx.lineWidth = f.crit ? .07 : .04; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }

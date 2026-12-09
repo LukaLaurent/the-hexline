@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26129b';
+HX.VERSION = '1.26129c';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -323,6 +323,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26129c', items: ['news.126129e', 'news.126129f'] },
   { v: '1.26129b', items: ['news.126129c', 'news.126129d'] },
   { v: '1.26129a', items: ['news.126129b'] },
   { v: '1.26129', items: ['news.126129a'] },
@@ -390,7 +391,7 @@ HX.NEWS = [
   { v: '0.6.0', items: ['news.600a', 'news.600b', 'news.600c', 'news.600d', 'news.600e'] }
 ];
 HX.THREAT = { max: 50, cap: 500 };
-HX.COOP = { hp: 1.15, coin: .6, share: .8, min: .1, add: 3 };
+HX.COOP = { hp: 1.15, coin: .6, share: .8, min: .1, add: 3, p0: .6, p1: .8 };
 HX.DUEL = { min: 25, max: 100, hours: 48, chatCd: 3, chatLen: 200, online: 10, maxOpen: 5, tiles: 3 };
 HX.threatHp = t => 1 + .06 * Math.pow(t, 1.1);
 HX.threatCredits = t => 1 + .1 * Math.pow(t, .9);
