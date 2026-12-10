@@ -377,13 +377,14 @@ Object.assign(HX.L.fr, {
       <div class="cl-l"><small class="rlvl">${G.def.id}  ${t('lv.' + G.def.id)}  ·  ${esc(t('co.with', { n: Co.mate() }))}</small>
       <h2>${title}</h2>
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
-      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b><small class="ns">${t('co.share', { s: pct(r.share) })}</small></div>${Co.part(G) !== null ? `<small class="muted cowhy">${t('co.part', { p: Co.part(G) })}</small>` : ''}${Co.why() ? `<small class="muted cowhy">${esc(Co.why())}</small>` : ''}</div>
-      <div class="cl-r"><h4>${t('loot')}</h4>${HX.lootHtml(r.loot)}${P().dmgBtn(G)}
+      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b><small class="ns">${t('co.share', { s: pct(r.share) })}</small></div>${Co.part(G) !== null ? `<small class="muted cowhy">${t('co.part', { p: Co.part(G) })}</small>` : ''}${Co.why() ? `<small class="muted cowhy">${esc(Co.why())}</small>` : ''}
+      <h4 class="rloot">${t('loot')}</h4>${HX.lootHtml(r.loot)}</div>
+      <div class="cl-r">${P().dmgBtn(G)}
       ${(!r.credits && HX.lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${HX.Art.gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       <div class="row2"><span></span><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
     ov.classList.remove('hidden');
     $('rCont').onclick = () => P().exit();
-    ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
+    ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); else ov.querySelector('.cl-l .loot').querySelectorAll('.lt:not(.nx) b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * 2); }); }; });
   };
   Co.exit = function () {
     if ($('hMate')) $('hMate').remove();

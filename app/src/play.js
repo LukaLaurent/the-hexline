@@ -498,16 +498,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   function lootHtml(loot) {
-    const items = [];
-    for (const k in loot.cores || {}) items.push(`<div class="lt k" title="${t('core.' + k)}">${Art().coreImg(k, 40)}<b>x${loot.cores[k]}</b></div>`);
-    (loot.tiles || []).forEach(x => items.push(`<div class="lt k" title="${t('tile.' + x.k)}">${HX.tileIcon(x.k, x.r, 40)}<b>x1</b></div>`));
-    (loot.keys || []).forEach((q, i) => { if (q) items.push(`<div class="lt k" title="${t('key.' + i)}">${Art().keyImg(i, 40)}<b>x${q}</b></div>`); });
-    if (loot.void) items.push(`<div class="lt v" title="${t('void')}">${Art().voidImg(40)}<b>x${loot.void}</b></div>`);
-    for (const b in loot.relics) items.push(`<div class="lt e" title="${t('r.' + b)}">${Art().relicImg(b, 40)}<b>x${loot.relics[b]}</b></div>`);
-    (loot.mineral || []).forEach((q, i) => { if (q) items.push(`<div class="lt m" title="${t('m.' + HX.MINERAL_KEYS[i])}">${Art().mineralImg(i, 40)}<b>x${q}</b></div>`); });
-    (loot.ingot || []).forEach((q, i) => { if (q) items.push(`<div class="lt r${i}" title="${t('ing.' + HX.INGOT_KEYS[i])}">${Art().ingotImg(i, 40)}<b>x${q}</b></div>`); });
-    for (const k in loot.dust) loot.dust[k].forEach((q, r) => { if (q) items.push(`<div class="lt r${r}" title="${HX.dustName(k, r)}">${Art().dustImg(k, r, 40)}<b>x${q}</b></div>`); });
-    return items.length ? `<div class="loot">${items.join('')}</div>` : `<p class="muted">${t('nothing')}</p>`;
+    const top = [], rest = [], chip = (cls, tip, img, q) => `<div class="lt${cls ? ' ' + cls : ''}" title="${tip}">${img}<b>x${q}</b></div>`;
+    for (const k in loot.cores || {}) top.push(chip('k nx', t('core.' + k), Art().coreImg(k, 40), loot.cores[k]));
+    const tl = {};
+    (loot.tiles || []).forEach(x => { const id = x.k + '|' + x.r; tl[id] = tl[id] || { k: x.k, r: x.r, q: 0 }; tl[id].q++; });
+    Object.values(tl).sort((x, y) => y.r - x.r || y.q - x.q).forEach(x => (x.r >= 2 ? top : rest).push(chip(x.r >= 2 ? 'k' : '', t('tile.' + x.k), HX.tileIcon(x.k, x.r, 40), x.q)));
+    (loot.keys || []).forEach((q, i) => { if (q) (i >= 2 ? top : rest).push(chip(i >= 2 ? 'k nx' : 'nx', t('key.' + i), Art().keyImg(i, 40), q)); });
+    if (loot.void) top.push(chip('v', t('void'), Art().voidImg(40), loot.void));
+    for (const b in loot.relics) top.push(chip('e', t('r.' + b), Art().relicImg(b, 40), loot.relics[b]));
+    (loot.mineral || []).forEach((q, i) => { if (q) rest.push(chip('m', t('m.' + HX.MINERAL_KEYS[i]), Art().mineralImg(i, 40), q)); });
+    (loot.ingot || []).forEach((q, i) => { if (q) rest.push(chip('r' + i, t('ing.' + HX.INGOT_KEYS[i]), Art().ingotImg(i, 40), q)); });
+    for (const k in loot.dust) loot.dust[k].forEach((q, r) => { if (q) rest.push(chip('r' + r, HX.dustName(k, r), Art().dustImg(k, r, 40), q)); });
+    const items = top.concat(rest), n = items.length;
+    return n ? `<div class="loot${n > 30 ? ' dense2' : n > 12 ? ' dense' : ''}">${items.join('')}</div>` : `<p class="muted">${t('nothing')}</p>`;
   }
   HX.lootHtml = lootHtml;
   const toggle = (id, label, on) => `<label class="tg srow" id="${id}"><span>${label}</span><input type="checkbox" ${on ? 'checked' : ''}><i></i></label>`;
@@ -575,8 +578,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ${r.fixed ? `<p class="rfix">${I().check}<span>${t('rs.fixed')}</span></p>` : ''}
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
-      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.evx ? `<small class="ns">${t('ev.firstx', { n: r.evx })}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs" data-n="${Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))}">${Art().towerImg('extractor', 1, null, 22)}<span>${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</span></small>` : ''}</div></div>
-      <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}<h4>${t('loot')}</h4>${lootHtml(r.loot)}${P.dmgBtn(G)}
+      <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.evx ? `<small class="ns">${t('ev.firstx', { n: r.evx })}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs" data-n="${Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))}">${Art().towerImg('extractor', 1, null, 22)}<span>${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</span></small>` : ''}</div>
+      <h4 class="rloot">${t('loot')}</h4>${lootHtml(r.loot)}</div>
+      <div class="cl-r">${P.opt.duel ? HX.Community.resultHtml(res.duel) : ''}${P.dmgBtn(G)}
       ${G.def.tutorial || P.opt.duel || (!r.credits && lootHtml(r.loot).includes('class="muted"')) || !(HX.save.gems.credits + HX.save.gems.loot) ? '' : `<div class="gems">${['credits', 'loot'].map(k => `<button class="gemb" id="gem_${k}" ${HX.save.gems[k] ? '' : 'disabled'}>${Art().gemImg(k, 34)}<span><b>${t('gem.' + k)}</b><small>${t('gemhave', { n: HX.save.gems[k] })}</small></span></button>`).join('')}</div>`}
       ${stuck ? HX.Stuck.btn(G) : !r.win && !G.quit && !P.opt.duel ? `<button class="rguide" id="rGuideBtn"><i>${I().help}</i><span><b>${t('rg.title')}</b><small>${t('rg.sub')}</small></span><i class="go">${I().back}</i></button>` : ''}
       <div class="row2"><button class="btn ghost" id="rReplay">${t('replay')}</button><button class="btn primary" id="rCont">${t('continue')}</button></div></div></div>`;
@@ -585,7 +589,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (P.opt.sandbox) $('rReplay').textContent = t('sb.again');
     $('rReplay').onclick = async () => { if (HX.Online.update) { P.exit(); return; } if (P.starting) return; P.G = null; await P.start(P.opt.idx, P.opt); if (!P.G) P.exit(); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
-    ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') { ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); const ex = ov.querySelector('.exs'); if (ex && ex.dataset.n) ex.lastChild.textContent = t('exearned', { n: HX.fmt(+ex.dataset.n * 2) }); } else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
+    ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') { ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); const ex = ov.querySelector('.exs'); if (ex && ex.dataset.n) ex.lastChild.textContent = t('exearned', { n: HX.fmt(+ex.dataset.n * 2) }); } else ov.querySelector('.cl-l .loot').querySelectorAll('.lt:not(.nx) b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * 2); }); }; });
     $('rCont').onclick = () => { P.exit(); if (rk) HX.UI.show('events'); };
   };
   P.guideOpen = function () {
