@@ -127,6 +127,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.vaultMax = G => HX.VAULT_MAX + (G.B.vaultMax || 0);
   E.vaultFull = G => E.count(G, 'vault') >= E.vaultMax(G);
   E.build = function (G, kind, c, r) {
+    if (typeof kind !== 'string' || !Object.prototype.hasOwnProperty.call(T(), kind)) return null;
     const cost = E.towerCost(G, kind);
     if (G.over || !E.allowed(G, kind) || !E.canPlace(G, kind, c, r) || G.coins < cost || E.atLimit(G) || (kind === 'vault' && E.vaultFull(G))) return null;
     G.coins -= cost;
@@ -142,7 +143,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.canUpgrade = (t, G) => !(G && G.mods.lowtier && t.tier >= 2) && (E.canTier(t, G) || E.canBranch(t, G));
   E.upgrade = function (G, t, br) {
     if (!E.canUpgrade(t, G)) return false;
-    if (br ? !(E.canBranch(t, G) && T()[t.kind].br[br]) : !E.canTier(t, G)) return false;
+    if (br ? !(typeof br === 'string' && E.canBranch(t, G) && T()[t.kind].br && Object.prototype.hasOwnProperty.call(T()[t.kind].br, br)) : !E.canTier(t, G)) return false;
     const cost = E.upgradeCost(G, t, br);
     if (G.coins < cost) return false;
     G.coins -= cost;
@@ -420,7 +421,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (type === 'u') return t ? E.upgrade(G, t, p2 || null) : false;
     if (type === 's') { if (!t) return false; E.sell(G, t); return true; }
     if (type === 't') { if (!t || !['first', 'last', 'strong', 'weak', 'close'].includes(p2)) return false; t.target = p2; return true; }
-    if (type === 'c') return HX.ABILITIES[p1] ? E.cast(G, p1, +p2 || 0, +p3 || 0) : false;
+    if (type === 'c') return typeof p1 === 'string' && Object.prototype.hasOwnProperty.call(HX.ABILITIES, p1) ? E.cast(G, p1, +p2 || 0, +p3 || 0) : false;
     if (type === 'n') { E.callNext(G); return true; }
     if (type === 'T') {
       const i = G.tileInv.findIndex(x => x.id === p1), c = p2 | 0, r = p3 | 0, key = `${c},${r}`;

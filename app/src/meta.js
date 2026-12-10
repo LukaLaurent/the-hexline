@@ -75,29 +75,6 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     return M.fix(s);
   };
-  M.load = function () {
-    let s = null;
-    try { s = JSON.parse(store.get('hexline.none')); } catch (e) { s = null; }
-    const f = M.fresh();
-    if (!s || typeof s !== 'object') return f;
-    for (const k in f) if (s[k] === undefined) s[k] = f[k];
-    s.opt = Object.assign({}, M.OPT, s.opt || {});
-    while (s.mineral.length < 5) s.mineral.push(0);
-    for (const id in s.levels) {
-      const r = s.levels[id];
-      if (!r.obj) r.obj = [(r.stars || 0) >= 1 || !!r.cleared, (r.stars || 0) >= 2, (r.stars || 0) >= 3];
-      r.stars = r.obj.filter(Boolean).length;
-    }
-    for (const id in s.lab) if (s.lab[id] === true) s.lab[id] = 1;
-    const sids = new Set(HX.STAR_TREE.map(n => n.id));
-    for (const id in s.star) if (!sids.has(id)) delete s.star[id];
-    if (s.v < 4) s.opt.keepSpeed = true;
-    if (s.v < 5) for (const k of HX.ATTACK_KINDS) s.usage[k] = Math.max(s.usage[k] || 0, Math.round((s.stats.kills || 0) * .2));
-    while (s.keys.length < HX.KEYS.length) s.keys.push(0);
-    s.gems = Object.assign({ credits: 0, loot: 0 }, s.gems);
-    s.v = 5;
-    return s;
-  };
   M.save = s => { const p = {}; for (const k of M.PREFS) p[k] = s[k]; store.set(KEY, JSON.stringify(p)); if (M.onSave) M.onSave(s); };
 
   M.rec = (s, id) => s.levels[id] || { obj: [false, false, false], stars: 0, best: 0, endless: 0 };

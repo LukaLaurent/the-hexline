@@ -129,6 +129,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   P.start = async function (idx, opt = {}) {
     if (P.starting) return;
+    if (HX.UI.kbWait) { window.removeEventListener('keydown', HX.UI.kbWait, true); HX.UI.kbWait = null; }
     P.starting = true;
     if (HX.Fs) HX.Fs.sync();
     P.fxBtn();
@@ -201,11 +202,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       P.acc += dt * P.speed;
       let n = 0;
       while (P.acc >= 1 / 60 && n < 20) { E().update(G, 1 / 60); P.acc -= 1 / 60; n++; }
+      if (P.acc > 1 / 60) P.acc = 1 / 60;
       P.events();
       P.sync();
     }
     if (G.over && P.finished !== G) { if (HX.Onboard.active) HX.Onboard.end(); P.finish(); }
-    V().draw(G, P.paused ? 0 : dt);
+    if (!G.over || P.finished !== G) P.overN = 0;
+    if ((P.overN = (P.overN || 0) + 1) < 40) V().draw(G, P.paused ? 0 : dt);
     if (P.popTile) P.placePop();
     HX.Onboard.tick();
     P.uiT -= dt;
@@ -523,7 +526,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <button class="btn primary big" id="pResume">${I().play} ${t('resume')}</button></div></div>`;
     ov.classList.remove('hidden');
     $('pResume').onclick = P.resume;
-    $('pRestart').onclick = () => { P.G = null; P.start(P.opt.idx, P.opt); };
+    $('pRestart').onclick = async () => { if (P.starting) return; P.G = null; await P.start(P.opt.idx, P.opt); if (!P.G) P.exit(); };
     if (P.opt.duel) $('pRestart').classList.add('hidden');
     $('pQuit').onclick = () => HX.UI.confirm(t('quitq'), () => { P.G.over = 'lose'; P.G.quit = true; P.finish(); });
     $('pSound').querySelector('input').onchange = e => { S.sound = e.target.checked; HX.Sound.on = S.sound; HX.Meta.save(S); };
@@ -580,7 +583,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if ($('rGuideBtn')) $('rGuideBtn').onclick = P.guideOpen;
     if ($('rStuckBtn')) $('rStuckBtn').onclick = () => HX.Stuck.open(G);
     if (P.opt.sandbox) $('rReplay').textContent = t('sb.again');
-    $('rReplay').onclick = () => { if (HX.Online.update) { P.exit(); return; } P.G = null; P.start(P.opt.idx, P.opt); };
+    $('rReplay').onclick = async () => { if (HX.Online.update) { P.exit(); return; } if (P.starting) return; P.G = null; await P.start(P.opt.idx, P.opt); if (!P.G) P.exit(); };
     if (P.opt.duel) { $('rReplay').classList.add('hidden'); HX.Community.duels = null; HX.Community.sub = 'duels'; }
     ['credits', 'loot'].forEach(k => { const b = $('gem_' + k); if (b) b.onclick = async () => { b.disabled = true; const x = await HX.Online.call('gem', { kind: k }); if (x.error) { b.disabled = false; return; } HX.Sound.play('relic'); b.classList.add('used'); b.querySelector('small').textContent = t('gemused'); if (k === 'credits') { ov.querySelector('.credits b').textContent = '+' + HX.fmt(r.credits * 2); const ex = ov.querySelector('.exs'); if (ex && ex.dataset.n) ex.lastChild.textContent = t('exearned', { n: HX.fmt(+ex.dataset.n * 2) }); } else ov.querySelector('.cl-r .loot').querySelectorAll('.lt b').forEach(z => { z.textContent = 'x' + (+z.textContent.slice(1) * (z.closest('.k') ? 1 : 2)); }); }; });
     $('rCont').onclick = () => { P.exit(); if (rk) HX.UI.show('events'); };

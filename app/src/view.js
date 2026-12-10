@@ -158,7 +158,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ctx.save(); ctx.translate(x, y); ctx.scale(1 / PX, 1 / PX);
     A().glow(ctx, 0, 0, 70 + Math.sin(t * 2) * 6, col, .4);
     A().poly(ctx, 6, 30, Math.PI / 6); A().fs(ctx, '#06202a', col, 4);
-    A().poly(ctx, 6, 16 * (.5 + .5 * G.lives / G.maxLives), Math.PI / 6); A().fs(ctx, col);
+    A().poly(ctx, 6, 16 * (.5 + .5 * Math.min(1, Math.max(0, G.lives / G.maxLives))), Math.PI / 6); A().fs(ctx, col);
     ctx.globalAlpha = .5; A().poly(ctx, 6, 40, Math.PI / 6 + t * .3); A().fs(ctx, null, col, 1.5);
     ctx.restore();
     const n = String(Math.max(0, Math.ceil(G.lives))), w = 34 + n.length * 13, d = .62 + w / 2 / PX;
@@ -224,7 +224,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const vt = Math.min(3, t.tier);
       const big = t.tier > 3;
       ctx.drawImage(sprite('t' + t.kind + vt + t.br + (big ? 'n' : ''), 50, dpr * V.cam.s / PX, c => A().towerBase(c, t.kind, vt, t.br, !big)), -50, -50, 100, 100);
-      A().turret(ctx, t.kind, vt, t.br, t.ang, t.fireT);
+      if (HX.TOWERS[t.kind].eco) A().turret(ctx, t.kind, vt, t.br, t.ang, t.fireT);
+      else { ctx.save(); ctx.rotate((t.ang === undefined ? -Math.PI / 2 : t.ang) + Math.PI / 2); if (t.fireT > 0 && t.kind !== 'stasis') ctx.translate(0, 3); ctx.drawImage(sprite('u' + t.kind + vt + t.br, 60, dpr * V.cam.s / PX, c => A().turret(c, t.kind, vt, t.br, -Math.PI / 2, 0)), -60, -60, 120, 120); ctx.restore(); }
       if (big) { ctx.translate(0, 26); ctx.rotate(-V.cam.a); const col = t.tier > HX.TIER_END.at ? '#ffd23f' : HX.TOWERS[t.kind].color, bw = t.tier > 9 ? 40 : 30; ctx.beginPath(); ctx.roundRect(-bw / 2, -10, bw, 20, 6); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = col; ctx.font = '800 16px "Exo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('T' + t.tier, 0, .5); }
       ctx.restore();
       if (t.lvl > 1) { ctx.save(); ctx.translate(t.x + .3, t.y - .3); ctx.rotate(-V.cam.a); ctx.beginPath(); ctx.arc(0, 0, .15, 0, Math.PI * 2); ctx.fillStyle = '#0a0f1d'; ctx.fill(); ctx.lineWidth = .03; ctx.strokeStyle = '#ffd23f'; ctx.stroke(); const m = ctx.getTransform(), k = Math.hypot(m.a, m.b) || 1; ctx.scale(1 / k, 1 / k); ctx.fillStyle = '#ffd23f'; ctx.font = `800 ${Math.max(6, .17 * k).toFixed(1)}px "Exo 2", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(t.lvl), 0, .01 * k); ctx.restore(); }

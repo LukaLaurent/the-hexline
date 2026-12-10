@@ -108,7 +108,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ws.onerror = () => { try { ws.close(); } catch (x) { } };
     };
     open();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !O.ws) open(); });
+    if (!O.visOn) { O.visOn = true; document.addEventListener('visibilitychange', () => { if (!document.hidden && !O.ws && O.reopen) O.reopen(); }); }
+    O.reopen = open;
   };
   O.update = null;
   O.lost = function () {

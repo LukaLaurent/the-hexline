@@ -133,7 +133,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const d = await io.getDuel(run.opts.duel);
     if (!d) return null;
     const side = d.from_id === uid ? 'from' : d.to_id === uid ? 'to' : null;
-    if (!side || d[side + '_res']) return null;
+    if (!side || d[side + '_res'] || !['open', 'live'].includes(d.status)) return null;
     res.held = S.hold(save, res, d.opts.pct);
     await io.patchDuel(d.id, { [side + '_res']: res }, null);
     const x = await io.getDuel(d.id);
@@ -497,7 +497,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (action === 'load') { await S.settle(uid, save, io, edit, now); const gift = S.dailyGift(save, now); const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: [], gift }).then(async out => { if (!out.error && io.getMessages) out.inbox = await io.getMessages(uid); return out; }); }
     if (action === 'name') {
       const name = String(body.name || '').trim();
-      if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return fail('name');
+      if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name) || name.split(/[ _-]+/).some(w => w && S.isBad(S.norm(w)))) return fail('name');
       const r = await io.setProfile(uid, { name, title: save.title || 'rookie', frame: save.frame || 'basic' });
       if (r !== 'ok') return fail(r === 'taken' ? 'taken' : 'name');
       return { profile: await io.getProfile(uid) };

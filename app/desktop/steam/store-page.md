@@ -167,7 +167,7 @@ Steam lets the developer pick up to 20 tags. The first five count the most for r
 - Sexual content, nudity, gambling with real money: none.
 - In-game purchases: none today.
 - User-generated content: yes, a text chat between players. It has a word filter (English and French), a report button and moderator mute. Steam asks this to be declared.
-- Personal data: Google sign-in (name, email, account id), stored on Supabase in the EU (Ireland). Linked privacy policy.
+- Personal data: Google sign-in (first name, account id, chosen display name; no email), stored on the NovaFox game server in Europe (IONOS). Linked privacy policy.
 - Age rating: suitable for everyone. All screenshots qualify as "suitable for all ages".
 
 ## 8. Store images (in `data\steam\store\art`)

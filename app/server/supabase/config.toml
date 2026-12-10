@@ -1,4 +1,0 @@
-project_id = "the-hexline"
-
-[functions.submit-run]
-verify_jwt = true

@@ -59,6 +59,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
 
   U.show = function (tab) {
+    if (U.kbWait) { window.removeEventListener('keydown', U.kbWait, true); U.kbWait = null; }
     U.tab = tab;
     HX.Sound.mood('menu');
     $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));

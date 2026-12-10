@@ -136,7 +136,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (opt.hit > 0 && opt.sprite) { c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(-90, -90, 180, 180); }
     c.restore();
   };
-  A.enemySize = k => ({ drone: 14, dart: 12, bulwark: 16, splitter: 14, glider: 14, mender: 14, brute: 21, monolith: 34, swarmcore: 30, aegis: 30, phaser: 28, fission: 28, colossus: 34 })[k];
+  const ESIZE = { drone: 14, dart: 12, bulwark: 16, splitter: 14, glider: 14, mender: 14, brute: 21, monolith: 34, swarmcore: 30, aegis: 30, phaser: 28, fission: 28, colossus: 34 };
+  A.enemySize = k => ESIZE[k];
 
   A.dust = function (c, k, rar) {
     const col = A.enemyColor(k), rc = HX.RARITY[rar].color;

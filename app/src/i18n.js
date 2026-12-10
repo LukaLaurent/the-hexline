@@ -16,7 +16,7 @@ HX.L = {
     'brd.strobe': 'Very fast fire', 'brd.prism': 'Shots bounce to 2 more targets', 'brd.cluster': 'Shells split into bomblets', 'brd.nova': 'Shockwave all around', 'brd.well': 'Stuns each enemy, at most every 8 s', 'brd.shatter': 'Slowed enemies take extra damage', 'brd.spike': 'Pierces a whole line', 'brd.hunter': 'Marks its target, big crits',
     'a.barrage': 'Barrage', 'a.halt': 'Halt', 'a.harvest': 'Harvest',
     'ad.barrage': 'Tap the map: 3 strikes', 'ad.halt': 'Tap the map: freeze an area', 'ad.harvest': 'Passive: double coins for a few seconds, every minute',
-    'rar.c': 'Dust', 'rar.r': 'Glow dust', 'rar.v': 'Radiant dust', 'relic': 'Boss relic',
+    'rar.c': 'Dust', 'rar.r': 'Glowing dust', 'rar.v': 'Radiant dust', 'relic': 'Boss relic',
     'dustof': '{r} of {e}',
     'mod.overdrive': 'Overdrive', 'mod.glass': 'Glass core', 'mod.hoard': 'Hoarders', 'mod.silence': 'Silence',
     'modd.overdrive': 'Enemies 25% faster', 'modd.glass': 'Core has 1 life', 'modd.hoard': 'Enemies tougher, more drops', 'modd.silence': 'No abilities',
