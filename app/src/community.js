@@ -253,6 +253,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (x.t === 'acc') return t('du.m.acc', { n: x.from, l: lvl(x.lvl) });
     if (x.t === 'evrw') { const k = (x.keys || []).map(([i, q]) => t('key.' + i) + (q > 1 ? ' x' + q : '')).join(', '); return x.k === 'global' ? t(x.m === 'h' ? 'ev.m.rwgh' : 'ev.m.rwg', { r: x.r, k }) : t('ev.m.rw', { e: t('ev.' + x.k), l: x.lvl || '', m: t('mode.' + x.m), r: x.r, k }); }
     if (x.t === 'ment') return t('cm.m.ment', { n: x.from, x: x.text || '' });
+    if (x.t === 'refund') return t('rf.msg', { n: x.n, c: HX.fmt(x.c || 0) });
+    if (x.t === 'save') return t('rs.msg', { l: lvl(x.lvl), w: x.w, c: HX.fmt(x.c || 0) });
     if (x.t === 'mute') return t('cm.m.mute', { t: new Date(x.until).toLocaleString(HX.lang, { dateStyle: 'short', timeStyle: 'short' }) });
     if (x.t === 'dres') return x.r === 'draw' ? t('du.m.draw', { n: x.vs }) : t(x.r === 'win' ? 'du.m.win' : 'du.m.lose', { n: x.vs, c: HX.fmt(x.c || 0), p: x.pct });
     return m.text || '';

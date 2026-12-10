@@ -5,6 +5,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   S.CHUNK = 900;
   S.CHUNK_MAX = 3600;
   S.BUDGET = 900;
+  S.FIN_MAX = 1800;
   S.chunkFor = G => { const load = G.enemies.length + Object.keys(G.towers).length; return load < 30 ? 3600 : load < 80 ? 1800 : 900; };
   const fail = (error, status = 400) => ({ error, status });
   const strip = s => { const o = JSON.parse(JSON.stringify(s)); for (const k of M().PREFS) delete o[k]; return o; };
@@ -162,6 +163,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const t0 = Date.now();
     while (!G.over && G.step < upTo) { while (i < log.length && log[i][0] === G.step) E().apply(G, log[i++]); E().update(G, 1 / 60); G.ev.length = 0; if (!(G.step & 31) && Date.now() - t0 > S.BUDGET) break; }
     if (body.quit && !G.over && G.step >= upTo) { G.over = 'lose'; G.quit = true; }
+    if (body.fin && !G.over && G.step >= upTo) { const end = upTo + S.FIN_MAX; while (!G.over && G.step < end) { E().update(G, 1 / 60); G.ev.length = 0; } if (!G.over) G.over = 'lose'; G.fixed = true; }
     run.state = E().snapshot(G);
     run.step = G.step;
     if (!G.over) return { done: false, step: G.step };
@@ -194,6 +196,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const got = P().check(save);
     const duelRes = duel ? Object.assign(R().result(G), { credits: r.credits, loot: S.lootPart(G.loot) }) : undefined;
     const score = !duel && !G.def.tutorial && !G.sb && run.kind === 'play' ? R().result(G) : undefined;
+    if (G.fixed) r.fixed = true;
     run.result = { result: r, ach: got, duelRes };
     return { done: true, result: r, ach: got, duelRes, score };
   };
@@ -378,13 +381,16 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (!row) { row = { data: S.fresh(), rev: null }; if (!(await io.saveSave(uid, row.data, null))) return fail('busy', 409); row = await io.loadSave(uid); }
     const save = M().fix(row.data);
     M().daily(save); M().quick(save, now.getTime ? now.getTime() : Date.now());
-    const commit = async extra => { if (!(await io.saveSave(uid, save, row.rev))) return fail('busy', 409); return Object.assign({ save }, extra); };
+    const later = [];
+    const commit = async extra => { if (!(await io.saveSave(uid, save, row.rev))) return fail('busy', 409); for (const f of later) await f(); return Object.assign({ save }, extra); };
+    if (save.refund) { const rf = save.refund; delete save.refund; if (io.addMessages) later.push(() => io.addMessages([{ uid, text: '', meta: { t: 'refund', n: rf.n, c: rf.c } }])); }
+    const notify = (run, r) => { const x = r && r.result; if (!io.addMessages || !x || run.kind === 'duel' || run.kind === 'ranked' || !(x.waves > 0)) return; later.push(() => io.addMessages([{ uid, text: '', meta: { t: 'save', lvl: run.level, w: x.waves, c: x.credits || 0 } }])); };
     const grant = id => { save.grants = save.grants || []; if (!save.grants.includes(id)) save.grants.push(id); };
     if (HX.BETA) grant('beta');
     if (uid === HX.ADMIN) grant('dev');
     const edit = async (id, fn) => { for (let k = 0; k < 4; k++) { const r = await io.loadSave(id); if (!r) return false; const d = M().fix(r.data); fn(d); if (await io.saveSave(id, d, r.rev)) return true; } return false; };
     const drop = async old => { old.done = true; old.result = { waves: 0, gone: true }; await io.putRun(uid, old); return { done: true, result: old.result }; };
-    const closeRun = async old => { if (!(old.opts && old.opts.sb) && old.level !== HX.DUEL_MAP.id && !HX.LEVELS.some(L => L.id === old.level)) return drop(old); let G; try { G = old.state ? E().restore(old.state) : S.createGame(old); } catch (e) { return drop(old); } if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; } await io.putRun(uid, old); return r; };
+    const closeRun = async old => { if (!(old.opts && old.opts.sb) && old.level !== HX.DUEL_MAP.id && !HX.LEVELS.some(L => L.id === old.level)) return drop(old); let G; try { G = old.state ? E().restore(old.state) : S.createGame(old); } catch (e) { return drop(old); } if (!G.over) { G.over = 'lose'; G.quit = true; } const r = S.finishRun(save, old, G); if (old.kind === 'duel') { r.duel = await S.duelDone(uid, save, old, r.duelRes, io, edit, now); old.result.duel = r.duel; await io.putRun(uid, old); } else { later.push(() => io.putRun(uid, old)); notify(old, r); } return r; };
     if (action === 'deleteMe') { if (!io.deleteUser || body.confirm !== 'DELETE') return fail('delete'); await io.deleteUser(uid); await S.refreshGlobal(io); return { deleted: true }; }
     if (action === 'read') { await io.markRead(uid); return { inbox: await io.getMessages(uid) }; }
     if (action === 'duel') {
@@ -488,7 +494,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       return fail('op');
     }
-    if (action === 'load') { await S.settle(uid, save, io, edit, now); const gift = S.dailyGift(save, now); const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: io.getMessages ? await io.getMessages(uid) : [], gift }); }
+    if (action === 'load') { await S.settle(uid, save, io, edit, now); const gift = S.dailyGift(save, now); const profile = await io.getProfile(uid); return commit({ profile: profile && profile.name && !/^Player\d{4}$/.test(profile.name) ? profile : null, inbox: [], gift }).then(async out => { if (!out.error && io.getMessages) out.inbox = await io.getMessages(uid); return out; }); }
     if (action === 'name') {
       const name = String(body.name || '').trim();
       if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return fail('name');
@@ -535,9 +541,19 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       delete r.score;
       if (r.done) delete r.duelRes;
-      await io.putRun(uid, run);
+      if (!r.done || run.kind === 'duel') await io.putRun(uid, run);
+      else { later.push(() => io.putRun(uid, run)); if (r.result && r.result.fixed) notify(run, r); }
       if (!r.done) return { done: false, step: r.step };
       return commit(r);
+    }
+    if (action === 'close') {
+      const run = await io.getRun(uid, body.id);
+      if (!run) return fail('run', 404);
+      if (run.done) return Object.assign({ save, done: true }, run.result || {});
+      const r = await closeRun(run);
+      if (r.result) r.result.fixed = true;
+      delete r.duelRes; delete r.score;
+      return commit(Object.assign(r, { done: true }));
     }
     if (action === 'equip') {
       const r = S.act(save, action, body);

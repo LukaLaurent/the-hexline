@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26129h';
+HX.VERSION = '1.26129i';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -104,6 +104,10 @@ HX.MINERALS = [
   { key: 'diamond', color: '#b8f6ff', chance: .012 }
 ];
 HX.MINERAL_KEYS = HX.MINERALS.map(m => m.key);
+HX.MIN_COST = { base: 2, pow: 1.5, prev: .5, asc: [['emerald', 80], ['diamond', 80]] };
+HX.labMineral = d => d <= 6 ? 0 : d <= 9 ? 1 : d <= 12 ? 2 : d <= 14 ? 3 : 4;
+HX.LAB_STARS = [[7, 12], [10, 24], [13, 36], [15, 48], [17, 60], [21, 72]];
+HX.labStars = dp => HX.LAB_STARS.reduce((m, [d, n]) => dp >= d ? n : m, 0);
 HX.VOID = { color: '#c44dff', chance: .004 };
 
 HX.CALIBRATED = {"2-1": 5.07, "2-2": 7.01, "2-3": 8.49, "2-4": 12.59, "2-5": 14.44, "2-6": 12.25, "3-1": 14.55, "3-2": 16.75, "3-3": 25.96, "3-4": 28.74, "3-5": 21.43, "3-6": 24.96, "4-1": 21.18, "4-2": 50.06, "4-3": 47.77, "4-4": 87.9, "4-5": 94.68, "4-6": 70.34, "5-1": 240.07, "5-2": 219.42, "5-3": 199.77, "5-4": 144.98, "5-5": 300, "5-6": 221.15};
@@ -325,6 +329,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.26129i', items: ['news.126129p', 'news.126129q', 'news.126129r'] },
   { v: '1.26129h', items: ['news.126129o'] },
   { v: '1.26129g', items: ['news.126129n'] },
   { v: '1.26129f', items: ['news.126129l', 'news.126129m'] },
@@ -471,7 +476,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     if (d >= 5) ingot.push(['cobalt', d - 4]);
     if (d >= 10) ingot.push(['hexium', d - 9]);
     const mineral = [];
-    if (d >= 3) { const mi = d <= 6 ? 0 : d <= 9 ? 1 : d <= 12 ? 2 : d <= 14 ? 3 : 4, st = [3, 7, 10, 13, 15][mi]; mineral.push([HX.MINERAL_KEYS[mi], 2 + (d - st) * 2]); }
+    if (d >= 3) { const mi = HX.labMineral(d), q = Math.max(2, Math.round(HX.MIN_COST.base * Math.pow(d - 2, HX.MIN_COST.pow))); mineral.push([HX.MINERAL_KEYS[mi], q]); if (mi > 0 && d >= 8) mineral.push([HX.MINERAL_KEYS[mi - 1], Math.round(q * HX.MIN_COST.prev)]); }
     return { credits, dust, ingot, mineral, relic: [] };
   }
   const lnodes = [{ id: 'l-root', b: null, x: LAB_X, y: 0, parent: null, cost: { credits: 0, dust: [], ingot: [], mineral: [], relic: [] }, eff: [], root: true }];
@@ -515,7 +520,7 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
     const pp = lnodes.find(o => o.id === p.parent), dx = p.x - pp.x, dy = p.y - pp.y, d = Math.hypot(dx, dy) || 1;
     const [t, k, v] = p.eff[0], e = beyond[p.special] ? [beyond[p.special][0], beyond[p.special][1] === null ? (HX.TOWERS[k] ? k : null) : beyond[p.special][1], beyond[p.special][2]] : [t, k, v * 3];
     const cap = typeof p.inf === 'number' ? p.inf : 50;
-    lnodes.push({ id: p.id + '-asc', b: p.b, x: p.x + dx / d * 1.25, y: p.y + dy / d * 1.25, parent: p.id, dp: p.dp + 6, cost: { credits: Math.round(260 * Math.pow(1.56, p.dp + 5) / 100) * 100, dust: [], ingot: [], mineral: [], relic: [] }, eff: [e], inf: true, tier: 3, special: 'asc', needLvl: Math.min(50, cap) });
+    lnodes.push({ id: p.id + '-asc', b: p.b, x: p.x + dx / d * 1.25, y: p.y + dy / d * 1.25, parent: p.id, dp: p.dp + 6, cost: { credits: Math.round(260 * Math.pow(1.56, p.dp + 5) / 100) * 100, dust: [], ingot: [], mineral: HX.MIN_COST.asc.map(([k, q]) => [k, q]), relic: [] }, eff: [e], inf: true, tier: 3, special: 'asc', needLvl: Math.min(50, cap) });
   }
   const TIER1 = { pulse: [15.95, -11.4], burst: [25.34, -4.87], stasis: [24.39, 6.52], needle: [14.05, 11.4], eco: [4.66, 4.87] };
   for (const b of ['pulse', 'burst', 'stasis', 'needle', 'eco']) {

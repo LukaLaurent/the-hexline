@@ -56,11 +56,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return r;
   };
   P.sync = function () { const G = P.G; if (!G || !G.run) return; const ch = HX.Server.chunkFor(G); while (G.step - G.sent >= ch) P.sendChunk(G, G.sent + ch, false); };
-  P.sendChunk = function (G, upTo, quit) {
+  P.sendChunk = function (G, upTo, quit, fin) {
     const part = [];
     while (G.li < G.log.length && G.log[G.li][0] < upTo) part.push(G.log[G.li++]);
     G.sent = upTo;
-    return new Promise(res => { G.q.push({ payload: { id: G.run, upTo, log: part, quit: !!quit }, res }); P.pump(G); });
+    return new Promise(res => { G.q.push({ payload: Object.assign({ id: G.run, upTo, log: part, quit: !!quit }, fin ? { fin: true } : {}), res }); P.pump(G); });
   };
   P.pump = async function (G) {
     if (G.pumping) return;
@@ -542,12 +542,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     ov.innerHTML = `<div class="spinwrap"><div class="spin"></div></div>`;
     ov.classList.remove('hidden');
     P.sync();
-    const fin = P.sendChunk(G, G.step, !!G.quit);
+    const fin = P.sendChunk(G, G.step, !!G.quit, true);
     let res;
     for (;;) {
       res = await Promise.race([fin, new Promise(z => setTimeout(() => z({ error: 'timeout' }), 30000))]);
       if (P.G !== G) return;
       if (res && !res.error && res.done) break;
+      if (res && (!res.error || ['chunk', 'log', 'version'].includes(res.error))) { const c = await HX.Online.call('close', { id: G.run }); if (P.G !== G) return; if (c && !c.error && c.done && c.result) { res = c; break; } }
       const slow = !res || res.error === 'timeout';
       ov.innerHTML = `<div class="card result lose"><h2>${t(slow ? 'err.slowT' : 'err.title')}</h2><p class="muted">${t(slow ? 'err.slow' : 'err.back')}</p><div class="row2">${slow ? `<button class="btn ghost" id="rLeave">${t('err.leave')}</button><button class="btn primary" id="rRetry">${t('err.retry')}</button>` : `<span></span><button class="btn primary" id="rCont">${t('continue')}</button>`}</div></div>`;
       HX.Sound.play('deny');
@@ -568,6 +569,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       <div class="cl-l"><small class="rlvl">${rk ? t('ev.' + rk.kind) + '  ·  ' + t('mode.' + rk.mode) + '  ·  ' : ''}${G.def.id}  ${t('lv.' + G.def.id)}${G.endless && !rk ? '  ·  ' + t('endless') : ''}</small>
       <h2>${title}</h2>
       ${objs}
+      ${r.fixed ? `<p class="rfix">${I().check}<span>${t('rs.fixed')}</span></p>` : ''}
       <div class="rstats"><div><small>${t('wave')}</small><b>${r.waves}</b></div><div><small>${t('lives')}</small><b>${Math.ceil(G.lives)} / ${G.maxLives}</b></div><div><small>${t('killsT')}</small><b>${HX.fmt(G.kills)}</b></div></div>
       ${(r.badges || []).map(([th, v]) => `<div class="badgeget">${I().trophy}<span><b>${t('badge', { n: th })}</b><small>+${v} ${t('void')}</small></span></div>`).join('')}
       <div class="credits">${I().credit}<b>+${HX.fmt(r.credits)}</b>${r.first ? `<small>${t('firstclear')}</small>` : ''}${r.evx ? `<small class="ns">${t('ev.firstx', { n: r.evx })}</small>` : ''}${r.newStars ? `<small class="ns">${t('newstars', { n: r.newStars })}</small>` : ''}${G.exCredits >= 1 ? `<small class="exs" data-n="${Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))}">${Art().towerImg('extractor', 1, null, 22)}<span>${t('exearned', { n: HX.fmt(Math.round(G.exCredits * HX.Meta.buffs(HX.save).credits * (G.boost.credits || 1))) })}</span></small>` : ''}</div></div>

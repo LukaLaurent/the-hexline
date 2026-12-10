@@ -48,6 +48,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       for (const [id, dp, max] of [['l-eco-vmax', 6, 2], ['l-eco-vmax2', 15, 3]]) { const l = Math.min(max, s.lab[id] || 0); if (l > 0 && HX.labCost) M.refundLab(s, { id, b: 'eco', dp, cost: HX.labCost('eco', dp), eff: [] }, 0, l); else delete s.lab[id]; }
       for (const n of HX.LAB_TREE || []) if (n.special === 'tiers' && n.max === 3 && (s.lab[n.id] || 0) > 3) M.refundLab(s, n, 3, s.lab[n.id]);
     }
+    if (s.lab && s.levels && HX.LAB_TREE && HX.labStars) {
+      let n0 = 0, c0 = 0;
+      for (const n of HX.LAB_TREE) { const l = M.lvl(s, n); if (!l || n.root || !M.starGate(s, n)) continue; const before = s.credits; M.refundLab(s, n, 0, l); n0++; c0 += s.credits - before; }
+      if (n0) s.refund = { n: ((s.refund && s.refund.n) || 0) + n0, c: ((s.refund && s.refund.c) || 0) + c0 };
+    }
     s.keys = s.keys || [];
     while (s.keys.length < HX.KEYS.length) s.keys.push(0);
     for (const x of s.tiles || []) delete x.ch;
@@ -133,7 +138,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const have = M.s6Best(s), need = HX.TIER_END.s6Waves;
     return have >= need ? null : { goal: 'w6', need, have };
   };
-  M.gate = (s, n) => { if (n.end) return M.endGate(s, n); if (n.needLvl) { const p = HX.LAB_TREE.find(o => o.id === n.parent), have = M.lvl(s, p); return have >= n.needLvl ? null : { lvl: true, p, need: n.needLvl, have }; } if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
+  M.starGate = (s, n) => { const need = n.dp && !n.root && HX.labStars ? HX.labStars(n.dp) : 0; if (!need) return null; const have = M.totalStars(s); return have >= need ? null : { goal: 'stars', need, have }; };
+  M.gate = (s, n) => { const sg = M.starGate(s, n); if (sg) return sg; if (n.end) return M.endGate(s, n); if (n.needLvl) { const p = HX.LAB_TREE.find(o => o.id === n.parent), have = M.lvl(s, p); return have >= n.needLvl ? null : { lvl: true, p, need: n.needLvl, have }; } if (!n.req) return null; const [k, need] = n.req, have = (s.usage || {})[k] || 0; return have >= need ? null : { k, need, have }; };
 
   M.buffs = function (s) {
     const B = HX.Engine.defaultBuffs();
