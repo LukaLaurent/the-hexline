@@ -158,7 +158,7 @@ Object.assign(HX.L.fr, {
     Co.waiting = null;
     if (!$('sheetWrap').classList.contains('hidden')) U().closeSheet();
     const same = Co.room === m.r && P().G === Co.G && Co.G;
-    Co.room = m.r; Co.me = m.me; Co.info = m.run; Co.log = (m.log || []).slice(); Co.li = 0; Co.allow = m.s || 0; Co.acc = 0; Co.paused = !!m.paused; Co.by = m.by || null; Co.result = null; Co.last = Date.now();
+    Co.room = m.r; Co.me = m.me; Co.info = m.run; Co.log = (m.log || []).slice(); Co.li = 0; Co.allow = m.s || 0; Co.acc = 0; Co.paused = !!m.paused; Co.by = m.by || null; Co.result = null; Co.pend = null; Co.last = Date.now();
     const G = HX.Server.coopGame(m.run);
     E().persp(G, Co.me);
     Co.G = G;
@@ -249,14 +249,15 @@ Object.assign(HX.L.fr, {
   };
   Co.run = function (G, dt) {
     if (G !== Co.G) return;
+    if (Co.pend && (G.step >= Co.pend.s || Date.now() - Co.pendAt > 15000)) { Co.close(G, Co.pend); return; }
     const lag = Co.allow - G.step, sp = P().speed || 1;
-    if (lag > 600) { Co.step(G, Math.min(lag, 6000), true); Co.acc = 0; }
+    if (lag > 600 && !Co.pend) { Co.step(G, Math.min(lag, 6000), true); Co.acc = 0; }
     else if (lag > 0) {
-      Co.acc += dt * sp * 60;
+      Co.acc += dt * sp * 60 * (Co.pend ? 2 : 1);
       let n = Math.floor(Co.acc);
-      if (lag > 12 * sp + 6) n = Math.max(n, lag - 6 * sp);
+      if (lag > 12 * sp + 6 && !Co.pend) n = Math.max(n, lag - 6 * sp);
       n = Math.min(n, lag);
-      Co.acc = Math.max(0, Math.min(2, Co.acc - n));
+      Co.acc = Math.max(0, Math.min(Co.pend ? 4 : 2, Co.acc - n));
       if (n > 0) Co.step(G, n, false);
     } else Co.acc = Math.min(Co.acc, 1);
     const b = $('hMate') && $('hMate').querySelector('b'), v = HX.fmt(G.coins2);
@@ -348,12 +349,19 @@ Object.assign(HX.L.fr, {
     if (m.save) { HX.save = HX.Meta.merge(m.save); if (U().wallet) U().wallet(); }
     const G = Co.G;
     if (!G || P().G !== G) return;
-    if (!G.over && G.step < m.s) { Co.allow = Math.max(Co.allow, m.s); Co.step(G, m.s - G.step, true); }
+    Co.allow = Math.max(Co.allow, m.s);
+    if (!G.over && !m.quit && m.s - G.step > 0 && m.s - G.step <= 1800) { Co.pend = m; Co.pendAt = Date.now(); return; }
+    Co.close(G, m);
+  };
+  Co.close = function (G, m) {
+    Co.pend = null;
+    if (!G.over && G.step < m.s) Co.step(G, m.s - G.step, true);
     if (!G.over) { G.over = m.over || 'lose'; if (m.quit) G.quit = true; }
     if (m.quit) G.quit = true;
     if (P().finished !== G) P().finish(); else Co.results(G);
   };
   Co.finish = function (G) {
+    Co.pend = null;
     const ov = $('ov');
     delete ov.dataset.co;
     P().closeAll();
@@ -393,7 +401,7 @@ Object.assign(HX.L.fr, {
     const ov = $('ov');
     if (ov) delete ov.dataset.co;
     if (Co.G && !Co.G.over && Co.room) Co.send({ op: 'leave' });
-    Co.G = null; Co.room = null; Co.info = null; Co.result = null; Co.goneOn = false; Co.quiet = false;
+    Co.G = null; Co.room = null; Co.info = null; Co.result = null; Co.pend = null; Co.goneOn = false; Co.quiet = false;
   };
 
   Co.guideHtml = () => `<section id="g-coop"><h3 class="ttl">${t('co.title')}</h3><div class="gflows"><div class="gflow">${I().user}<small>${t('co.g1')}</small></div><div class="gflow">${I().coin}<small>${t('co.g2')}</small></div><div class="gflow">${I().star}<small>${t('co.g3', { s: pct(HX.COOP.share), m: pct(HX.COOP.share * HX.COOP.min) })}</small></div></div></section>`;
