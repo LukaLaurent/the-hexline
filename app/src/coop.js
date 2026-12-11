@@ -47,7 +47,7 @@ Object.assign(HX.L.fr, {
     ws.send(JSON.stringify(Object.assign({ t: 'co' }, m)));
     return true;
   };
-  Co.hello = () => Co.send({ op: 'hello', r: Co.room && Co.G && !Co.G.over ? Co.room : undefined });
+  Co.hello = () => Co.send({ op: 'hello', sn: 1, r: Co.room && Co.G && !Co.G.over ? Co.room : undefined });
   Co.share = () => !Co.info ? 1 : Co.G && HX.Server.coopShare ? HX.Server.coopShare(Co.info, Co.G, Co.me) : Co.info.share[Co.me];
   Co.part = G => { const d = G && G.dmgO; if (!d || d[0] + d[1] <= 0) return null; return Math.round(d[Co.me] / (d[0] + d[1]) * 100); };
   Co.mate = () => Co.info ? Co.info.names[1 - Co.me] : '';
@@ -144,7 +144,8 @@ Object.assign(HX.L.fr, {
     if (op === 'pwait') { P().toast(t('co.pwait', { s: m.s })); HX.Sound.play('deny'); return; }
     if (m.r && Co.room !== m.r) return;
     Co.last = Date.now();
-    if (op === 'tick') { for (const a of m.a || []) Co.log.push(a); Co.allow = m.s; return; }
+    if (op === 'tick') { for (const a of m.a || []) Co.log.push(a); Co.allow = m.s; if (document.hidden && Co.G && P().G === Co.G && !Co.G.over) Co.bg(Co.G); return; }
+    if (op === 'sync') { Co.resync(m); return; }
     if (op === 'speed') { P().speed = m.v; if (P().G === Co.G) P().refresh(true); return; }
     if (op === 'pause') { Co.paused = !!m.on; Co.by = m.by; Co.pauseView(); return; }
     if (op === 'gone') { Co.goneView(m); return; }
@@ -159,7 +160,8 @@ Object.assign(HX.L.fr, {
     if (!$('sheetWrap').classList.contains('hidden')) U().closeSheet();
     const same = Co.room === m.r && P().G === Co.G && Co.G;
     Co.room = m.r; Co.me = m.me; Co.info = m.run; Co.log = (m.log || []).slice(); Co.li = 0; Co.allow = m.s || 0; Co.acc = 0; Co.paused = !!m.paused; Co.by = m.by || null; Co.result = null; Co.pend = null; Co.last = Date.now();
-    const G = HX.Server.coopGame(m.run);
+    Co.sig = null; Co.srv = !!m.ack; Co.heavy = false;
+    const G = m.snap ? E().restore(m.snap) : HX.Server.coopGame(m.run);
     E().persp(G, Co.me);
     Co.G = G;
     Co.enter(G, m, !!same);
@@ -235,14 +237,27 @@ Object.assign(HX.L.fr, {
     el.hideT = setTimeout(() => el.remove(), 2600);
     if (!mine) HX.Sound.play('notify');
   };
-  Co.step = function (G, n, ff) {
+  Co.resync = function (m) {
+    const G = Co.G;
+    if (!G || P().G !== G || G.over || Co.pend) return;
+    const N = E().restore(m.snap);
+    for (const k of Object.keys(G)) delete G[k];
+    Object.assign(G, N);
+    G.rnd = E().rng(G);
+    E().persp(G, Co.me);
+    Co.log = (m.log || []).slice(); Co.li = 0; Co.allow = m.s; Co.acc = 0; Co.sig = null;
+    const tw = P().selTower;
+    if (tw) { if (G.towers[tw.key]) { P().selTower = G.towers[tw.key]; P().panel(true); } else P().closeAll(); }
+  };
+  Co.step = function (G, n, ff, ms = 14) {
     E().persp(G, 0);
     try {
       const t0 = performance.now();
       for (let k = 0; k < n && G.step < Co.allow && !G.over; k++) {
-        if (!ff && (k & 15) === 15 && performance.now() - t0 > 14) break;
+        if (!ff && (k & 3) === 3 && performance.now() - t0 > ms) break;
         while (Co.li < Co.log.length && Co.log[Co.li][0] === G.step) E().apply(G, Co.log[Co.li++]);
         E().update(G, 1 / 60);
+        if (G.step % 300 === 0) Co.sig = [G.step, E().sig(G)];
         if (ff) G.ev.length = 0;
       }
     } finally { E().persp(G, Co.me); }
@@ -251,14 +266,18 @@ Object.assign(HX.L.fr, {
     if (G !== Co.G) return;
     if (Co.pend && (G.step >= Co.pend.s || Date.now() - Co.pendAt > 15000)) { Co.close(G, Co.pend); return; }
     const lag = Co.allow - G.step, sp = P().speed || 1;
-    if (lag > 600 && !Co.pend) { Co.step(G, Math.min(lag, 6000), true); Co.acc = 0; }
-    else if (lag > 0) {
+    const now = Date.now();
+    Co.heavy = lag > 14 * sp + 10;
+    if (!Co.srv && lag > 600 && !Co.pend) { Co.step(G, Math.min(lag, 6000), true); Co.acc = 0; return; }
+    if (Co.srv && lag > 900 && !Co.pend && now - (Co.askAt || 0) > 4000) { Co.askAt = now; Co.send({ op: 'sync' }); }
+    if (Co.srv && now - (Co.ackAt || 0) > 200 && !Co.pend) { Co.ackAt = now; Co.send({ op: 'ack', s: G.step, h: Co.sig }); }
+    if (lag > 0) {
       Co.acc += dt * sp * 60 * (Co.pend ? 2 : 1);
       let n = Math.floor(Co.acc);
       if (lag > 12 * sp + 6 && !Co.pend) n = Math.max(n, lag - 6 * sp);
       n = Math.min(n, lag);
       Co.acc = Math.max(0, Math.min(Co.pend ? 4 : 2, Co.acc - n));
-      if (n > 0) Co.step(G, n, false);
+      if (n > 0) Co.step(G, n, false, document.hidden ? 70 : Co.heavy ? 24 : 14);
     } else Co.acc = Math.min(Co.acc, 1);
     const b = $('hMate') && $('hMate').querySelector('b'), v = HX.fmt(G.coins2);
     if (b && b.textContent !== v) b.textContent = v;

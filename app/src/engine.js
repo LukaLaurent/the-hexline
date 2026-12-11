@@ -100,6 +100,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   };
   E.restore = function (str) {
     const o = JSON.parse(str), G = o;
+    towersV++;
     G.def = o.sb ? HX.sandboxDef(o.sb, o.sb.seed) : o.idx === -1 && o.duelDef ? Object.assign({}, HX.levelDef(-1), o.duelDef) : HX.levelDef(o.idx); G.L = E.layout(G.def);
     G.maxW = o.maxW === -1 ? Infinity : o.maxW;
     G.deposits = new Set(o.deposits);
@@ -136,6 +137,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (G.coop) t.o = G.pl | 0;
     if (kind === 'clamp') G.clampUsed = true;
     G.towers[t.key] = t;
+    towersV++;
     G.ev.push({ type: 'build', x: t.x, y: t.y });
     return t;
   };
@@ -159,6 +161,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.sell = function (G, t) {
     G.coins += E.sellValue(t, G);
     delete G.towers[t.key];
+    towersV++;
     G.ev.push({ type: 'sell', x: t.x, y: t.y });
   };
 
@@ -190,13 +193,33 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return s;
   };
 
+  const statC = new WeakMap(), nearC = new WeakMap();
+  let towersV = 0;
+  function statOf(G, t) {
+    const B = bOf(G, t), tl = G.tiles && G.tiles[t.key];
+    let c = statC.get(t);
+    if (!c || c.tier !== t.tier || c.br !== t.br || c.lvl !== t.lvl || c.tl !== tl || c.B !== B) { c = { tier: t.tier, br: t.br, lvl: t.lvl, tl, B, s: E.stat(G, t) }; statC.set(t, c); }
+    return c.s;
+  }
+  function nearOf(G, t) {
+    let c = nearC.get(t);
+    if (!c || c.v !== towersV || c.T !== G.towers) {
+      c = { v: towersV, T: G.towers, list: [] };
+      for (const k in G.towers) { const o = G.towers[k]; if (o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= 6.25) c.list.push(o); }
+      nearC.set(t, c);
+    }
+    return c.list;
+  }
+  E.sig = G => [G.rs, G.kills, Math.round(G.coins), Math.round(G.coins2 || 0), G.lives].join();
+  E.rng = rng;
+
   E.xpWave = w => w <= HX.XP.w0 ? 1 : Math.pow(E.hpMul(w) / E.hpMul(HX.XP.w0), HX.XP.wp);
   E.need = l => HX.XP.base * Math.pow(HX.XP.growth, l - 1);
   E.maxLvl = (G, t) => Math.min(HX.XP.cap, Math.round(bOf(G, t).lvlMax[t.kind]));
   function gainXp(G, t, x, shared) {
     if (!t) return;
     const TB = bOf(G, t);
-    if (!shared && TB.xpShare > 0) for (const k in G.towers) { const o = G.towers[k]; if (o !== t && (o.x - t.x) ** 2 + (o.y - t.y) ** 2 <= 6.25) gainXp(G, o, x * TB.xpShare, true); }
+    if (!shared && TB.xpShare > 0) { const list = nearOf(G, t), q = x * TB.xpShare; for (let i = 0; i < list.length; i++) gainXp(G, list[i], q, true); }
     const max = E.maxLvl(G, t);
     if (t.lvl >= max) return;
     const xt = G.tiles && G.tiles[t.key];
@@ -276,7 +299,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return e;
   }
 
-  function damage(G, e, amt, t, opt = {}) {
+  const POISON = { trueDmg: true, quiet: true }, HIT = {};
+  function damage(G, e, amt, t, opt = HIT) {
     if (e.dead || amt <= 0) return;
     amt *= 1 + (e.vulnT > 0 ? e.vuln : 0) + (e.markT > 0 ? e.mark : 0);
     if (e.boss) amt *= bOf(G, t).bossDmg;
@@ -366,9 +390,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   function pickTarget(G, t, s) {
     let best = null, bv = -Infinity;
-    const mode = t.target;
+    const mode = t.target, r2 = s.range * s.range, air = T()[t.kind].air;
     for (const e of G.enemies) {
-      if (e.dead || !canHit(t.kind, e) || !inRange(t, e, s.range)) continue;
+      if (e.dead || e.phaseT > 0 || (e.fly && !air) || !((e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= r2)) continue;
       const v = mode === 'first' ? -E.left(G, e) : mode === 'last' ? E.left(G, e) : mode === 'strong' ? e.hp : mode === 'weak' ? -e.hp : -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);
       if (v > bv) { bv = v; best = e; }
     }
@@ -529,7 +553,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (e.markT > 0) e.markT -= dt;
       if (e.phaseT > 0) e.phaseT -= dt;
       if (e.hitT > 0) e.hitT -= dt;
-      if (e.psT > 0) { e.psT -= dt; damage(G, e, e.psD * dt, G.towers[e.psBy] || null, { trueDmg: true, quiet: true }); if (e.dead) continue; }
+      if (e.psT > 0) { e.psT -= dt; damage(G, e, e.psD * dt, G.towers[e.psBy] || null, POISON); if (e.dead) continue; }
       const base = e.boss ? HX.BOSSES[e.k] : HX.ENEMIES[e.k];
       if (e.boss && !e.child) {
         if (base.spawn) { e.abT += dt; if (e.abT >= base.spawn[2]) { e.abT = 0; for (let i = 0; i < base.spawn[1]; i++) spawn(G, base.spawn[0], false, e.w, Math.max(0, e.d - .2 - i * .25), true, HX.ENEMIES[base.spawn[0]].hp * E.hpMul(e.w, null, e.p) * E.diff(G, e.w) * .6); } }
@@ -549,13 +573,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
         continue;
       }
       const p = E.at(G, e.d, e.p); e.x = p[0]; e.y = p[1]; e.ang = p[2];
-      if (base.heal) for (const o of G.enemies) if (o !== e && !o.dead && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < 1.69) o.hp = Math.min(o.max, o.hp + o.max * base.heal * (o.boss ? .3 : 1) * dt);
+      if (base.heal) for (const o of G.enemies) if (o.hp < o.max && o !== e && !o.dead && (o.x - e.x) ** 2 + (o.y - e.y) ** 2 < 1.69) o.hp = Math.min(o.max, o.hp + o.max * base.heal * (o.boss ? .3 : 1) * dt);
     }
 
     for (const key in G.towers) {
       const t = G.towers[key];
       if (t.kind === 'vault') continue;
-      const s = E.stat(G, t);
+      const s = statOf(G, t);
       if (t.kind === 'extractor') {
         if (!G.running) continue;
         const v = dt * s.cps * HX.SECTORS[G.def.sector].reward * HX.EXTRACT[G.def.sector];
@@ -610,6 +634,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         }
         continue;
       }
+      if (t.cd > 0 && (G.step + t.c) % 6) continue;
       const e = pickTarget(G, t, s);
       if (e) {
         t.ang = Math.atan2(e.y - t.y, e.x - t.x);

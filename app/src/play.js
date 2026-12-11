@@ -215,7 +215,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
     if (G.over && P.finished !== G) { if (HX.Onboard.active) HX.Onboard.end(); P.finish(); }
     if (!G.over || P.finished !== G) P.overN = 0;
-    if ((P.overN = (P.overN || 0) + 1) < 40) V().draw(G, P.paused ? 0 : dt);
+    P.skip = G.coop && HX.Coop.heavy && !P.skip;
+    if ((P.overN = (P.overN || 0) + 1) < 40 && !P.skip) V().draw(G, P.paused ? 0 : dt);
     if (P.popTile) P.placePop();
     HX.Onboard.tick();
     P.uiT -= dt;
