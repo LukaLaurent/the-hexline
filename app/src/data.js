@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.26129l';
+HX.VERSION = '1.261211';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -246,12 +246,12 @@ HX.DUEL_MAP = { id: 'D-1', sector: 2, duel: true, main: 'drone', mix: ['dart', '
 HX.levelDef = i => i === -1 ? HX.DUEL_MAP : HX.LEVELS[i];
 
 HX.MODS = {
-  overdrive: { credits: .25, loot: .1 },
-  glass: { credits: .6, loot: .25 },
-  silence: { credits: .3, loot: .1 },
-  inflation: { credits: .3, loot: .1 },
-  limit: { credits: .45, loot: .15 },
-  lowtier: { credits: .35, loot: .1 }
+  overdrive: { credits: .4, loot: .15 },
+  glass: { credits: .75, loot: .3 },
+  silence: { credits: .35, loot: .15 },
+  inflation: { credits: .9, loot: .3 },
+  limit: { credits: 1.2, loot: .45 },
+  lowtier: { credits: 1.5, loot: .6 }
 };
 HX.LIMIT_TOWERS = 8;
 HX.TILES = {
@@ -284,12 +284,12 @@ HX.keyOf = e => { const m = /^Digit(\d)$/.exec(e.code || '') || /^Numpad(\d)$/.e
 HX.role = (s, r) => !!s && Array.isArray(s.grants) && s.grants.includes(r);
 HX.primeOpen = s => HX.ATTACK_KINDS.every(k => ((s.coreLvl || {})[k] || 0) >= HX.CORES.max);
 HX.THREAT_BADGES = [[10, 2], [25, 4], [50, 8], [100, 15], [200, 30], [350, 50], [500, 80]];
-HX.DAILY = ['kill', 'waves', 'duel', 'energized', 'boss', 'mine', 'endless'];
+HX.DAILY = ['kill', 'waves', 'dust', 'energized', 'boss', 'mine', 'endless'];
 HX.DAILY_BONUS = 2;
 HX.STUN_CD = 8;
 HX.DAILY_N = 5;
 HX.DAILY_KEYS = [-1, 0, -1, 0, 1];
-HX.QUICK = { every: 15 * 60 * 1000, n: 3, types: ['kills', 'waves', 'energized', 'boss', 'mine'] };
+HX.QUICK = { every: 15 * 60 * 1000, n: 3, duel: .25, types: ['kills', 'waves', 'energized', 'boss', 'mine'] };
 HX.CALL_GAP = 4;
 HX.LVL_STEP = .4;
 HX.ENERGY = { chance: .35, credits: [25, 150], key: .05, from: 3, hp: 2.5, rare: .08, epic: .01 };
@@ -329,6 +329,7 @@ HX.EV_PRIZE = {
 HX.CRAFT = { dust: [[20, 40], [60, 1500]], ingot: [[10, 60], [15, 800]], mineral: 5, mineralCr: 120 };
 HX.SELL = { dust: [2, 40, 1500], ingot: [5, 50, 1200], mineral: [30, 60, 100, 160, 250], relic: 200, void: 500 };
 HX.NEWS = [
+  { v: '1.261211', items: ['news.261211a', 'news.261211b', 'news.261211c', 'news.261211d'] },
   { v: '1.26129l', items: ['news.126129w'] },
   { v: '1.26129k', items: ['news.126129v'] },
   { v: '1.26129j', items: ['news.126129s', 'news.126129t', 'news.126129u'] },
@@ -538,10 +539,15 @@ HX.BRANCHES = Object.keys(HX.BRANCH_ANGLE);
   lnodes.push({ id: 'l-eco-vm4', b: 'eco', x: 4.18, y: 3.86, parent: 'l-eco-10', dp: 11, cost: cost('eco', 11), eff: [['vaultMax', 'eco', 1]], max: 1, lin: true, tier: 2, special: 'vmax' });
   lnodes.push({ id: 'l-eco-vm5', b: 'eco', x: 3.32, y: 9.24, parent: 'l-eco-12', dp: 14, cost: cost('eco', 14), eff: [['vaultMax', 'eco', 1]], max: 1, lin: true, tier: 2, special: 'vmax' });
   lnodes.push({ id: 'l-eco-vm8', b: 'eco', x: -2.26, y: 5.84, parent: 'l-eco-tier', dp: 16, cost: cost('eco', 16), eff: [['vaultMax', 'eco', 1]], max: 3, lin: true, tier: 3, special: 'vmax' });
+  [[6, 10.3, 4.55, 'l-eco-5', .06], [10, 9.8, 5.9, 'l-eco-rad1', .07], [14, 9.3, 7.25, 'l-eco-rad2', .08]].forEach(([dp, x, y, parent, v], i) => {
+    const c = cost('eco', dp);
+    c.dust = c.dust.filter(q => q[1] !== 'v');
+    lnodes.push({ id: `l-eco-rad${i + 1}`, b: 'eco', x, y, parent, dp, cost: c, eff: [['radiant', null, v]], max: 3, lin: true, tier: i ? 2 : 1, special: 'radiant' });
+  });
   HX.labCost = cost;
   for (const n of lnodes) {
     if (n.root) continue;
-    if (!n.inf && n.special !== 'tiers' && n.special !== 'vmax') n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
+    if (!n.inf && n.special !== 'tiers' && n.special !== 'vmax' && n.special !== 'radiant') n.max = n.tier === 0 ? 5 : n.tier === 1 ? 4 : 3;
     if (HX.ATTACK_KINDS.includes(n.b) && n.dp >= 3) n.req = [n.b, Math.round(40 * Math.pow(1.55, n.dp - 3) * { pulse: 1, burst: .6, stasis: 2.5, needle: .25 }[n.b] / 10) * 10];
   }
   for (const n of lnodes) if (!n.root && n.eff[0] && n.eff[0][0] === 'drop' && !n.inf) n.eff.push(['relicDrop', null, .15]);

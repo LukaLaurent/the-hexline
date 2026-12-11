@@ -50,7 +50,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
 
   E.defaultBuffs = function () {
     const per = v => Object.fromEntries(HX.TOWER_KINDS.map(k => [k, v]));
-    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), tiers: per(0), vaultMax: 0, relicDrop: 1, bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
+    return { core: per(0), dmg: per(1), rate: per(1), range: per(1), cost: per(1), lvlMax: per(HX.XP.start), startLvl: per(0), tiers: per(0), vaultMax: 0, relicDrop: 1, radiant: 1, bossDmg: 1, upgCost: 1, sellBack: 0, mine: 1, xpShare: 0, boostCredits: 0, boostLoot: 0, xp: 1, crit: 0, critDmg: 1, slow: 0, slowDur: 1, splash: 1, startCoins: 0, lives: 0, killCoins: 1, enCredits: 1, callBonus: 1, barrageDmg: 1, haltDur: 0, harvestDur: 0, abilCd: 1, drop: 1, credits: 1, vault: 1, speedMax: 3, threatCap: 0, modMult: 1 };
   };
 
   E.hpMul = w => (1 + .1 * (w - 1)) * Math.pow(1.058, w - 1);
@@ -119,7 +119,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const st = HX.TIER_STEPS[D.eco ? 'eco' : 'atk'];
     return Math.round(D.up[1] * st[Math.min(st.length - 1, t.tier - 3)] * Math.max(HX.TIER_DISC, disc) * infl(G));
   };
-  E.atLimit = G => !!G.mods.limit && (G.coop ? Object.values(G.towers).filter(t => E.mine(G, t)).length : Object.keys(G.towers).length) >= HX.LIMIT_TOWERS;
+  E.atLimit = (G, kind) => !!G.mods.limit && !(kind && T()[kind].miner) && Object.values(G.towers).filter(t => !T()[t.kind].miner && (!G.coop || E.mine(G, t))).length >= HX.LIMIT_TOWERS;
   E.canPlace = (G, kind, c, r) => E.canBuild(G, c, r) && (G.deposits.has(`${c},${r}`) === !!T()[kind].miner);
   E.canBuild = (G, c, r) => c >= 0 && r >= 0 && c < E.cols(G.def) && r < E.rows(G.def) && !G.L.road.has(`${c},${r}`) && !G.towers[`${c},${r}`];
 
@@ -129,7 +129,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   E.build = function (G, kind, c, r) {
     if (typeof kind !== 'string' || !Object.prototype.hasOwnProperty.call(T(), kind)) return null;
     const cost = E.towerCost(G, kind);
-    if (G.over || !E.allowed(G, kind) || !E.canPlace(G, kind, c, r) || G.coins < cost || E.atLimit(G) || (kind === 'vault' && E.vaultFull(G))) return null;
+    if (G.over || !E.allowed(G, kind) || !E.canPlace(G, kind, c, r) || G.coins < cost || E.atLimit(G, kind) || (kind === 'vault' && E.vaultFull(G))) return null;
     G.coins -= cost;
     const t = { key: `${c},${r}`, kind, tier: 1, lvl: Math.min(Math.min(HX.XP.cap, Math.round(G.B.lvlMax[kind])), 1 + Math.round(G.B.startLvl[kind] || 0)), xp: 0, mt: 0, br: null, c, r, x: c + .5, y: r + .5, cd: 0, tick: 0, ang: -Math.PI / 2, kills: 0, dmg: 0, inv: cost, target: kind === 'needle' ? 'strong' : 'first', fireT: 0, earned: 0 };
     if (G.coop) t.o = G.pl | 0;
@@ -292,9 +292,9 @@ var HX = globalThis.HX || (globalThis.HX = {});
   }
   E.damage = damage;
 
-  function roll(G, list, m) {
+  function roll(G, list, m, top = 1) {
     const r = G.rnd();
-    for (let i = list.length - 1; i >= 0; i--) if (r < list[i].chance * m) return i;
+    for (let i = list.length - 1; i >= 0; i--) if (r < list[i].chance * m * (i === 2 ? top : 1)) return i;
     return -1;
   }
   function kill(G, e, t) {
@@ -343,7 +343,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (G.voidOn && G.rnd() < HX.VOID.chance * m * (1 + e.w / 40)) { G.loot.void++; G.ev.push({ type: 'drop', void: 1, x: e.x, y: e.y }); }
     }
     if (!e.boss) {
-      const rar = roll(G, HX.RARITY, m * Math.max(G.boost.dust || 1, G.surge && G.surge.dust === e.k ? G.surge.dm : 1));
+      const rar = roll(G, HX.RARITY, m * Math.max(G.boost.dust || 1, G.surge && G.surge.dust === e.k ? G.surge.dm : 1), G.B.radiant || 1);
       if (rar >= 0) {
         const bag = G.loot.dust[e.k] || (G.loot.dust[e.k] = [0, 0, 0]);
         bag[rar]++;
@@ -525,7 +525,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (t.mt >= 1) {
           t.mt -= 1;
           G.loot.mineral[mi]++; t.earned++; G.mined++;
-          if (t.tier >= HX.MINE_RADIANT.tier && G.def.main && G.rnd() < HX.MINE_RADIANT.chance) { const bag = G.loot.dust[G.def.main] || (G.loot.dust[G.def.main] = [0, 0, 0]); bag[2]++; G.radMined = (G.radMined || 0) + 1; G.ev.push({ type: 'drop', k: G.def.main, rar: 2, x: t.x, y: t.y - .3 }); }
+          if (t.tier >= HX.MINE_RADIANT.tier && G.def.main && G.rnd() < HX.MINE_RADIANT.chance * (G.B.radiant || 1)) { const bag = G.loot.dust[G.def.main] || (G.loot.dust[G.def.main] = [0, 0, 0]); bag[2]++; G.radMined = (G.radMined || 0) + 1; G.ev.push({ type: 'drop', k: G.def.main, rar: 2, x: t.x, y: t.y - .3 }); }
           gainXp(G, t, 8);
           G.ev.push({ type: 'drop', mineral: mi, x: t.x, y: t.y - .3 });
         }

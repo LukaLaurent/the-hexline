@@ -99,7 +99,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
         el.classList.add('hidden');
       };
     };
-    btns.forEach(b => b.onclick = () => { HX.Sound.play('ui'); pick(b); });
+    let lastB = null, lastT = 0;
+    btns.forEach(b => b.onclick = () => {
+      const now = performance.now(), twice = lastB === b && now - lastT < 400;
+      lastB = b; lastT = now;
+      HX.Sound.play('ui');
+      pick(b);
+      if (twice) $('tbPut').click();
+    });
     if (btns.length) pick(btns[0]);
   };
   P.cancelPick = function () {
@@ -376,7 +383,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     P.popTile = [c, r];
     V().sel = [c, r];
     P.popKind = null;
-    if (E().atLimit(P.G)) { P.toast(t('limitmsg', { n: HX.LIMIT_TOWERS })); return; }
+    if (E().atLimit(P.G, P.G.deposits.has(c + ',' + r) ? 'miner' : null)) { P.toast(t('limitmsg', { n: HX.LIMIT_TOWERS })); return; }
     const pop = $('pop'), kinds = HX.TOWER_KINDS.filter(k => E().allowed(P.G, k) && !(k === 'vault' && P.G.def.tutorial) && E().canPlace(P.G, k, c, r));
     const G = P.G;
     pop.innerHTML = kinds.map(k => `<button data-k="${k}" class="${k === 'vault' && E().vaultFull(G) ? 'vfull' : ''}">${Art().towerImg(k, 1, null, 44)}<em>${t('t.' + k)}${k === 'vault' ? ` <small class="vcnt">${E().count(G, 'vault')}/${E().vaultMax(G)}</small>` : ''}</em><span class="price">${I().coin}<b></b></span><i class="ok">${I().check}</i></button>`).join('')

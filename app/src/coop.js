@@ -296,7 +296,7 @@ Object.assign(HX.L.fr, {
     if (type === 'T') { const tl = G.tileInv.find(x => x.id === args[0]), key = `${args[1]},${args[2]}`; if (!tl || E().tilesLeft(G) <= 0 || G.L.road.has(key) || G.tiles[key] || G.towers[key]) return false; }
     if (type === 'b') {
       const [k, c, r] = args;
-      if (!E().canPlace(G, k, c, r) || G.coins < E().towerCost(G, k) || E().atLimit(G) || (k === 'vault' && E().vaultFull(G))) return null;
+      if (!E().canPlace(G, k, c, r) || G.coins < E().towerCost(G, k) || E().atLimit(G, k) || (k === 'vault' && E().vaultFull(G))) return null;
     }
     if (['u', 's', 't'].includes(type)) {
       if (!tw) return false;

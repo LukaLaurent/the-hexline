@@ -329,6 +329,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   const dayKey = () => { const d = new Date(); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
   M.daily = function (s) {
     const day = dayKey();
+    if (s.daily && s.daily.day === day) for (const c of s.daily.list) if (c.type === 'duel' && !c.done) Object.assign(c, { type: 'dust', have: 0, need: 400 + M.topSector(s) * 150 });
     if (s.daily && s.daily.day === day && s.daily.list.length >= HX.DAILY_N) return s.daily;
     const keep = s.daily && s.daily.day === day ? s.daily.list : [];
     let h = 0; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) % 2147483647;
@@ -342,7 +343,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (type === 'kill') { c.k = HX.ATTACK_KINDS[Math.floor(R() * 4)]; c.need = { pulse: 500, burst: 380, stasis: 1900, needle: 100 }[c.k] * (1 + sec * .3); }
       else if (type === 'waves') c.need = 75 + sec * 12;
       else if (type === 'win') c.need = 3;
-      else if (type === 'duel') c.need = 1;
+      else if (type === 'dust') c.need = 400 + sec * 150;
       else if (type === 'energized') c.need = 5;
       else if (type === 'boss') c.need = 5 + sec;
       else if (type === 'mine') c.need = 10 + sec * 3;
@@ -354,12 +355,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
     M.save(s);
     return s.daily;
   };
-  const statOf = (G, type, win, waves) => type === 'kills' ? G.kills : type === 'waves' ? waves : type === 'energized' ? G.enKills : type === 'boss' ? G.bossKills : type === 'mine' ? G.mined : 0;
+  const dustOf = G => Object.values(G.loot.dust).reduce((a, b) => a + b.reduce((x, y) => x + y, 0), 0);
+  const statOf = (G, type, win, waves) => type === 'kills' ? G.kills : type === 'waves' ? waves : type === 'energized' ? G.enKills : type === 'boss' ? G.bossKills : type === 'mine' ? G.mined : type === 'duel' ? (G.isDuel ? 1 : 0) : 0;
   M.dailyProgress = function (s, G, win, waves) {
     const D = M.daily(s);
     for (const c of D.list) {
       if (c.done) continue;
-      const add = c.type === 'kill' ? (G.usage[c.k] || 0) : c.type === 'waves' ? waves : c.type === 'win' ? (win && !G.endless ? 1 : 0) : c.type === 'duel' ? (G.isDuel ? 1 : 0) : c.type === 'energized' ? G.enKills : c.type === 'boss' ? G.bossKills : c.type === 'mine' ? G.mined : (G.endless ? Math.max(c.have, waves) - c.have : 0);
+      const add = c.type === 'kill' ? (G.usage[c.k] || 0) : c.type === 'waves' ? waves : c.type === 'win' ? (win && !G.endless ? 1 : 0) : c.type === 'dust' ? dustOf(G) : c.type === 'energized' ? G.enKills : c.type === 'boss' ? G.bossKills : c.type === 'mine' ? G.mined : (G.endless ? Math.max(c.have, waves) - c.have : 0);
       c.have = Math.min(c.need, c.have + add);
       if (c.have >= c.need) c.done = true;
     }
@@ -388,7 +390,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const R = () => (h = h * 16807 % 2147483647) / 2147483647;
     const sec = M.topSector(s), types = HX.QUICK.types.filter(x => x !== 'mine' || sec >= 1), pick = [];
     while (pick.length < HX.QUICK.n) { const x = types[Math.floor(R() * types.length)]; if (!pick.includes(x)) pick.push(x); }
-    const need = { kills: 120 + 30 * sec, waves: 12 + 2 * sec, energized: 1, boss: 1, mine: 3 + sec };
+    if (sec >= 1 && R() < HX.QUICK.duel) pick[2] = 'duel';
+    const need = { duel: 1, kills: 120 + 30 * sec, waves: 12 + 2 * sec, energized: 1, boss: 1, mine: 3 + sec };
     s.quick = { win, ends: (win + 1) * HX.QUICK.every, list: pick.map((type, i) => ({ type, need: need[type], have: 0, done: false, claimed: false, slot: i })) };
     return s.quick;
   };
