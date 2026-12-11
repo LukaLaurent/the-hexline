@@ -102,6 +102,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return out;
   };
   M.voidOpen = s => HX.LEVELS.filter(L => !L.tutorial && !L.exp).every(L => M.rec(s, L.id).stars === 3);
+  M.clampOpen = s => M.cleared(s, HX.LEVELS.find(L => L.id === HX.CLAMP.level));
   M.modsOpen = (s, id) => M.rec(s, id).stars === 3;
 
   M.lvl = (s, n) => n.root ? 1 : (s.lab[n.id] === true ? 1 : (s.lab[n.id] || 0));
@@ -127,6 +128,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     for (const n of HX.STAR_TREE) if (s.star[n.id]) for (const [t, k, v] of n.eff) add(t, k, v);
     for (const n of HX.LAB_TREE) { const l = M.lvl(s, n); if (l && !n.root) for (const [t, k, v] of n.eff) add(t, k, v * M.effMul(n, l)); }
     for (const k in s.coreLvl || {}) B.core[k] = s.coreLvl[k];
+    for (const k of ['dmg', 'rate', 'range', 'cost', 'lvlMax', 'startLvl', 'tiers']) { const v = HX.ATTACK_KINDS.reduce((a, q) => a + B[k][q], 0) / HX.ATTACK_KINDS.length; B[k].clamp = ['lvlMax', 'startLvl', 'tiers'].includes(k) ? Math.floor(v) : v; }
     B.abilCd = Math.max(.35, B.abilCd);
     for (const k of HX.TOWER_KINDS) B.cost[k] = Math.max(.4, B.cost[k]);
     B.slow = Math.min(.2, B.slow);

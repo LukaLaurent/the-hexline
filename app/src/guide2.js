@@ -41,7 +41,7 @@ Object.assign(HX.L.fr, {
 
 (function () {
   const D = {}, t = (k, v) => HX.t(k, v), I = () => HX.I, A = () => HX.Art, E = () => HX.Engine, $ = id => document.getElementById(id);
-  const ATK = () => HX.ATTACK_KINDS, ECO = ['vault', 'miner', 'extractor'];
+  const ATK = () => D.on() ? HX.ATTACK_KINDS.concat('clamp') : HX.ATTACK_KINDS, ECO = ['vault', 'miner', 'extractor'];
   const BOSS_OF = { drone: 'monolith', dart: 'swarmcore', bulwark: 'aegis', glider: 'phaser', splitter: 'fission', brute: 'colossus' };
   const pct = (v, d = 0) => (v * 100).toFixed(d).replace(/\.0+$/, '') + '%';
   const num = (v, d = 0) => v >= 1e6 ? HX.fmt(v) : (+v.toFixed(d)).toLocaleString(HX.lang === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: d });
@@ -71,6 +71,7 @@ Object.assign(HX.L.fr, {
     add(t('gd.dps'), s => num(s.dmg * s.rate * (1 + (s.crit || 0) * (2 * cd - 1))), t('gd.dpsd'));
     add(t('st.dmg'), s => num(s.dmg));
     add(t('gd.rate'), s => num(s.rate, 2));
+    if (k === 'clamp') { add(t('st.hold'), s => t('gd.s', { n: num(Math.min(s.hold, HX.CLAMP.max / s.rate), 1) })); add(t('st.arms'), s => num(s.arms || 1)); }
     add(t('st.range'), s => num(s.range, 1));
     add(t('gd.splash'), s => s.splash ? num(s.splash, 2) : null);
     add(t('st.crit'), s => s.crit ? pct(s.crit) : null);
@@ -123,7 +124,7 @@ Object.assign(HX.L.fr, {
   const waves = () => [1, 10, 20, 30, 50, 100].map(n => t('gd.wave', { n }));
   function enemySheet(k) {
     const e = HX.ENEMIES[k], M = match();
-    const good = Object.keys(M).filter(x => M[x][0].includes(k)), bad = Object.keys(M).filter(x => M[x][1].includes(k));
+    const good = ATK().filter(x => M[x][0].includes(k)), bad = ATK().filter(x => M[x][1].includes(k));
     if (e.fly) ATK().filter(x => !HX.TOWERS[x].air && !bad.includes(x)).forEach(x => bad.push(x));
     const tags = [e.fly && t('gd.flies'), e.armor && `${t('gd.armor')} ${e.armor}`, e.heal && t('gd.heals', { p: num(e.heal * 100) }), e.split && t('gd.splits')].filter(Boolean).map(x => `<span class="gd-tag">${x}</span>`).join('');
     const where = HX.LEVELS.filter(L => !L.tutorial && !L.sandbox && (!L.exp || D.on()) && (L.main === k || (L.mains || []).includes(k))).map(L => (HX.Play && HX.Play.G) || !HX.save || !HX.Meta.unlocked(HX.save, HX.LEVELS.indexOf(L)) ? `<span class="gd-lv">${L.id}</span>` : `<button class="gd-lv" data-gdl="${HX.LEVELS.indexOf(L)}">${L.id}</button>`).join('');

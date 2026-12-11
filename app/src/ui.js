@@ -126,6 +126,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       g += `<text x="${x}" y="${y - r - 12}" class="xid">${L.id}</text>`;
       if (L.tutorial) { if (done) g += icon(I().check, x, y + r + 16, 22, 'son'); }
       else for (let k = 0; k < 3; k++) g += icon(I().star, x - 22 + k * 22, y + r + 16, 19, rec.obj[k] ? 'son' : 'soff');
+      if (L.id === HX.CLAMP.level && U.expOn()) g += `<g class="xnewt ${done ? 'got' : ''}"><title>${t(done ? 'cl.got' : 'cl.lock', { l: L.id })}</title><rect x="${x - r - 70}" y="${y - 27}" width="54" height="54" rx="14" style="--c:${HX.TOWERS.clamp.color}"/><image href="${Art().url('t-clamp-1-null', 46, c => Art().tower(c, 'clamp', 1, null), 1.4)}" x="${x - r - 64}" y="${y - 21}" width="42" height="42"/></g>`;
       const bo = M().boostFor(s, L);
       if (bo) g += `<circle cx="${x}" cy="${y}" r="${r + 12}" class="boostring k-${bo.kind || 'credits'}"/><g transform="translate(${x + r - 6},${y - r - 18})"><rect width="64" height="28" rx="8" class="boosttag k-${bo.kind || 'credits'}"/><text x="32" y="20" class="bt sm">x${U.boostVal(bo).toFixed(1)}</text></g>`;
       g += '</g>';
@@ -199,7 +200,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
       return;
     }
     const B = HX.ENEMIES[L.main];
-    const mods = s.mods[L.id] || (s.mods[L.id] = {});
+    const mods = s.mods[L.id] || (s.mods[L.id] = {}), xp = U.expOn();
+    if (!xp) delete mods.elite;
     const open = M().modsOpen(s, L.id);
     const capT = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(s).threatCap));
     const draw = () => {
@@ -212,6 +214,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         <div class="sh-head"><div><small>${L.id}  ·  ${t('sector' + L.sector + '.name')}</small><h2>${t('lv.' + L.id)}</h2><span class="stars big">${[0, 1, 2].map(k => `<i class="${rec.obj[k] ? 'on' : ''}">${I().star}</i>`).join('')}</span></div><button class="x" id="shClose">${I().close}</button></div>
         <div class="bests"><span>${I().wave} ${t('best', { n: Math.max(rec.best || 0, rec.endless || 0) })}</span></div>
         ${boost ? `<div class="boostb k-${boost.kind || 'credits'}">${U.boostIcon(boost, L)}<span><b>${t('boost')}</b><small>${t('boostd.' + (boost.kind || 'credits'), { c: boost.credits.toFixed(1), l: boost.loot.toFixed(1), v: U.boostVal(boost).toFixed(1), h: Math.floor((boost.until - Date.now()) / 3600000), m: Math.floor((boost.until - Date.now()) / 60000) % 60 })}</small></span></div>` : ''}
+        ${xp && L.id === HX.CLAMP.level ? `<div class="boostb clampb" style="--c:${HX.TOWERS.clamp.color}">${Art().towerImg('clamp', 3, null, 46)}<span><b>${t('t.clamp')}</b><small>${t(M().clampOpen(s) ? 'cl.got' : 'cl.lock', { l: L.id })}</small></span></div>` : ''}
         ${rec.stars === 3 ? '' : `<h4>${t('objectives')}</h4>
         <div class="objl">${[t('obj.0', { n: L.waves }), t('obj.1'), t('obj.2', { n: bt })].map((x, k) => `<div class="${rec.obj[k] ? 'ok' : ''}"><i>${rec.obj[k] ? I().star : I().starO}</i><span>${x}</span></div>`).join('')}</div>`}
         ${L.exp ? `<p class="exptag">${I().flask} ${t('exp.lv')}</p>` : `<h4>${t('ev.board')}</h4><div class="lvrank">${['h', 'f'].map(m => `<div class="evmode">${modeChip(m)}<small data-me="l:${L.id}:${m}"></small><button class="btn ghost sm" data-lb="${m}">${I().trophy}</button><button class="btn ghost sm" data-lp="${m}">${I().play}</button></div>`).join('')}</div>`}
@@ -222,7 +225,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         </div>
         <h4>${t('modifiers')} ${open ? `<small class="mults"><span>${I().credit} x<b id="thM">${mult.toFixed(2)}</b></span><span class="lm">${I().bag} x<b id="thL">${drop.toFixed(2)}</b></span></small>` : ''}</h4>
         ${open ? `<div class="threat"><div class="th-top"><b>${t('threat')} <span id="thV">${th}</span></b><small id="thH"></small></div><div class="th-row"><button class="rb" id="thMinus">${I().minus}</button><input type="range" id="thr" min="0" max="${capT}" step="1" value="${th}"><button class="rb" id="thPlus">${I().plus}</button></div><small id="thR"></small></div>
-          <div class="mods">${Object.keys(HX.MODS).map(k => `<button class="mod ${mods[k] ? 'on' : ''}" data-m="${k}"><i>${mods[k] ? I().check : ''}</i><span><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></span><em><span>${I().credit}+${Math.round(HX.MODS[k].credits * 100)}%</span><span class="lm">${I().bag}+${Math.round(HX.MODS[k].loot * 100)}%</span></em></button>`).join('')}</div>`
+          <div class="mods">${HX.modKeys(xp).map(k => `<button class="mod ${mods[k] ? 'on' : ''}" data-m="${k}"><i>${mods[k] ? I().check : ''}</i><span><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small></span><em><span>${I().credit}+${Math.round(HX.MODS[k].credits * 100)}%</span><span class="lm">${I().bag}+${Math.round(HX.MODS[k].loot * 100)}%</span></em></button>`).join('')}</div>`
           : `<div class="lockbox">${I().lock}<span>${t('modlocked')}</span></div>`}
         ${L.tutorial ? '' : (() => { const pl = M().placed(s, L.id), cap = M().tileCap(s, L.id), sc2 = HX.TILE_SLOT((s.tileSlots || {})[L.id] || 0); return `<h4>${t('tiles')} <small>${pl.length} / ${cap}</small></h4><div class="ptl">${pl.map(f => `<div class="ptr">${HX.tileIcon(f.k, f.rar, 36)}<span><b>${t('tile.' + f.k)}  +${Math.round(HX.TILES[f.k].val[f.rar] * 100)}%</b><small>${f.ch === undefined ? t('tileen') : t(f.ch === 1 ? 'tileruns1' : 'tileruns', { n: f.ch })}</small></span>${f.ch !== undefined ? `<button class="btn ghost sm" data-en="${f.c},${f.r}" title="${HX.fmt(HX.TILE_ENCHANT[f.rar].cr)} ${t('credits')}, ${HX.TILE_ENCHANT[f.rar].v} ${t('void')}">${I().star} ${t('enchant')}</button>` : `<em class="enok">${I().star}</em>`}</div>`).join('') || `<p class="muted">${t('tilenone')}</p>`}<button class="btn ghost sm slotb" id="shSlot">${I().plus} ${t('tileslot')}<span class="slotc">${I().credit}${HX.fmt(sc2.cr)}</span><span class="slotc">${Art().voidImg(18)}${sc2.v}</span></button></div>`; })()}
         <h4>${t('drops')} <small>${t('perkill')}</small></h4>
@@ -1187,7 +1190,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     U.wallet();
   };
 
-  const MATCH = { pulse: [['drone', 'dart', 'glider'], ['bulwark', 'brute']], burst: [['splitter', 'drone', 'bulwark', 'mender'], ['glider', 'dart']], stasis: [['dart', 'brute', 'bulwark'], ['mender']], needle: [['brute', 'bulwark', 'mender'], ['dart', 'splitter']] };
+  const MATCH = { pulse: [['drone', 'dart', 'glider'], ['bulwark', 'brute']], burst: [['splitter', 'drone', 'bulwark', 'mender'], ['glider', 'dart']], stasis: [['dart', 'brute', 'bulwark'], ['mender']], needle: [['brute', 'bulwark', 'mender'], ['dart', 'splitter']], clamp: [['brute', 'bulwark', 'mender'], ['drone', 'dart']] };
   U.MATCH = MATCH;
   U.guideHtml = () => HX.Guide2 ? HX.Guide2.html(U.guideBase()) : U.guideBase();
   U.guideBase = function () {
@@ -1200,11 +1203,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
       return `<svg viewBox="0 0 60 60" class="gtile"><path d="M30 8 L49 19 L49 41 L30 52 L11 41 L11 19Z" fill="#06202a" stroke="#35e0ff" stroke-width="3"/><path d="M30 20 L39 25 L39 35 L30 40 L21 35 L21 25Z" fill="#35e0ff"/></svg>`;
     };
     const chev = `<i class="gchev">${I().back}</i>`;
-    const towers = HX.ATTACK_KINDS.map(k => `<div class="gcard"><div class="gt">${Art().towerImg(k, 3, null, 52)}<div><b style="color:${HX.TOWERS[k].color}">${t('t.' + k)}</b><small>${t('td.' + k)}</small><small class="air ${HX.TOWERS[k].air ? 'ok' : 'no'}">${HX.TOWERS[k].air ? I().check : I().close} ${t('g.air')}</small></div></div>
+    const towers = HX.ATTACK_KINDS.concat(U.expOn() ? ['clamp'] : []).map(k => `<div class="gcard"><div class="gt">${Art().towerImg(k, 3, null, 52)}<div><b style="color:${HX.TOWERS[k].color}">${t('t.' + k)}</b><small>${t('td.' + k)}</small><small class="air ${HX.TOWERS[k].air ? 'ok' : 'no'}">${HX.TOWERS[k].air ? I().check : I().close} ${t('g.air')}</small></div></div>
       <div class="gm"><small>${t('g.good')}</small><div>${MATCH[k][0].map(e => ei(e)).join('')}</div></div><div class="gm bad"><small>${t('g.weak')}</small><div>${MATCH[k][1].map(e => ei(e)).join('')}</div></div></div>`).join('');
     const eco = ['vault', 'miner', 'extractor'].map(k => `<div class="gcard row"><div class="gt">${Art().towerImg(k, 1, null, 48)}<div><b style="color:${HX.TOWERS[k].color}">${t('t.' + k)}</b><small>${t('td.' + k)}</small></div></div><div class="gflow">${k === 'vault' ? `${I().wave}${chev}${I().coin}` : k === 'miner' ? `${tile('dep')}${chev}${Art().mineralImg(0, 34)}` : `${tile('dep')}${chev}${I().credit}`}</div></div>`).join('');
     const enemies = HX.ENEMY_KINDS.map(k => `<div class="gen">${ei(k, 40)}<span><b style="color:${HX.ENEMIES[k].color}">${t('e.' + k)}</b><small>${t('ed.' + k)}</small></span></div>`).join('');
-    const mods = Object.keys(HX.MODS).map(k => `<div class="gmod"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small><em>${I().credit}+${Math.round(HX.MODS[k].credits * 100)}%  ${I().bag}+${Math.round(HX.MODS[k].loot * 100)}%</em></div>`).join('');
+    const mods = HX.modKeys(U.expOn()).map(k => `<div class="gmod"><b>${t('mod.' + k)}</b><small>${t('modd.' + k)}</small><em>${I().credit}+${Math.round(HX.MODS[k].credits * 100)}%  ${I().bag}+${Math.round(HX.MODS[k].loot * 100)}%</em></div>`).join('');
     return `<div class="guide">
       <section id="g-towers"><h3 class="ttl">${t('g.towers')}</h3><div class="ggrid">${towers}</div></section>
       <section id="g-eco"><h3 class="ttl">${t('g.eco')}</h3><div class="ggrid">${eco}</div><p class="muted gnote">${t('g.eco2', { n: HX.VAULT_MAX })}</p></section>

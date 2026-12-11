@@ -1,6 +1,6 @@
 var HX = globalThis.HX || (globalThis.HX = {});
 
-HX.VERSION = '1.261211';
+HX.VERSION = '1.261211a';
 HX.EV_FIRST = 3;
 HX.REVIEW = { hours: 1, runs: 20, credits: 1500, key: 2, gem: 'credits' };
 HX.ADMIN = '33589ae0-ccb5-4bfc-a46f-e1043b7b8dc8';
@@ -50,9 +50,16 @@ HX.TOWERS = {
     cost: 160, color: '#5ef0c8', air: false, up: [140, 240], growth: 1.65, eco: true, miner: true,
     tiers: [{ dmg: 0, rate: 0, range: 0, cps: .6 }, { dmg: 0, rate: 0, range: 0, cps: 1.1 }, { dmg: 0, rate: 0, range: 0, cps: 1.8 }],
     br: {}
+  },
+  clamp: {
+    cost: 150, color: '#c8f751', air: true, exp: true, up: [130, 220],
+    tiers: [{ dmg: 200, rate: .25, range: 1.8, hold: 1.5 }, { dmg: 380, rate: .278, range: 1.9, hold: 1.5 }, { dmg: 680, rate: .3125, range: 2, hold: 1.5 }],
+    br: { hydra: { cost: 420, dmg: 480, rate: .3125, range: 2.2, hold: 1.5, arms: 4 }, press: { cost: 420, dmg: 2850, rate: .22, range: 2.2, hold: 3, crush: [.21, .316, .474], boss: true } }
   }
 };
-HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault', 'miner', 'extractor'];
+HX.TOWER_KINDS = ['pulse', 'burst', 'stasis', 'needle', 'vault', 'miner', 'extractor', 'clamp'];
+HX.CLAMP = { level: '5-3', again: 4, crush: [1 / 3, 1 / 3, 1 / 3], max: .6 };
+HX.ELITE = { from: 10, chance: .06, hp: 2, shield: .6, rage: 1, drop: .03, kinds: ['ward', 'free', 'rage'], color: { ward: '#9fb2ff', free: '#ffffff', rage: '#ff5a5a' } };
 HX.EXTRACT = [1, 1.25, 1.3, 1.5, 1.75, 2, 2.3];
 HX.MINE_SECTOR = [1, 1, 1.15, 1.3, 1.45, 1.6, 1.75];
 HX.MINE_RADIANT = { tier: 3, chance: .0015 };
@@ -251,8 +258,10 @@ HX.MODS = {
   silence: { credits: .35, loot: .15 },
   inflation: { credits: .9, loot: .3 },
   limit: { credits: 1.2, loot: .45 },
-  lowtier: { credits: 1.5, loot: .6 }
+  lowtier: { credits: 1.5, loot: .6 },
+  elite: { credits: .35, loot: .15, exp: true }
 };
+HX.modKeys = xp => Object.keys(HX.MODS).filter(k => xp || !HX.MODS[k].exp);
 HX.LIMIT_TOWERS = 8;
 HX.TILES = {
   dmg: { color: '#ff4fa3', val: [.5, 1, 1.8, 3] },

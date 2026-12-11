@@ -236,6 +236,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ctx.scale(sc, sc);
       if (e.phaseT > 0) ctx.globalAlpha = .35;
       if (e.en) { A().glow(ctx, 0, 0, A().enemySize(e.k) + 26, '#ffd23f', .55 + .25 * Math.sin(now * 8)); ctx.save(); ctx.rotate(now * 2); ctx.setLineDash([5, 5]); A().circle(ctx, 0, 0, A().enemySize(e.k) + 9); A().fs(ctx, null, '#ffd23f', 2.5); ctx.restore(); }
+      if (e.el) { const ec = HX.ELITE.color[e.el], es = A().enemySize(e.k) + 8; ctx.save(); ctx.rotate(now * .9); A().circle(ctx, 0, 0, es); A().fs(ctx, null, ec, 3); for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(es + 9, 0); ctx.lineTo(es - 1, -5); ctx.lineTo(es - 1, 5); ctx.closePath(); A().fs(ctx, ec); } ctx.restore(); }
       if (e.slowT > 0) { ctx.save(); ctx.globalAlpha *= .7; A().circle(ctx, 0, 0, A().enemySize(e.k) + 6); A().fs(ctx, null, '#a78bff', 2.5); ctx.restore(); }
       if (e.haltT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 8); A().fs(ctx, 'rgba(160,220,255,.25)', '#bfe8ff', 2); }
       if (e.shieldMax) A().enemy(ctx, e.k, { ang: e.ang, child: e.child, shield: e.shield / e.shieldMax, hit: e.hitT });
@@ -247,6 +248,22 @@ var HX = globalThis.HX || (globalThis.HX = {});
       }
       if (e.markT > 0) { A().circle(ctx, 0, 0, A().enemySize(e.k) + 10); A().fs(ctx, null, '#ff4fa3', 2); }
       ctx.restore();
+    }
+    for (const k in G.towers) {
+      const t = G.towers[k];
+      if (!t.grip || !t.grip.length) continue;
+      const col = HX.TOWERS.clamp.color;
+      for (const g of t.grip) {
+        const e = G.enemies.find(o => o.id === g.id);
+        if (!e) continue;
+        const p = Math.min(1, g.t / g.d), r = A().enemySize(e.k) * 1.25 / PX + .13 - .1 * p + .03 * Math.sin(now * 18), an = Math.atan2(e.y - t.y, e.x - t.x), L = Math.max(0, Math.hypot(e.x - t.x, e.y - t.y) - r), ex = t.x + Math.cos(an) * L, ey = t.y + Math.sin(an) * L;
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(t.x + Math.cos(an) * .3, t.y + Math.sin(an) * .3); ctx.lineTo(ex, ey);
+        ctx.strokeStyle = '#05070d'; ctx.lineWidth = .15; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = .07; ctx.stroke();
+        ctx.translate(e.x, e.y); ctx.rotate(an);
+        for (const m of [-1, 1]) { ctx.beginPath(); ctx.arc(0, 0, r, Math.PI + m * .12, Math.PI + m * (2.1 + .6 * p), m < 0); ctx.strokeStyle = '#05070d'; ctx.lineWidth = .17; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = .09; ctx.stroke(); }
+        ctx.restore();
+      }
     }
     const ef = HX.save ? HX.save.opt.effects : 'full', minFx = ef === 'min';
     if (!minFx) for (const p of G.proj) {
@@ -262,6 +279,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       ctx.globalAlpha = Math.max(0, 1 - k);
       if (f.type === 'beam') { ctx.strokeStyle = f.crit ? '#fff' : f.color; ctx.lineWidth = f.crit ? .07 : .04; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
       else if (f.type === 'boom') { ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (.4 + .6 * k), 0, Math.PI * 2); if (!light) { ctx.fillStyle = f.color + '33'; ctx.fill(); } ctx.lineWidth = .05; ctx.strokeStyle = f.color; ctx.stroke(); }
+      else if (f.type === 'crush') { for (let i = 0; i < 6; i++) { const q = i * Math.PI / 3 + .4, r0 = .2 + .25 * k, r1 = r0 + .16 * (1 - k); ctx.beginPath(); ctx.moveTo(f.x + Math.cos(q) * r0, f.y + Math.sin(q) * r0); ctx.lineTo(f.x + Math.cos(q) * r1, f.y + Math.sin(q) * r1); ctx.lineWidth = .05; ctx.strokeStyle = f.color; ctx.stroke(); } }
       else if (f.type === 'ring') { ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (.3 + .7 * k), 0, Math.PI * 2); ctx.lineWidth = f.thick ? .08 : .035; ctx.strokeStyle = f.color; ctx.stroke(); }
       else if (f.type === 'halt') { ctx.globalAlpha = .5 * (1 - k * .6); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(160,220,255,.18)'; ctx.fill(); ctx.setLineDash([.15, .1]); ctx.lineWidth = .04; ctx.strokeStyle = '#bfe8ff'; ctx.stroke(); }
       else if (f.type === 'target') { ctx.setLineDash([.12, .1]); ctx.lineWidth = .05; ctx.strokeStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1 - k * .3), 0, Math.PI * 2); ctx.stroke(); }

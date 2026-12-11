@@ -17,10 +17,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const c = body.sandbox || {}, top = M().topSector(save), seed = 1 + Math.floor(Math.random() * 2147483000), t = now && now.getTime ? now.getTime() : Date.now();
     const sb = { n: Math.max(1, Math.min(3, c.n | 0)), size: Math.max(0, Math.min(3, c.size | 0)), tier: Math.max(0, Math.min(top - 1, 4, c.tier | 0)), sector: top, base: S.sbBase(top), seed };
     const mods = {};
-    for (const k of Object.keys(HX.MODS)) if (c.mods && c.mods[k]) mods[k] = true;
+    for (const k of HX.modKeys(true)) if (c.mods && c.mods[k]) mods[k] = true;
     const cap = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(save).threatCap));
     mods.threat = Math.max(0, Math.min(cap, Math.floor(+c.threat || 0)));
-    return { run: { kind: 'play', board: null, level: 'X-1', seed, opts: { ver: HX.VERSION, endless: true, mods, sb, cx2: (save.cx2 || 0) > t, surge: HX.surgeAt(t), auto: !!body.auto, boost: null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: [], tileCap: 0, fixed: [] } } };
+    return { run: { kind: 'play', board: null, level: 'X-1', seed, opts: { ver: HX.VERSION, clamp: true, endless: true, mods, sb, cx2: (save.cx2 || 0) > t, surge: HX.surgeAt(t), auto: !!body.auto, boost: null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: [], tileCap: 0, fixed: [] } } };
   };
   S.startRun = function (save, body, now, admin) {
     if (body.sandbox) return S.sandboxRun(save, body, now, admin);
@@ -37,14 +37,14 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const L = HX.LEVELS[idx], endless = !!body.endless && !L.tutorial;
     if (L.exp && !admin && !HX.role(save, 'exp')) return fail('locked');
     if (endless && !M().modsOpen(save, L.id)) return fail('endless');
-    const mods = {};
+    const mods = {}, xp = !!body.xp && (!!admin || HX.role(save, 'exp'));
     if (endless && body.mods) {
-      for (const k of Object.keys(HX.MODS)) if (body.mods[k]) mods[k] = true;
+      for (const k of HX.modKeys(xp)) if (body.mods[k]) mods[k] = true;
       const cap = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(save).threatCap));
       mods.threat = Math.max(0, Math.min(cap, Math.floor(+body.mods.threat || 0)));
     }
     const seed = 1 + Math.floor(Math.random() * 2147483000);
-    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, endless, mods, cx2: !L.tutorial && (save.cx2 || 0) > (now && now.getTime ? now.getTime() : Date.now()), surge: L.tutorial ? null : HX.surgeAt(now && now.getTime ? now.getTime() : Date.now()), auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
+    return { run: { kind: 'play', board: null, level: L.id, seed, opts: { ver: HX.VERSION, clamp: xp && !L.tutorial && M().clampOpen(save), endless, mods, cx2: !L.tutorial && (save.cx2 || 0) > (now && now.getTime ? now.getTime() : Date.now()), surge: L.tutorial ? null : HX.surgeAt(now && now.getTime ? now.getTime() : Date.now()), auto: !!body.auto, boost: M().boostFor(save, L) || null, voidOn: M().voidOpen(save), B: M().buffs(save), tileInv: L.tutorial ? [] : S.tileInv(save), tileCap: L.tutorial ? 0 : M().tileCap(save, L.id), fixed: (save.fixedTiles || {})[L.id] || [] } } };
   };
   S.tileInv = save => (save.tiles || []).map(x => ({ id: x.id, k: x.k, r: x.r }));
   S.duelEv = run => ({ id: 'duel', kind: 'duel', level: run.level, seed: run.seed, mods: {}, ramp: HX.RANKED.ramp, mode: 'h', open: true });
@@ -147,7 +147,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   S.createGame = function (run) {
     if (run.kind === 'ranked') return R().create(R().board(run.board), run.opts.auto, run.opts.B, { tileInv: [], fixed: run.opts.fixed });
     const idx = run.opts.sb ? -2 : run.level === HX.DUEL_MAP.id ? -1 : HX.LEVELS.findIndex(L => L.id === run.level), o = run.opts;
-    return E().create(idx, { sb: o.sb || undefined, cx2: !!o.cx2, surge: o.surge || undefined, duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
+    return E().create(idx, { sb: o.sb || undefined, clamp: !!o.clamp && run.kind === 'play', cx2: !!o.cx2, surge: o.surge || undefined, duelDef: o.duelDef || undefined, buffs: o.B, seed: run.seed, endless: o.endless, mods: o.mods, autoCall: o.auto, voidOn: o.voidOn, boost: o.boost || undefined, tileInv: o.tileInv, fixed: o.fixed, tileCap: o.tileCap, ranked: run.kind === 'duel' && o.hell ? S.duelEv(run) : undefined });
   };
   S.stepRun = function (save, run, body) {
     if (run.opts && run.opts.ver && run.opts.ver !== HX.VERSION) return fail('version', 409);
@@ -195,7 +195,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     save.lastRun = duel ? null : { credits: r.credits, loot: r.loot, used: {} };
     const got = P().check(save);
     const duelRes = duel ? Object.assign(R().result(G), { credits: r.credits, loot: S.lootPart(G.loot) }) : undefined;
-    const score = !duel && !G.def.tutorial && !G.sb && run.kind === 'play' ? R().result(G) : undefined;
+    const score = !duel && !G.def.tutorial && !G.sb && !G.clampUsed && run.kind === 'play' ? R().result(G) : undefined;
     if (G.fixed) r.fixed = true;
     run.result = { result: r, ach: got, duelRes };
     return { done: true, result: r, ach: got, duelRes, score };
@@ -212,7 +212,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   S.coopMods = function (save, level, m) {
     const mods = {};
     if (!m || !M().modsOpen(save, level)) return mods;
-    for (const k of Object.keys(HX.MODS)) if (m[k]) mods[k] = true;
+    for (const k of HX.modKeys(false)) if (m[k]) mods[k] = true;
     const cap = Math.min(HX.THREAT.cap, HX.THREAT.max + Math.round(M().buffs(save).threatCap));
     const th = Math.max(0, Math.min(cap, Math.floor(+m.threat || 0)));
     if (th) mods.threat = th;
@@ -515,7 +515,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       const id = await io.putRun(uid, Object.assign({ step: 0, state: null, done: false }, st.run));
       if (duel) await io.patchDuel(duel.id, { [side + '_run']: id }, null);
       const o = st.run.opts;
-      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, surge: o.surge || null, cx2: !!o.cx2, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, sb: o.sb || null, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
+      return commit({ run: { id, seed: st.run.seed, kind: st.run.kind, board: st.run.board, level: st.run.level, endless: !!o.endless, mods: o.mods || {}, boost: o.boost || null, surge: o.surge || null, cx2: !!o.cx2, voidOn: !!o.voidOn, auto: o.auto, B: o.B, tileInv: o.tileInv || [], fixed: o.fixed || [], tileCap: o.tileCap || 0, duel: o.duel || null, rk: st.run.kind === 'duel' && o.hell ? S.duelEv(st.run) : null, duelDef: o.duelDef || null, sb: o.sb || null, clamp: !!o.clamp, vs: duel ? (side === 'from' ? duel.to_name : duel.from_name) : null } });
     }
     if (action === 'step') {
       const run = await io.getRun(uid, body.id);

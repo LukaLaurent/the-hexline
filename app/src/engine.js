@@ -79,6 +79,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       bossTotal: def.boss ? Math.floor(maxW / 10) : 0, bossKills: 0, bossLeak: false, autoCall: !!opt.autoCall, voidOn: !!opt.voidOn && endless && !rk,
       rs: (opt.seed || (Date.now() & 0xffffff)) | 0, surge: rk ? null : opt.surge || null, cx2: !rk && !!opt.cx2, strikes: [], boost: opt.boost || { credits: 1, loot: 1 }, deposits: new Set((def.deposits || []).map(([c, r]) => `${c},${r}`))
     };
+    if (opt.clamp && !rk && !opt.coop) G.clamp = true;
     if (opt.coop) { G.coop = true; G.pl = 0; G.B2 = opt.coop.B2; G.coins2 = HX.START_COINS + G.B2.startCoins; G.mul *= HX.COOP.hp; G.tileInv2 = (opt.coop.tileInv || []).map(x => ({ id: x.id, k: x.k, r: x.r })); G.tileCap2 = opt.coop.tileCap | 0; G.dmgO = [0, 0]; }
     G.depMin = {};
     if (def.depMin) (def.deposits || []).forEach(([c, r], i) => { G.depMin[`${c},${r}`] = def.depMin[i]; });
@@ -109,7 +110,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     return G;
   };
 
-  E.allowed = (G, kind) => !G.def.towers || G.def.towers.includes(kind);
+  E.allowed = (G, kind) => kind === 'clamp' ? !!G.clamp : !G.def.towers || G.def.towers.includes(kind);
   E.count = (G, kind) => { let n = 0; for (const k in G.towers) if (G.towers[k].kind === kind && E.mine(G, G.towers[k])) n++; return n; };
   const infl = G => G.mods.inflation ? 1.5 : 1;
   E.towerCost = (G, kind) => { const n = E.count(G, kind); return Math.round(T()[kind].cost * G.B.cost[kind] * Math.pow(T()[kind].growth || HX.COST_GROWTH, n) * Math.pow(HX.COST_STEEP.f, Math.max(0, n - HX.COST_STEEP.from)) * infl(G)); };
@@ -133,6 +134,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.coins -= cost;
     const t = { key: `${c},${r}`, kind, tier: 1, lvl: Math.min(Math.min(HX.XP.cap, Math.round(G.B.lvlMax[kind])), 1 + Math.round(G.B.startLvl[kind] || 0)), xp: 0, mt: 0, br: null, c, r, x: c + .5, y: r + .5, cd: 0, tick: 0, ang: -Math.PI / 2, kills: 0, dmg: 0, inv: cost, target: kind === 'needle' ? 'strong' : 'first', fireT: 0, earned: 0 };
     if (G.coop) t.o = G.pl | 0;
+    if (kind === 'clamp') G.clampUsed = true;
     G.towers[t.key] = t;
     G.ev.push({ type: 'build', x: t.x, y: t.y });
     return t;
@@ -177,7 +179,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     const tl = G.tiles && G.tiles[t.key];
     if (tl) { const v = E.tileVal(tl); if (tl.k === 'dmg') s.dmg *= 1 + v; else if (tl.k === 'range') s.range *= 1 + v; else if (tl.k === 'rate') s.rate *= 1 + v; else if (tl.k === 'crit' && s.crit !== undefined) s.crit += v; else if (HX.TILES[tl.k] && HX.TILES[tl.k].mi !== undefined) { if (s.mine) s.mine *= 1 + v; if (s.cps) s.cps *= 1 + v; } }
     const cl = B.core[k] || 0;
-    if (B.core.prime && s.dmg && HX.ATTACK_KINDS.includes(k)) s.dmg *= 1 + HX.PRIME.dmg * B.core.prime;
+    if (B.core.prime && s.dmg && (k === 'clamp' || HX.ATTACK_KINDS.includes(k))) s.dmg *= 1 + HX.PRIME.dmg * B.core.prime;
     if (cl) {
       if (k === 'pulse') { s.chain = (s.chain || 0) + Math.ceil(cl / 2); s.dmg *= 1 + .03 * cl; }
       else if (k === 'burst' && !s.nova) s.bomblets = (s.bomblets || 0) + cl;
@@ -302,6 +304,10 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.kills++;
     if (t) { t.kills++; if (t.kind !== 'stasis') G.usage[t.kind] = (G.usage[t.kind] || 0) + 1; }
     if (e.en) G.enKills++;
+    if (e.el) {
+      G.elKills = (G.elKills || 0) + 1;
+      if (G.rnd() < HX.ELITE.drop * (G.B.radiant || 1)) { const bag = G.loot.dust[e.k] || (G.loot.dust[e.k] = [0, 0, 0]); bag[2]++; G.ev.push({ type: 'drop', k: e.k, rar: 2, x: e.x, y: e.y }); }
+    }
     if (e.en) {
       const [lo, hi] = HX.ENERGY.credits, cr = Math.round((lo + G.rnd() * (hi - lo)) * G.B.enCredits);
       G.enCredits += cr; G.ev.push({ type: 'credit', n: cr, x: e.x, y: e.y });
@@ -400,6 +406,44 @@ var HX = globalThis.HX || (globalThis.HX = {});
     }
   }
 
+  function makeElite(G, e) {
+    const D = HX.ELITE;
+    e.el = D.kinds[Math.floor(G.rnd() * D.kinds.length)];
+    e.hp *= D.hp; e.max = e.hp; e.xpv *= D.hp;
+    if (e.el === 'ward') { e.shieldMax = e.max * D.shield; e.shield = e.shieldMax; }
+    G.ev.push({ type: 'elite', x: e.x, y: e.y, k: e.el });
+  }
+  function clampStep(G, t, s, dt) {
+    const D = HX.CLAMP, grip = t.grip || (t.grip = []);
+    for (let i = grip.length - 1; i >= 0; i--) {
+      const g = grip[i], e = G.enemies.find(o => o.id === g.id);
+      if (!e || e.dead) { grip.splice(i, 1); continue; }
+      g.t += dt;
+      e.gripT = Math.max(e.gripT || 0, dt * 1.5);
+      const parts = s.crush || D.crush;
+      while (g.n < parts.length && g.t >= g.d * (g.n + 1) / parts.length - 1e-6 && !e.dead) {
+        damage(G, e, s.dmg * parts[g.n], t);
+        g.n++;
+        t.fireT = .12;
+        G.fx.push({ type: 'crush', x: e.x, y: e.y, t: 0, life: .3, color: T().clamp.color });
+        G.ev.push({ type: 'crush' });
+      }
+      if (e.dead || g.n >= parts.length) grip.splice(i, 1);
+    }
+    if (t.cd <= 0) {
+      const mode = t.target, val = e => mode === 'first' ? -E.left(G, e) : mode === 'last' ? E.left(G, e) : mode === 'strong' ? e.hp : mode === 'weak' ? -e.hp : -((e.x - t.x) ** 2 + (e.y - t.y) ** 2);
+      const list = G.enemies.filter(e => !e.dead && (!e.boss || s.boss) && canHit('clamp', e) && !(e.gripT > 0) && !(e.gripNext > G.time) && inRange(t, e, s.range)).map(e => [val(e), e]).sort((a, b) => b[0] - a[0]).slice(0, Math.max(0, (s.arms || 1) - grip.length));
+      for (const [, e] of list) {
+        const d = Math.min(s.hold * (e.boss ? .5 : 1), D.max / s.rate);
+        grip.push({ id: e.id, t: 0, d, n: 0 });
+        e.gripT = d; e.gripNext = G.time + d + D.again;
+      }
+      if (list.length) { t.cd = 1 / s.rate; G.ev.push({ type: 'shot', kind: 'clamp' }); }
+    }
+    const h = grip.length && G.enemies.find(o => o.id === grip[0].id);
+    if (h) t.ang = Math.atan2(h.y - t.y, h.x - t.x);
+  }
+
   function explode(G, x, y, r, dmg, t, all) {
     for (const e of G.enemies) if (!e.dead && (all || !e.fly) && (e.x - x) ** 2 + (e.y - y) ** 2 <= r * r) damage(G, e, dmg, t);
     G.fx.push({ type: 'boom', x, y, r, t: 0, life: all ? .45 : .35, color: all ? '#ffb02e' : T().burst.color });
@@ -464,7 +508,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     G.step++;
     G.time += dt;
     if (G.running && G.w < G.maxW) { G.timer -= dt; if (G.timer <= 0) startWave(G); }
-    while (G.queue.length && G.queue[0].t <= G.time) { const q = G.queue.shift(), e = spawn(G, q.k, q.boss, q.w, 0, false, null, q.p); if (q.en) { e.en = true; e.hp *= HX.ENERGY.hp; e.max = e.hp; e.xpv *= 2; G.ev.push({ type: 'energy', x: e.x, y: e.y }); } }
+    while (G.queue.length && G.queue[0].t <= G.time) { const q = G.queue.shift(), e = spawn(G, q.k, q.boss, q.w, 0, false, null, q.p); if (q.en) { e.en = true; e.hp *= HX.ENERGY.hp; e.max = e.hp; e.xpv *= 2; G.ev.push({ type: 'energy', x: e.x, y: e.y }); } else if (G.mods.elite && !q.boss && q.w >= HX.ELITE.from && G.rnd() < HX.ELITE.chance) makeElite(G, e); }
     for (const k in G.abil) if (G.abil[k] > 0) G.abil[k] = Math.max(0, G.abil[k] - dt);
     if (G.harvestT > 0) G.harvestT -= dt;
     if (G.running && !G.mods.silence && !G.def.tutorial) {
@@ -480,6 +524,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (e.dead) continue;
       if (e.slowT > 0) e.slowT -= dt;
       if (e.haltT > 0) e.haltT -= dt;
+      if (e.gripT > 0) e.gripT -= dt;
       if (e.vulnT > 0) e.vulnT -= dt;
       if (e.markT > 0) e.markT -= dt;
       if (e.phaseT > 0) e.phaseT -= dt;
@@ -491,7 +536,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (base.phase) { e.abT += dt; if (e.abT >= 5.5) { e.abT = 0; e.phaseT = .9; e.d += .5; G.fx.push({ type: 'phase', x: e.x, y: e.y, t: 0, life: .5, color: base.color }); } }
       }
       if (e.shieldMax > 0) { e.shieldT += dt; if (e.shieldT > 3) e.shield = Math.min(e.shieldMax, e.shield + e.shieldMax * .2 * dt); }
-      const f = e.haltT > 0 ? 0 : 1 - (e.slowT > 0 ? e.slow : 0);
+      const f = e.haltT > 0 || e.gripT > 0 ? 0 : (1 - (e.slowT > 0 ? e.slow : 0)) * (e.el === 'rage' ? 1 + HX.ELITE.rage * (1 - e.hp / e.max) : 1);
       e.d += e.spd * f * dt;
       if (E.left(G, e) <= 0) {
         e.dead = true;
@@ -543,9 +588,11 @@ var HX = globalThis.HX || (globalThis.HX = {});
           if (e.dead || e.phaseT > 0 || (e.x - t.x) ** 2 + (e.y - t.y) ** 2 > r2) continue;
           any = true;
           if (!e.sl) { e.sl = 1; G.usage.stasis = (G.usage.stasis || 0) + 1; }
-          e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.boss ? s.slow * .5 : s.slow);
-          e.slowT = .5 * bOf(G, t).slowDur;
-          if (s.stun && !(e.stunNext > G.time)) { e.stunNext = G.time + HX.STUN_CD; e.haltT = Math.max(e.haltT, s.stun * bOf(G, t).slowDur * (e.boss ? .3 : 1)); }
+          if (e.el !== 'free') {
+            e.slow = Math.max(e.slowT > 0 ? e.slow : 0, e.boss ? s.slow * .5 : s.slow);
+            e.slowT = .5 * bOf(G, t).slowDur;
+          }
+          if (s.stun && e.el !== 'free' && !(e.stunNext > G.time)) { e.stunNext = G.time + HX.STUN_CD; e.haltT = Math.max(e.haltT, s.stun * bOf(G, t).slowDur * (e.boss ? .3 : 1)); }
           if (s.vuln) { e.vuln = s.vuln; e.vulnT = .6; }
           if (!e.psd) { e.psd = true; const f = Math.min(s.poison || HX.POISON.max, s.dmg / 100) * (e.boss ? HX.POISON.boss : 1); e.psT = HX.POISON.dur; e.psD = e.max * f / HX.POISON.dur; e.psBy = t.key; }
           gainXp(G, t, .02 * e.xpv);
@@ -554,6 +601,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
         if (any && t.cd <= 0) { t.cd = 1 / s.rate; G.fx.push({ type: 'ring', x: t.x, y: t.y, r: s.range, t: 0, life: .6, color: T().stasis.color }); G.ev.push({ type: 'shot', kind: 'stasis' }); }
         continue;
       }
+      if (t.kind === 'clamp') { clampStep(G, t, s, dt); continue; }
       if (s.nova) {
         if (t.cd <= 0) {
           let any = false;

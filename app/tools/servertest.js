@@ -16,7 +16,7 @@ async function play(start, who = uid, stopW = 25) {
   if (r.error) return { error: r.error };
   const run = r.run;
   const tx = { tileInv: run.tileInv || [], fixed: run.fixed || [], tileCap: run.tileCap || 0 };
-  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(run.sb ? -2 : HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ sb: run.sb || undefined, surge: run.surge || undefined, cx2: !!run.cx2, buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
+  const G = run.kind === 'ranked' ? HX.Ranked.create(HX.Ranked.board(run.board), run.auto, run.B, tx) : E.create(run.sb ? -2 : HX.LEVELS.findIndex(L => L.id === run.level), Object.assign({ clamp: !!run.clamp, sb: run.sb || undefined, surge: run.surge || undefined, cx2: !!run.cx2, buffs: run.B, seed: run.seed, endless: run.endless, mods: run.mods, autoCall: run.auto, voidOn: run.voidOn, boost: run.boost || undefined, ranked: run.rk || undefined, duelDef: run.duelDef || undefined }, tx));
   const log = [];
   if (start.tile && G.tileInv.length) { outer: for (let r = 2; r < 15; r++) for (let c = 0; c < 11; c++) if (!G.L.road.has(c + ',' + r)) { const a = [G.step, 'T', G.tileInv[0].id, c, r]; if (E.apply(G, a)) { log.push(a); break outer; } } }
   G.fixedSeen = Object.values(G.tiles).filter(x => x.fixed).length;
@@ -357,6 +357,23 @@ async function play(start, who = uid, stopW = 25) {
   }
   r = await S.route(HX.ADMIN, 'online', { version: V }, io);
   {
+    const sv = io.db.saves[uid].data, keep = JSON.stringify(sv.levels);
+    HX.LEVELS.forEach(L => { sv.levels[L.id] = { obj: [true, true, true], stars: 3, best: 30, endless: 0, done: true }; });
+    const ask = async () => (await call('start', { level: '1-1', endless: true, xp: true, mods: { elite: true, overdrive: true } })).run;
+    const no = await ask();
+    ok('clamp and elites need the experimental role', !no.clamp && !no.mods.elite && no.mods.overdrive);
+    sv.grants = (sv.grants || []).concat('exp'); io.db.saves[uid].data.grants = sv.grants;
+    const yes = await ask();
+    ok('experimental players get clamp and elites', yes.clamp === true && yes.mods.elite === true);
+    ok('normal mode stays off without the switch', !(await call('start', { level: '1-1', endless: true, mods: { elite: true } })).run.clamp);
+    const hb = await call('start', { board: 'l:1-1:h', xp: true });
+    ok('ranked runs never get clamp', !hb.error && !hb.run.clamp);
+    const cg = S.createGame({ kind: 'play', level: '1-1', seed: 5, opts: { B: E.defaultBuffs(), clamp: true, endless: true, mods: {} } });
+    cg.coins = 999; let cb = null; for (let y = 2; y < 15 && !cb; y++) for (let x = 0; x < 11 && !cb; x++) cb = E.build(cg, 'clamp', x, y);
+    cg.over = 'lose'; cg.w = 12;
+    const cr = S.finishRun(JSON.parse(JSON.stringify(sv)), { kind: 'play', level: '1-1', opts: {} }, cg);
+    ok('a clamp run writes no leaderboard score', !!cb && cr.done && cr.score === undefined);
+    const d2 = io.db.saves[uid].data; d2.levels = JSON.parse(keep); d2.grants = d2.grants.filter(x => x !== 'exp');
     const lock = await call('start', { sandbox: { n: 3, size: 0, tier: 4 } });
     ok('beta map needs the experimental role', lock.error === 'locked');
     io.db.saves[uid].data.grants = (io.db.saves[uid].data.grants || []).concat('exp');

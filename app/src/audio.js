@@ -97,6 +97,8 @@ var HX = globalThis.HX || (globalThis.HX = {});
     shot_pulse: () => { const f = jit(.08); osc({ f: 1500 * f, f2: 480 * f, dur: .055, vol: .03, type: 'square', lp: 3800, pan: (Math.random() - .5) * .5 }); },
     shot_burst: () => { const f = jit(.06); osc({ f: 165 * f, f2: 62, dur: .13, vol: .13 }); nz({ f: 1100, f2: 300, dur: .08, vol: .05, brown: true }); },
     shot_needle: () => { nz({ type: 'highpass', f: 2400, dur: .045, vol: .08 }); osc({ f: 2600 * jit(.05), f2: 320, dur: .08, vol: .025, type: 'sawtooth', lp: 5000 }); osc({ f: 95, f2: 45, dur: .16, vol: .1, send: .15 }); },
+    shot_clamp: () => { osc({ f: 520 * jit(.05), f2: 190, dur: .07, vol: .05, type: 'square', lp: 1800 }); nz({ type: 'highpass', f: 3000, dur: .03, vol: .04 }); },
+    crush: () => { osc({ f: 120 * jit(.08), f2: 48, dur: .11, vol: .12 }); nz({ f: 900, f2: 220, dur: .07, vol: .05, brown: true }); },
     crit: () => { bell(N.E7 * jit(.02), .02, .045, .3, .3); },
     shot_stasis: () => { osc({ f: 880 * jit(.04), f2: 640, dur: .3, vol: .022, type: 'triangle', att: .04, vib: [9, 14], send: .3 }); nz({ type: 'bandpass', f: 3400, dur: .2, vol: .012, q: 3, att: .05 }); },
     boom: () => { const f = jit(.08); nz({ f: 1300 * f, f2: 160, dur: .32, vol: .13, brown: true }); osc({ f: 110 * f, f2: 40, dur: .22, vol: .16 }); },

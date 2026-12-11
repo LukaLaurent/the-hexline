@@ -21,7 +21,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
     if (kind === 'weekly') { const day = now.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 7 - day); }
     return t.getTime();
   };
-  const modKeys = () => Object.keys(HX.MODS);
+  const modKeys = () => HX.modKeys(false);
   R.board = function (full, now = new Date()) {
     const sp = R.split(full);
     if (!sp) return null;

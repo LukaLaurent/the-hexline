@@ -79,6 +79,13 @@ var HX = globalThis.HX || (globalThis.HX = {});
       if (br === 'shatter') { for (let i = 0; i < 3; i++) { c.save(); c.rotate(i * TAU / 3); c.beginPath(); c.moveTo(0, -20); c.lineTo(5, -9); c.lineTo(0, -6); c.lineTo(-5, -9); c.closePath(); fs(c, col); c.restore(); } poly(c, 4, 9); fs(c, DARK, col, 2.5); return; }
       poly(c, 4, 15); fs(c, DARK, col, 3); poly(c, 4, 6 + t); fs(c, col);
     },
+    clamp(c, col, t, br) {
+      const jaws = (w, h, lw) => { c.lineCap = 'round'; c.lineJoin = 'round'; for (const m of [-1, 1]) { c.beginPath(); c.moveTo(m * 3, -6); c.lineTo(m * w, -h * .45); c.lineTo(m * w * .8, -h * .8); c.lineTo(m * 2.5, -h); fs(c, null, col, lw); } };
+      if (br === 'hydra') { for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2 + Math.PI / 4); jaws(7, 25, 2.8); c.restore(); } circle(c, 0, 0, 9); fs(c, DARK, col, 3); circle(c, 0, 0, 3.5); fs(c, col); return; }
+      if (br === 'press') { rr(c, -3, -18, 6, 14, 1.5); fs(c, col); rr(c, -15, -22, 30, 6, 2); fs(c, col); rr(c, -15, -32, 30, 6, 2); fs(c, col); rr(c, -15, -32, 4, 16, 1.5); fs(c, col); rr(c, 11, -32, 4, 16, 1.5); fs(c, col); poly(c, 6, 13); fs(c, DARK, col, 3); circle(c, 0, 0, 4.5); fs(c, col); return; }
+      jaws(10 + t, 26 + t * 2, 3 + t * .4);
+      circle(c, 0, 0, 11); fs(c, DARK, col, 3); poly(c, 3, 5, -Math.PI / 2); fs(c, col);
+    },
     needle(c, col, t, br) {
       if (br === 'spike') { rr(c, -2.5, -40, 5, 32, 1.5); fs(c, col); c.beginPath(); c.moveTo(-8, -14); c.lineTo(0, -20); c.lineTo(8, -14); c.closePath(); fs(c, col); }
       else if (br === 'hunter') { rr(c, -2, -32, 4, 24, 1.5); fs(c, col); }

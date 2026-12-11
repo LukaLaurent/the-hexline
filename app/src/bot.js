@@ -31,7 +31,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
   Bot.step = function (G, opt = {}) {
     const st = G.bot || (G.bot = { n: 0, brPick: 0 }), MIX = opt.mix || BASE;
     if (!G.running) { E().callNext(G); return; }
-    const towers = Object.values(G.towers).filter(t => HX.ATTACK_KINDS.includes(t.kind) && E().mine(G, t));
+    const towers = Object.values(G.towers).filter(t => (t.kind === 'clamp' || HX.ATTACK_KINDS.includes(t.kind)) && E().mine(G, t));
     if (opt.vault && G.w >= 3 && E().count(G, 'vault') < 2 && G.coins > E().towerCost(G, 'vault') * 1.6) { const tile = bestTile(G, 'pulse', true); if (tile) E().build(G, 'vault', tile[0], tile[1]); }
     const want = towers.length < 3 + Math.floor(G.w / 2.5);
     if (want) {
@@ -46,7 +46,7 @@ var HX = globalThis.HX || (globalThis.HX = {});
       for (const t of towers) {
         if (t.br) continue;
         const brs = Object.keys(HX.TOWERS[t.kind].br);
-        const br = t.tier >= 3 ? brs[(st.brPick + t.c) % 2] : null;
+        const br = t.tier >= 3 ? (opt.br && brs.includes(opt.br) ? opt.br : brs[(st.brPick + t.c) % 2]) : null;
         const cost = E().upgradeCost(G, t, br);
         if (cost < cc) { cc = cost; cheap = [t, br]; }
       }
